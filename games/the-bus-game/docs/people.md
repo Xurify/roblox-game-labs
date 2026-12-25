@@ -2,6 +2,8 @@
 
 Who you meet again and again. Names and lines: `copy.md`. Lou, June, Mrs. Park and Albert Doyle: there, too.
 
+> **2026-12-25: the heart of the story is in [`kyuti-story.md`](kyuti-story.md).** It wins where this page says something else about where the fakes come from or about trip 20.
+
 ## Marge
 The owner, 2026-12-23: "Marge should be a woman actually", and "also looks like a woman, she should fit her personality".
 **She** runs dispatch. She has done it too long, has seen every storm, never raises her voice, likes you more than she shows, and has argued with Lou about warm oil for years. A pigeon has moved into her office and she pretends to mind.

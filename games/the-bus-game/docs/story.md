@@ -2,6 +2,8 @@
 
 Belongs to `design.md`. The exact words are in `copy.md`.
 
+> **2026-12-25: the heart of the story is in [`kyuti-story.md`](kyuti-story.md).** It wins where this page says something else about where the fakes come from or about trip 20.
+
 ## What Animal Hospital does
 Fan guides, not official pages. A shift lasts [about 5 to 8 minutes](https://gamedigestor.com/guides/animal-hospital-anomaly-guide). There is ["no confirmed ending"](https://animalhospital.blog/ending/): shifts go on and get harder, and [a new run starts at shift 1](https://animalhospital.blog/shifts/). Another guide counts [five story shifts and then open-ended survival](https://animalhospitalroblox.wiki/guides/ending-guide/). Characters come back in later shifts: [Barney the rabbit asks for a coffee, later for stranger things, and in the end you report him or stay silent](https://animalhospital.blog/barney/). No page says whether such stories count for the whole team.
 The owner, 2026-12-23: "Animal Hospital has a better approach with the never ending and getting harder stages/waves". So: endless. We take that, and people who come back with stranger wishes. We do differently: **the place itself changes from trip to trip**, you can start again from the stage you reached, and small stories belong to the whole crew.
