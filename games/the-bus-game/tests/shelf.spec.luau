@@ -1,7 +1,9 @@
 --!strict
 -- The kids' own things and the shelves over the windows (Sim/Shelf, Sim/Own)
 local Plain = require("./plain")
+local Crews = require("../src/shared/Sim/Crews")
 local Follow = require("../src/shared/Sim/Follow")
+local Guide = require("../src/client/Ui/Guide")
 local Own = require("../src/shared/Sim/Own")
 local Papers = require("../src/shared/Sim/Papers")
 local Plan = require("../src/shared/Sim/Plan")
@@ -631,6 +633,7 @@ return function(t: any)
 				t.eq(big, 1)
 				t.eq(small, 0)
 			end
+			t.ok(trip % 5 ~= 0 or big == 0, "the boss and the big storm are enough")
 			if table.find(plan.twists or {}, "bags") then
 				t.eq(small, 0, "every lap has a bag today")
 			end
@@ -834,6 +837,65 @@ return function(t: any)
 		trip:leave(2)
 		pass(0.1)
 		t.eq(thing(trip, "kite").where, "floor", "the connection is gone, the kite is not")
+	end)
+	t.test("the next step says it, and points at an empty shelf, then at the kid", function()
+		local trip, pass = road({ deal = { [1] = "kite", [2] = "teddy" } })
+		trip:wheel(1)
+		pass(0.1)
+		local kite = thing(trip, "kite")
+		local id, at = Guide.pick(trip:state(), trip.plan, 2, {}, P)
+		t.eq(id, "job_shelf")
+		t.eq(at, seat(trip, 1))
+		beside(trip, 2, P.SEATS[kite.n].at.Position)
+		use(trip, pass, 2, "own:" .. kite.id)
+		local _, to = Guide.pick(trip:state(), trip.plan, 2, {}, P)
+		t.ok(table.find(P.SHELVES, to), "a shelf")
+		-- what a fake says is no next step: the number tells
+		trip:test("shelf", "claim")
+		trip.riders[1].want, trip.riders[2].want = nil, nil
+		t.eq(trip.riders[3].want, "mine")
+		t.eq(Guide.pick(trip:state(), trip.plan, 2, {}, P), nil)
+	end)
+	t.test("simulated crews: every screen has the same shelves as the server, on real trips", function()
+		local seen: any, trip: any, lag, checks = nil, nil, 0, 0
+		local function text(s: any): string
+			local out = {}
+			for _, th in s.shelf.list do
+				table.insert(out, `{th.id}{th.what}{th.where}{th.n}{th.by}{th.owner}{th.shaky}`)
+			end
+			table.sort(s.shelf.stands)
+			return table.concat(out, " ") .. "|" .. table.concat(s.shelf.stands, " ")
+		end
+		local done = {}
+		for seed = 1, 3 do
+			local r = Crews.play({
+				bus = P,
+				sample = Plain.Sample.plan,
+				seed = seed * 41,
+				styles = { "careful", "careless", "careful" },
+				trips = 3,
+				from = 16,
+				each = function(run)
+					if run.trip ~= trip then
+						trip, seen, lag = run.trip, run.trip:state(), 0
+						return
+					end
+					checks += 1
+					lag = if text(trip:state()) == text(seen) then 0 else lag + 1
+					t.ok(lag <= 2, "another picture than the server has")
+				end,
+				hear = function(e, run)
+					if seen and run.trip == trip and not e[3] then
+						Follow.replay(seen, e[1], e[2])
+						if e[1] == "care" and e[2].item == "thing" then
+							done.care = (done.care or 0) + 1
+						end
+					end
+				end,
+			})
+			t.eq(r.trips, 3)
+		end
+		t.ok(checks > 1000 and (done.care or 0) > 5, "they did it")
 	end)
 	t.test("the tester panel has all five", function()
 		for value, ok in

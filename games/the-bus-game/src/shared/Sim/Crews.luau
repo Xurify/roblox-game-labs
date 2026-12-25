@@ -5,6 +5,7 @@ moment later. Used by the tests, by scripts/fair and, as friends, by the tester 
   Crews.bot(run, user, style, seed) -> bot      styles: careful, careless, random (grabs anybody), idle, spoiler
   bot:hear(topic, data), bot:step(dt); bot.at, bot.face
   Crews.play(o) -> result                       a whole run, see there ]]
+local CrewShelf = require("./CrewShelf")
 local Papers = require("./Papers")
 local Profile = require("./Profile")
 local Rng = require("./Rng")
@@ -292,6 +293,7 @@ function Bot.stop(self: Bot)
 end
 
 -- ---------------------------------------------------------------- what there is to do
+local MOVES = { go = Bot.go, act = Bot.act, sleep = sleep, me = Bot.me }
 
 local function fetch(self: Bot, item: string)
 	local bus, trip = self.bus, self.run.trip :: any
@@ -310,6 +312,11 @@ local function fetch(self: Bot, item: string)
 		end
 		sleep(self, 0.2)
 		Bot.act(self, "use", "mug:" .. n)
+	elseif item == "blanket" and trip.rack and trip.rack.dry < 1 and CrewShelf.parked(trip, item) then
+		local th = CrewShelf.parked(trip, item)
+		Bot.go(self, bus.SHELVES[th.n] or th.at)
+		sleep(self, 0.3)
+		Bot.act(self, "use", "own:" .. th.id)
 	else
 		Bot.go(self, if item == "blanket" then bus.BLANKETS.Position else bus.BROOM.Position)
 		sleep(self, 0.2)
@@ -454,6 +461,9 @@ function Bot.tasks(self: Bot): { Task }
 		local r = trip.riders[id]
 		if phase == "stop" and r and r.up then
 			add("sleep" .. id, bus.FRONT_DOOR.Position, 100, function()
+				if me.inside then
+					CrewShelf.fetch(self, trip, id, MOVES)
+				end
 				toDoor(self, trip)
 			end)
 		elseif r and r.frozen then
@@ -734,7 +744,7 @@ function Bot.tasks(self: Bot): { Task }
 	end
 	-- the blankets: what lies about damp goes on the rack, the sooner the fewer are left
 	local rack = trip.rack
-	local dry = if rack then rack.dry else 9
+	local dry = if rack then rack.dry + (if CrewShelf.parked(trip, "blanket") then 1 else 0) else 9
 	if rack and #rack.damp > 0 and #rack.hang < (if trip.parts.rack5 then 5 else 3) then
 		local n = rack.damp[1]
 		add("rack", bus.SEATS[n].at.Position, if dry < 1 then 7 elseif dry < 2 then 4.5 else 2.5, function()
@@ -796,6 +806,9 @@ function Bot.tasks(self: Bot): { Task }
 						return r.want == "asleep"
 					end)
 					Bot.act(self, "use", "take:" .. id)
+					if Bot.me(self).item == "kid" then
+						CrewShelf.fetch(self, trip, id, MOVES)
+					end
 					toDoor(self, trip)
 				end)
 			end
@@ -907,6 +920,9 @@ function Bot.tasks(self: Bot): { Task }
 			end
 		end
 	end
+	if phase ~= "caught" then
+		CrewShelf.tasks(self, trip, me, add, MOVES)
+	end
 	-- what today's twist asks for
 	local today = trip :: any
 	local cake = today.cake
@@ -1008,13 +1024,13 @@ function Bot.tasks(self: Bot): { Task }
 				-- the nearest one that is not suspect
 				local best, far = nil, math.huge
 				for _, th in trip.things do
-					local k = flat(bus.THINGS[th.spot], bus.TEA.Position) + self.rng:next() * 6
+					local k = flat(th.at or bus.THINGS[th.spot], bus.TEA.Position) + self.rng:next() * 6
 					if k < far then
 						best, far = th, k
 					end
 				end
 				if best then
-					Bot.go(self, bus.THINGS[best.spot], 4)
+					Bot.go(self, best.at or bus.THINGS[best.spot], 4)
 					Bot.act(self, "use", "ext:" .. best.id)
 					sleep(self, 0.2)
 					local mine = Bot.me(self)
@@ -1170,6 +1186,7 @@ local function driving(self: Bot): (number, boolean)
 			to = 0.9
 		end
 	end
+	slow = CrewShelf.ease(self, trip, slow)
 	local s = math.clamp((to - trip.x) * 4, -1, 1)
 	return if math.abs(s) < 0.15 then 0 else s, slow
 end

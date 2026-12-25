@@ -43,8 +43,14 @@ function Own.deal(plan: any, secret: any, players: number, kept: { [string]: any
 		end
 	end
 	rng:shuffle(kids)
-	local most = S.BIG_MOST[math.clamp(players, 1, 4)]
-	local big = if trip <= S.BIG_FROM + 1 then 1 elseif rng:chance(S.BIG) then rng:int(1, most) else 0
+	players = math.clamp(players, 1, 4)
+	local most = S.BIG_MOST[players]
+	-- every fifth trip is full already: the boss rides along, and the big storm comes
+	local big = if trip % 5 == 0
+		then 0
+		elseif trip <= S.BIG_FROM + 1 then 1
+		elseif rng:chance(S.BIG[players]) then rng:int(1, most)
+		else 0
 	local what = rng:shuffle(table.clone(Own.BIG))
 	for i = 1, big do
 		local id = table.remove(kids) :: number?
