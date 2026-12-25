@@ -440,6 +440,10 @@ function Bot.switch(self: Bot): (string?, boolean?)
 	then
 		return nil, nil
 	end
+	local last = CrewLater.switch(self, trip)
+	if last then
+		return last, last == "bolt" or last == "head"
+	end
 	local rows: { { cold: boolean, ice: boolean, sweat: boolean } } = {}
 	local looks = self.crew.looks
 	local used = if trip.motor then 1 else 0
@@ -447,6 +451,7 @@ function Bot.switch(self: Bot): (string?, boolean?)
 		rows[n] = { cold = false, ice = false, sweat = false }
 		used += if h.on then 1 else 0
 	end
+	used += if trip.on.cockpit then trip.PIECES.cockpit.draws(trip) else 0
 	for _, r in trip.riders do
 		local s = self.bus.SEATS[r.seat]
 		if s.upper then
@@ -1842,7 +1847,7 @@ local function driving(self: Bot): (number, boolean)
 	if b and b.at * length - trip.dist < 60 and trip.dist < b.at * length then
 		if self.dodged ~= b then
 			self.dodged = b
-			self.dodge = self.rng:chance(self.style.hit)
+			self.dodge = self.rng:chance(self.style.hit * CrewLater.hits(self, trip))
 		end
 		if self.dodge then
 			to = if b.x > 0 then b.x - 0.75 else b.x + 0.75

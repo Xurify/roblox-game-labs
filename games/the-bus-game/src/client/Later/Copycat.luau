@@ -89,7 +89,9 @@ local function carry(self: any, item: string?)
 			m:Destroy()
 			return
 		end
-		local turn = CFrame.Angles(math.pi, 0, 0)
+		-- its foot is where the top was
+		local _, size = m:GetBoundingBox()
+		local turn = CFrame.new(0, size.Y, 0) * CFrame.Angles(math.pi, 0, 0)
 		local main = m.PrimaryPart
 		if main then
 			main.PivotOffset *= turn

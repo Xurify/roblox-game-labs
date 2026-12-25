@@ -3660,6 +3660,12 @@ for _, part in { Panel, Pair, Later } :: { any } do
 	end
 end
 
+local board = hear.panel
+function hear.panel(d)
+	board(d)
+	Later.panel(d)
+end
+
 function Ride.hear(topic: string, data: any)
 	local f = hear[topic]
 	if f and (state or topic == "state") then

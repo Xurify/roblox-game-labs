@@ -122,7 +122,9 @@ return function(t)
 		t.eq(Dash.beside("A", 1, 0), "B")
 		t.eq(Dash.beside("A", -1, 0), "A", "at the edge it stays")
 		t.eq(Dash.beside("A", 0, -1), "E")
-		t.eq(Dash.beside("E", 0, -1), "E", "below it are only covers")
+		t.eq(Dash.beside("E", 0, -1), "head", "and the last row below it")
+		t.eq(Dash.beside("head", 0, -1), "head")
+		t.eq(#Dash.SWITCHES, 12)
 		local seen, list = { A = true }, { "A" }
 		while #list > 0 do
 			local id = table.remove(list)

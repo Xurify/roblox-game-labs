@@ -262,6 +262,16 @@ function on.bold(state, d)
 		state.bold = if d.off then nil else { step = "front", id = d.id, what = d.what, at = d.at, on = d.on }
 	end
 end
+-- the dark stretch, the windscreen and who runs after the bus (Cockpit)
+function on.dim(state, d)
+	state.dim = d.on or nil
+end
+function on.screen(state, d)
+	state.screen = d.k
+end
+function on.runner(state, d)
+	state.runner = d.step == "runs" or nil
+end
 -- the fake in a coat of the crew (Copycat): there, somewhere else, and who looks at its card
 function on.copycat(state, d)
 	if d.step == "on" then

@@ -314,6 +314,13 @@ Word rules used throughout:
 | act_lock | screen | prompt, control panel | Lock the wheel |
 | act_unlock | screen | prompt, control panel | Unlock the wheel |
 | act_red | screen | prompt, control panel | Press it |
+| act_head_on | screen | prompt, control panel | Headlights on |
+| act_head_off | screen | prompt, control panel | Headlights off |
+| act_wipe_glass | screen | prompt, control panel | Wipers |
+| act_bolt_on | screen | prompt, control panel | Lock the door |
+| act_bolt_off | screen | prompt, control panel | Unlock the door |
+| act_radio_on | screen | prompt, control panel | Radio on |
+| act_radio_off | screen | prompt, control panel | Radio off |
 | act_fuse | screen | prompt, control panel | Reset the fuse |
 | act_pick | screen | prompt, control panel | Pick up |
 | act_return | screen | prompt, control panel | Give back |
@@ -577,6 +584,9 @@ Word rules used throughout:
 | urg_sack | urgent | a gust pushes the bus down | Drop some sand |
 | urg_fuse | urgent | the fuse of the panel is out | Reset the fuse |
 | urg_lock | urgent | the locked wheel lets go in 3 s, nobody drives | Take the wheel |
+| urg_bolt | urgent | the bus stands at a stop and its door is locked | Unlock the door |
+| urg_run | urgent | a fake runs after the bus, the door is open for it | Lock the door |
+| urg_dark | urgent | dark stretch without headlights | Headlights on |
 | urg_frozen | urgent | kid stiff with cold | Frozen kid |
 
 ### Shift report rating words, loss sentences, and break clock
@@ -1546,6 +1556,12 @@ Marge Novak (she/her, an old bloodhound lady with style, cat-eye glasses, mustar
 | qui_radio_4 | Marge Novak | quiet trip starts, doesn't trust it | Everybody's hanging laundry outside. Enjoy it while it lasts. |
 | qui_end_1 | Marge Novak | end of quiet trip, storm returns | There it is. Green clouds rolling back over the hill. |
 | qui_end_2 | Marge Novak | end of quiet trip, storm returns | Sun's gone and the wind's back. Break's over, crew. |
+| wth_dark | Marge Novak | weather when the radio goes on (Trip 28+) | Foggy and dark up ahead. |
+| wth_storm | Marge Novak | weather when the radio goes on (Trip 28+) | Big wind on its way to you. |
+| wth_odd | Marge Novak | weather when the radio goes on (Trip 28+) | Something odd on your road. |
+| wth_block | Marge Novak | weather when the radio goes on (Trip 28+) | Something's lying across your road. |
+| wth_clear | Marge Novak | weather when the radio goes on (Trip 28+) | Nothing but road ahead. |
+| bolt_run_1 | Marge Novak | a fake runs after the bus (Trip 27+) | Somebody green is running after your bus. |
 | cpy_radio_1 | Marge Novak | Trip 11+, alien copied a crew member | There's one raincoat too many on your bus. |
 | aft_radio_1 | Marge Novak | after shift report, cut off by crackle | Wait, something just walked past the workshop with... |
 | aft_radio_2 | Marge Novak | after shift report, cut off by crackle | Hold on, why's the gate light blinking on my... |

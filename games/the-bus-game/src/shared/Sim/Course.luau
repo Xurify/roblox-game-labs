@@ -31,11 +31,11 @@ end
 function Course.quiet(trip: number): boolean
 	return trip >= Course.QUIET_FROM and trip % Course.EVERY == 3
 end
--- From trip 11 on, but the first ones after that all have something new (tests/news.spec): it is met on 17. Later every fifth trip, the
--- one after the quiet one, where nothing is ever new
+-- From trip 11 on, but the first ones after that all have something new (tests/news.spec): it is met on 17. Later every fifth trip
+-- from 29 on, the one after the quiet one
 Course.COPY_FIRST = 17
 function Course.copycat(trip: number): boolean
-	return trip == Course.COPY_FIRST or trip > 20 and trip % Course.EVERY == 4
+	return trip == Course.COPY_FIRST or trip > 24 and trip % Course.EVERY == 4
 end
 function Course.boss(trip: number, tune: any): boolean
 	if trip < tune.BOSS_FROM or (trip - tune.BOSS_FROM) % tune.BOSS_EVERY ~= 0 then

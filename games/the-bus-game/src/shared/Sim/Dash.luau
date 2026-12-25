@@ -2,7 +2,7 @@
 --[[ Dash: what sits where on the control panel, and from where one looks at it. Pure numbers in the plane of the board: x to the
 right, y up, from its middle (BusPlan.PANEL), in studs. The drawing, the finger and the tests read the same table.
 
-  Dash.SWITCHES -> { { id, job, x, y } }   job = what the server is asked, nil = a cover for something that comes later
+  Dash.SWITCHES -> { { id, job, x, y } }   job = what the server is asked
   Dash.view(wide, high, side?) -> View     where the leaning camera stands, for a screen of so many pixels. It looks straight at
                                            the board, so every switch has the same size. side = pixels the board is moved to the
                                            right, away from the thumbs of a driver
@@ -32,11 +32,10 @@ local ORDER: { { any } } = {
 	{ "windows", "shut" },
 	{ "lock", "lock" },
 	{ "red", "red" },
-	-- room for headlights, wipers, door lock and radio
-	{ "later1" },
-	{ "later2" },
-	{ "later3" },
-	{ "later4" },
+	{ "head", "head" },
+	{ "wipers", "wipers" },
+	{ "door", "bolt" },
+	{ "radio", "radio" },
 }
 Dash.SWITCHES = {} :: { Switch }
 Dash.BY = {} :: { [string]: Switch }

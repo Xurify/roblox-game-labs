@@ -361,6 +361,14 @@ Tester.LIST = {
 		{ "Fake at the panel", "fiddle" },
 	},
 	{
+		"New switches",
+		{ "All four, now", "switches" },
+		{ "Dark stretch", "dim" },
+		{ "Splash on the glass", "splash" },
+		{ "A fake runs after us", "runner" },
+		{ "Trip 29", "trip", 29 },
+	},
+	{
 		"Red button",
 		{ "Seats", "silly", "bounce" },
 		{ "Horn", "silly", "tune" },

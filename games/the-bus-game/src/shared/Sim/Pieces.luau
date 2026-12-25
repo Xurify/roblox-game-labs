@@ -4,6 +4,7 @@ Config.PART_B is never asked. Apart from Trip, because that file is as long as t
   Pieces(H) -> { { id, piece } }      H = what they may use from Trip ]]
 local Ail = require("./Ail") :: (any) -> any
 local Air = require("./Air") :: (any) -> any
+local Cockpit = require("./Cockpit") :: (any) -> any
 local Copycat = require("./Copycat") :: (any) -> any
 local Blimp = require("./Blimp") :: (any) -> any
 local Bold = require("./Bold") :: (any) -> any
@@ -58,6 +59,7 @@ return function(H: any): { { id: string, piece: any } }
 		{ id = "copycat", piece = Copycat(H) }, -- before check: it shows its card itself
 		{ id = "check", piece = Check(H) },
 		{ id = "shelf", piece = Shelf(H) }, -- before loose: "pick" and "own" are asked here first
+		{ id = "cockpit", piece = Cockpit(H) }, -- before panel: that one shows its switches
 		{ id = "panel", piece = Panel(H) },
 		{ id = "silly", piece = Silly(H) },
 		{ id = "lock", piece = Lock(H) },

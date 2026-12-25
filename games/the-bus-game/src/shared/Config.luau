@@ -22,6 +22,7 @@ return {
 		air = true, -- kids who float up, and the broken bus of the fakes (trips 16 to 20)
 		blimp = true, -- its fire, a hole in it, and the sand it throws off
 		panel = true, -- the control panel: seat heating, window motor, fuse, and fakes that play with it
+		cockpit = true, -- its last four switches: headlights, wipers, door lock, radio
 		silly = true, -- its red button
 		lock = true, -- the wheel can be locked on a straight stretch
 		loose = true, -- lunch boxes, bags and mugs roll into the aisle

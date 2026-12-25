@@ -4670,8 +4670,19 @@ do
 end
 
 -- what the driver reaches without getting up
-local AT_WHEEL: { [string]: boolean } =
-	{ horn = true, bell = true, row = true, shut = true, red = true, lock = true, lean = true }
+local AT_WHEEL: { [string]: boolean } = {
+	horn = true,
+	bell = true,
+	row = true,
+	shut = true,
+	red = true,
+	lock = true,
+	lean = true,
+	head = true,
+	wipers = true,
+	bolt = true,
+	radio = true,
+}
 local function obey(self: Trip, user: number, topic: any, a: any, b: any)
 	local m = self.members[user]
 	if not m or m.late or type(topic) ~= "string" then

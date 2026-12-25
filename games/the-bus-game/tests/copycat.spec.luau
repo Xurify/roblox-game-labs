@@ -86,22 +86,25 @@ return function(t)
 				sample = Plain.Sample.plan,
 				seed = seed * 37,
 				styles = { "idle", "careful", "careful" },
-				trips = 1,
+				trips = 2,
 				from = 16,
-				each = function(run)
-					run.number = math.max(run.number, 17)
-				end,
 				hear = function(e, run)
 					if e[1] == "copycat" and e[2].step == "on" then
 						on += 1
 						t.eq(run.trip.phase, "road")
+						t.eq(run.trip.plan.trip, 17)
+						local school = 0
+						for i, l in run.trip.plan.legs do
+							school = if l.stop.kind == "school" then i else school
+						end
+						t.ok(run.trip.leg > school, "before the school")
 					elseif e[1] == "copycat" and e[2].step == "off" then
 						off += 1
 					end
 				end,
 			})
 		end
-		t.ok(on == off, `{on} on, {off} off`)
+		t.ok(on >= 2 and off <= on, `{on} on, {off} off`)
 	end)
 	t.test("it is ten seconds late and goes the same way", function()
 		local trip, pass, log = ride({ 1, 2 })

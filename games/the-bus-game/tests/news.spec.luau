@@ -2,6 +2,7 @@
 -- Which trip brings which new thing (docs/decisions-moments.md has the table for people). One at most, beside the danger, the visitor and
 -- the road that belong to the trip (docs/wear.md); none on trips 1, 3, 6, 9, 13, 17 and 20, where the story shows something
 local fs = require("@lune/fs")
+local Course = require("../src/shared/Sim/Course") :: any
 local Kyuti = require("../src/shared/Sim/Kyuti")
 local Tune = require("../src/shared/Sim/Tune") :: any
 local S = Tune.SHELF
@@ -22,6 +23,10 @@ local NEWS: { { any } } = {
 	{ "the fuse, and a fake who blows it", Tune.FUSE_FROM, Tune.FIDDLE_FROM },
 	{ "the wheel lock", Tune.LOCK_FROM },
 	{ "a fake says that something is his", S.TRICK_FROM },
+	{ "headlights", Tune.HEAD_FROM },
+	{ "wipers", Tune.WIPERS_FROM },
+	{ "the door lock, and who runs after the bus", Tune.BOLT_FROM },
+	{ "the radio", Tune.RADIO_FROM },
 }
 -- older than these, in the table of docs/wear.md; or the end of a protection and nothing to learn
 local KNOWN = {
@@ -62,6 +67,15 @@ return function(t: any)
 				on[trip] = name
 			end
 			t.eq(on[2], "drawing")
+			for trip in on do
+				t.ok(
+					type(trip) == "number" and not (Course.copycat(trip) and trip ~= Course.COPY_FIRST),
+					`a copycat on trip {trip}`
+				)
+				for _, step in Tune.LATE do
+					t.ok(step.from ~= trip, `trip {trip}: {on[trip]}, and it gets harder`)
+				end
+			end
 		end
 	)
 	t.test("every trip number of Tune is in the table", function()
