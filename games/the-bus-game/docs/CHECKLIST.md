@@ -82,8 +82,8 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [x] Seated kids no longer stick in their coats, no two kids look alike (`feat/bus-kid-models`, #49)
 - [ ] The Kyuti family: Nika, Tavi and Bo are sharks, their sister Lana is a hare (`feat/bus-keller-family`; it contains `feat/bus-shark-kids` and `feat/bus-kid-models`). *cloud*
 - [ ] **The story of the game: Nika's family and the kids nobody came for (`docs/kyuti-story.md`). The owner said yes on 2026-12-25.** *cloud*
-  - [ ] Elfi and Benno Buckley, cows, and their parents (`feat/bus-elfi`)
-  - [ ] The jetty, Lana's five favors, Nika and the bell with the crew's advice, Greta's notebook, the new trip 20 (`feat/bus-kyuti-story`)
+  - [ ] Elfi, Josie and Benno Buckley, cows, and their parents (`feat/bus-elfi`)
+  - [ ] The dock, Lana's five favors, Nika, Elfi and the walkie-talkie with the crew's advice, the aliens only the crew believes in, Greta's notebook, the new trip 20 (`feat/bus-kyuti-story`)
 - [ ] Cats, mice, owls and frogs have no model: 15 of 56 kids never ride (`docs/cast.md`). Being built in `feat/bus-more-kids`. *cloud*
 - [x] Who is who, with pictures (`docs/cast/index.html`)
 - [ ] The guide for players, after the game is polished. *later*

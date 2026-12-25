@@ -9,55 +9,75 @@
 | Who the fakes are | "they were once school kids, but no body came for them (bus previous drivers) so they went missing and rumor has it that they were abducted by aliens, but no one really believes this because aliens don't exist... or do they" |
 | People come back with small requests, as Liz does in Animal Hospital | "I love this certain aspect to the game" |
 | Elfi, a girl and a cow. She and her family do not like Nika or her family. Nika has something that once belonged to Elfi | "she has to return it back to her so you should help her do that by driving her, but actually I think you as the user should be able to help Nika decide" |
+| **It is the dock**, not the jetty | "Calling the jetty a dock might be more clear" |
+| **Aliens are real and the player sees it plainly. Nobody in the game believes the player.** Except Greta | "it should be obvious to the player/driver that aliens are real, but like no one in the game really believes him/her"; "Greta actually believing in aliens fits literally perfect" |
+| **The trouble between Elfi and Nika comes from Elfi herself.** She treated Nika wrong and has talked herself and her sister into believing the opposite | "she is kinda gaslighting herself and her sister into thinking that she is in the right and Nika is totally wrong" |
+| Not a bell | "The item should be something else maybe" |
 | The crew can talk Nika into it or out of it | "maybe you talk to Nika and she realizes how this is a bad idea ... because of X or Y" |
 | Nika is purple and has no teeth. Lana is her sister and a bunny (`kid_56`). The family is called Kyuti | |
-| The bus stops at the jetty; the five favors for Lana | "this makes sense I think" |
+| The bus stops at the dock; the five favors for Lana | "this makes sense I think" |
 
-Everything below fills this in. It is **our** work, to be built, and the owner may change any of it: Tavi, Bo, Benno, the bell, the reasons, the names Buckley and Benno.
+Everything below fills this in. It is **our** work, to be built, and the owner may change any of it: Tavi, Bo, Benno, Josie, the walkie-talkie, what Elfi did, why the aliens took the kids, the reasons, the name Buckley.
 
 ## What happened, one year ago (nobody ever tells it in one piece)
-1. A storm, the worst until then. Two school buses were out.
-2. On one bus sat **Lana**, on her first day. Her house was dark and nobody opened. **Her driver did not leave her there.** The last stop was the jetty, where Nika's mother picks Nika up. Nika held out her spare bowl, empty, so that Lana could breathe down there. Lana stayed for dinner. Then she stayed.
-3. **The other driver left the kids at their stops and drove off.** Nobody came for them. In the morning they were gone. One was **Benno Buckley**, Elfi's little brother.
-4. The town says all kinds of things. Some say there were lights over the road and that aliens took them. Most laugh at that, the boss loudest.
-5. Now something waits at the school door every day, with a cap that is almost right. **The fakes are those kids.** They want to go home, they have forgotten how to look like themselves, and they do not know any more which door is theirs. That is why they try ours.
+1. **Elfi and Nika were best friends.** Elfi had two walkie-talkies and gave one to Nika. Every evening they talked, from the farm to the lake.
+2. Then Lana was new at school and Nika sat with her. Elfi was jealous. She told everybody not to sit with Nika.
+3. A storm, the worst until then. Two school buses were out. Elfi's little brother **Benno** wanted to ride with Nika. Elfi snapped at him: "Then take the other bus." He took the other bus.
+4. On our bus sat Lana. Her house was dark and nobody opened. **Her driver did not leave her there.** The last stop was the dock, where Nika's mother picks Nika up. Nika held out her spare bowl, empty, so that Lana could breathe down there. Lana stayed for dinner. Then she stayed.
+5. **The other driver left the kids at their stops and drove off.** Nobody came for them. Somebody else did: a ship stopped, and the aliens took them in out of the rain. They meant well.
+6. Every school day since, the aliens try to bring them back. They set them down at the school door, dressed the way they think school kids look: a cap that is almost right, a card with a mistake. **The fakes are those kids.** They have been away for a year and do not know any more which door is theirs. That is why they try ours.
+7. The town says they moved away, or ran off. "Aliens" gets a laugh, the loudest from the boss.
 
 **Why our crew exists:** after that night Marge wrote the one rule on the wall of her office: *Nobody stays at a dark door.*
 
-**What stays open for good:** whether there really were aliens. Every hint has a boring explanation, too. Whether Lana was a fake. Why Lana's house was dark. Nobody in the game answers these.
+**What stays open for good:** whether Lana was a fake. Why Lana's house was dark. Nobody in the game answers these.
+
+## The aliens are real, and only you believe it
+The player must never wonder whether they are real. The joke, and later the sting, is that nobody listens.
+| From trip | What the crew sees, plainly, through the windshield | What the others say |
+|---|---|---|
+| 3 | A round light behind the clouds keeps up with the bus, then shoots off | A kid: "That's the moon." There is a second moon beside it |
+| 6 | Over Apple Hill a hay bale rises in a beam of light, turns, and is put down again, neatly | June at the petrol station: "Wind." |
+| 9 | The ship, small and round, hangs over the road. It waits until the bus has passed and blinks its lights, politely | On the radio the boss: "Weather balloon. Drive." |
+| 13 | A small face at the ship's window. It waves. It has a bus cap on, the wrong way round | Every kid on the bus was looking the other way |
+| 17 | At the school before the kids come out: the beam sets somebody down in the line and straightens the cap | Marge comes out one second later and counts the kids |
+- Everybody in the crew sees it, always. No blur, no "was that something?". It is close enough, long enough and lit.
+- **At the end of such a trip you can tell somebody:** Marge, the boss or June, by one button at them. Each has a short, dry answer. Marge's gets a little slower every time. After trip 20 she says nothing and pours you a cocoa.
+- **Greta believes you.** She has waited a year for somebody who has seen it, too.
+- They are small, soft and polite, and never a danger, never a monster, no big black empty eyes. The sighting never blocks the road, takes no control away and costs no time. At most one per trip, not in the quiet stretch.
+- On screen "alien" may be said by people. **The word for the job stays "fake"** (the owner, earlier).
 
 ### How it is told
 - Never as a text to read, never as a box to click away. In things, in short lines while you work, in drawings, on the radio.
-- **The word "alien" is on screen only as a rumor**, in the mouth of somebody who has heard something. The word for the job stays "fake" (the owner, earlier).
-- It is sad for a moment and then somebody does something kind. No abduction is shown, nobody is hurt, no parent cries for long.
-- Early fakes stay strange and funny. What they are becomes clear slowly, from about trip 8 on.
+- It is sad for a moment and then somebody does something kind. Nobody is hurt, no parent cries for long.
+- Early fakes stay strange and funny. Who they are becomes clear slowly, from about trip 8 on.
 
-## The jetty
-![Lana and Nika on the jetty; a drawing of our models, not from Studio](pictures/kyuti/jetty.jpg)
+## The dock
+![Lana and Nika on the dock; a drawing of our models, not from Studio](pictures/kyuti/dock.jpg)
 
 A wooden walkway from the road out over the lake, on posts, with a rope at the side, a lamp at its end and a small boat. A bench, a mailbox with the Kyutis' house number, a row of little hooks for bowls. The water at its end glows a little: the Kyutis' windows, far down.
-- **Trips 1 to 10:** the bus stops at the jetty. Nika's mother comes up to her shoulders and waits. Lana puts on her bowl here.
-- **From trip 11:** the bus dives, and the stop is their front door. The lamp of the jetty is seen from below.
+- **Trips 1 to 10:** the bus stops at the dock. Nika's mother comes up to her shoulders and waits. Lana puts on her bowl here.
+- **From trip 11:** the bus dives, and the stop is their front door. The lamp of the dock is seen from below.
 - So the family is in the game from the first evening, without the bus having to dive.
 
 ## The boy who is looked for: Benno
-Among the fakes one is always a little clumsier than the rest and stops when he hears a bell. That is Benno. Nobody says so. A player may notice.
+Among the fakes one is always a little clumsier than the rest. When the walkie-talkie crackles he stops and hums into his paw. That is Benno. Nobody says so. A player may notice.
 
 ## People who come back with a small request
 At most one per trip, together with the story steps below; never needed, never timed, a missed one comes back. Each gives a small thing that stays in the bus and one more piece of what happened.
 | Who | Asks for | You find out |
 |---|---|---|
 | **Lana** | The five favors (below) | Who took her in |
-| **Nika** | Whether she should give the bell back (below) | Who was not taken in |
-| **Greta** (Lantern House, the hedgehog with glasses) believes in the aliens and keeps a notebook | One thing a fake lost: a button, a cap with the wrong color, a card with nobody on it. Later: turn off all lights for five seconds and look up. Later: a drawing of what a kid saw | All her proof has a second explanation. Her last page is a class photo from a year ago. Some faces you know from the back box |
+| **Nika** | Whether she should give the walkie-talkie back (below) | What really happened between her and Elfi |
+| **Greta** (Lantern House, the hedgehog with glasses) knows that the aliens are real and keeps a notebook. Everybody laughs at her. You do not | One thing a fake lost: a button, a cap with the wrong color, a card with nobody on it. Later: turn off all lights for five seconds; the ship answers by blinking. Later: a drawing of what you both saw | The aliens bring kids back, they do not take them. Her last page is a class photo from a year ago. Some faces you know from the back box |
 | Nikita, Ira and Tessa, Mrs. Park, Rory | as they are (`feat/bus-stories`) | Nikita remembers one word of the old school song |
 
-Greta is our answer to Liz: somebody who wants proof. Not a camera and photographs, that is Liz's.
+Greta is our answer to Liz: somebody who wants proof. Not a camera and photographs, that is Liz's. She shows her proof at school; the boss says "nice button".
 
 ## Lana's five favors
 | Step | From trip | What happens | What the crew can do |
 |---|---|---|---|
-| 1. The label | 2 | At the jetty Lana puts on her bowl. It says "Nika" | Look, or close the clasp for her |
+| 1. The label | 2 | At the dock Lana puts on her bowl. It says "Nika" | Look, or close the clasp for her |
 | 2. The dark house | 4 | She asks to drive slowly past a house without light | Slow down, or shine the headlights on it. Or drive on |
 | 3. The crack | 7 | A bump cracks her bowl. She cannot go home without it | Tape it while Nika holds it |
 | 4. The picture | 11 | The Kyutis' drawing: six at one table, one with long ears, one empty chair | Hang it up |
@@ -65,16 +85,21 @@ Greta is our answer to Liz: somebody who wants proof. Not a camera and photograp
 
 **What stays:** that house is lit on every later trip of this crew.
 
-## Nika and Elfi's bell
-**Elfi Buckley**, 8, a cow, from the farm on Apple Hill. Proud, loud, brave, and very sad underneath. She rides the same bus, sits as far from the Kyutis as she can, and says so.
-**Why the Buckleys do not like the Kyutis:** that night one bus went all the way to the jetty for a kid who is not even theirs. No bus came back for Benno. They need somebody to be angry with. It is not fair, and part of them knows it.
-**What Nika has:** a small bell on a red ribbon. It was Elfi's. She tied it round Benno's neck that morning, so that she could always hear him. Nika found it on the jetty the day after. She has never told anybody.
+## Nika, Elfi and the walkie-talkie
+**What it is:** a chunky toy walkie-talkie, yellow, scratched, a strip of tape with ELFI on it. Nika carries it in her bag. Elfi has the other one. It crackles in storms.
+
+**Elfi Buckley**, 8, a cow, from the farm on Apple Hill. Loud, proud, funny, always right. On the bus she tells everybody that **Nika stole it** and that it is Nika's fault Benno is gone. Neither is true. She gave it to Nika as a present, and she sent Benno to the other bus herself. She cannot bear that, so she has told it the other way round until she believes it.
+
+**Josie Buckley**, 7, her sister, sits next to her and nods. When she remembers something else, Elfi says "No. You've got that wrong." Josie then says sorry. Over the trips she nods a little later each time.
+- The player can tell from what is seen: under the tape on Nika's walkie-talkie is a little label, "for Nika", in Elfi's writing.
+- Elfi is not a villain. She holds Josie's paw in every curve. She is a scared kid who said one mean thing on the worst day.
+- No grown-up words for it on screen. Her parents are tired and polite, and shut the door a bit fast when a Kyuti is on the bus. That is all they do.
 
 ### The decision
-Three short talks on three trips (about 8, 10 and 12), when Nika rides and it is quiet. **Sit down next to her.** She has the bell in her open paws. No screen, no box: two things to do, on her two paws.
-- **"Give it back"** or **"Keep it for now".** Nika answers with a reason, thinks about it, and leans one way: you see it in how she holds the bell, out to you or against her scarf.
-- Her reasons for: it is not hers. Elfi listens for it, every evening. A secret gets heavier.
-- Her reasons against: they will ask why she hid it for a year. It will sound as if there is hope, and what if there is none? Elfi might never speak to her again.
+Elfi wants it back, loudly, in front of everybody. Three short talks on three trips (about 8, 10 and 12), when Nika rides and it is quiet. **Sit down next to her.** She has it in her open paws. No screen, no box: two things to do, on her two paws.
+- **"Give it back"** or **"Keep it".** Nika answers with a reason, thinks about it, and leans one way: you see it in how she holds it, out to you or against her scarf.
+- Her reasons for: she does not want to fight any more. Maybe Elfi only wants to talk and does not know how. Elfi's own sits silent every evening.
+- Her reasons against: **it was a present. If she gives it back, everybody will think she stole it.** Elfi will say "See?" and Josie will believe it for good. And it is the last thing she has from when they were friends.
 - Everybody in the crew may sit down with her, and may disagree. She listens to each once per talk. What she leans to is always visible.
 - **She decides, not you.** You help her. If the crew says nothing, she keeps it for now and asks again on a later trip.
 
@@ -82,20 +107,20 @@ Three short talks on three trips (about 8, 10 and 12), when Nika rides and it is
 
 | | Nika gives it back | Nika keeps it |
 |---|---|---|
-| At the farm | Elfi takes it, says nothing, and shuts the door. The light stays on. Next trip she sits one row closer | Nothing happens there. Nika ties the bell to her bowl |
-| Afterwards | On stormy trips you hear the bell from the farm: Elfi rings it, for him | It rings softly when the bus goes over a bump. Elfi hears it one day, turns round, and they talk by themselves |
-| The clumsy fake | Turns his head towards Apple Hill | Always sits down near Nika |
-| Trip 20 | Elfi's bell leads him to the farm | Nika's bell leads him to the farm |
+| That day | At the farm Elfi holds it up: "See? She had it." Josie reads the label. "You gave it to her. I was there." Elfi says she has got that wrong. Josie does not say sorry this time | On the bus Nika says it, quietly, for the first time: "You gave it to me." Elfi gets loud. Josie does not nod |
+| Later, in a storm | Both walkie-talkies stand on Elfi's window sill. One hums the school song. It is Benno | Nika's hums the school song in her paws. She walks up the aisle and holds it to Elfi's ear |
+| Then | Elfi gets on, sits down next to Nika and puts one in her lap. "I gave it to you." | Elfi does not say anything for a whole stop. Then: "I told him to take the other bus." |
+| Trip 20 | Elfi calls him on it | Nika and Elfi call him together |
 
-**Both are right.** Neither pays more, neither is told off, both end with Benno at his door and with Elfi next to Nika. What differs is how, and players will tell each other. Saved for the crew. In a new run it can be decided the other way.
+**Both are right.** Neither pays more, neither is told off. In both Elfi has to say it herself, nobody says it for her and nobody makes her. Both end with Benno at his door. What differs is how, and players will tell each other. Saved for the crew. In a new run it can be decided the other way.
 
 ## Trip 20: the bus in the storm
-Until now it was "the fakes' own school bus". It is **the second bus**: one of ours, the same model, a year in the rain, our old number on it. Inside hang caps in the right colors and real cards with the faces that the notebook showed.
-The crew mends it, as before. Then the two levers:
-- **Bring them home.** The fakes get their real cards back. On later trips one or two ride along as they are, and you drive them to doors that have had a light on for a year. The first one is Benno.
-- **Let them go with the lights.** High over the storm something bright waits, and they wave to it as if they knew it. They leave happily. Benno stays behind: he has heard the bell.
+Until now it was "the fakes' own school bus". It is **the second bus**: one of ours, the same model, a year in the rain, our old number on it. Inside hang caps in the right colors and real cards with the faces that Greta's notebook showed.
+The crew mends it, as before. The ship comes down over the road, in full view, and waits. Then the two levers:
+- **Bring them home.** The fakes get their real cards back. On later trips one or two ride along as they are, and you drive them to doors that have had a light on for a year. The first one is Benno. The ship blinks and leaves.
+- **Let them go with the ship.** They wave to it as if to an old friend, because it is one. They leave happily. Benno stays behind: somebody has just called him on the walkie-talkie.
 
-So Benno always comes home. Whether the bright thing was a ship, the moon or lightning, nobody knows.
+So Benno always comes home. In the morning the boss looks at the round burned ring in the grass and says: "Kids."
 Then the road goes on: more kids than one bus full went missing that night, so there are still fakes afterwards.
 
 ## What does not change
@@ -112,7 +137,7 @@ From search summaries of fan guides, not official pages; they disagree in places
 We take: people come back, wishes are optional, kindness and curiosity tell you more. We do differently: a story belongs to the crew, is saved, has an end, and leaves something you can see.
 
 ## Checked against what exists
-- "The boss does not believe in aliens" (`people.md`) now has a reason: he was the boss a year ago, too.
+- "The boss does not believe in aliens" (`people.md`) fits as it is.
 - `act_lever_home` and `act_lever_stay` in `Words` keep their two sides; their words change.
 - The five steps moved earlier than in the first version, so that most players meet Lana.
 - `feat/bus-stories` (#48) has the system: one step per trip, missed steps come back, saved per crew.
