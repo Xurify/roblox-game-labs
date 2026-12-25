@@ -53,6 +53,19 @@ return function(t)
 				t.near(vector.magnitude(p - e), l.b, 0.01, "lower arm")
 			end
 		end)
+		t.test(name .. ": the shoulder stays in its sleeve, wherever the paw wants to go", function()
+			local rng = Rng.new(11)
+			local came = 0
+			for _ = 1, 6000 do
+				local side = if rng:next() < 0.5 then -1 else 1
+				local from = v(b.shoulder.x * side, b.shoulder.y, b.shoulder.z)
+				local to = from + v(rng:next() * 2 - 1, rng:next() * 2 - 1, rng:next() * 2 - 1) * long * 1.6
+				local s = Arms.solve(b.trunk, l, from, to, v(side, -0.5, 0.3))
+				came = math.max(came, vector.magnitude(s - from))
+				t.ok(Arms.out(b.trunk, s) <= l.ra * 0.1, `{Arms.out(b.trunk, s)} away from the coat, wish {to}`)
+			end
+			t.ok(came > l.slide * 0.5, "it never came along")
+		end)
 		t.test(name .. ": a small step of the wish is a small step of the elbow", function()
 			local last
 			for i = 0, 400 do
