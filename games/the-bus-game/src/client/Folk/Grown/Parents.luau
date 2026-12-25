@@ -472,7 +472,7 @@ for _, kid in { Goldfish, Pufferfish, Seahorse } do
 	local kind: string = kid.kind
 	local e = Big.eyes(kid.EYES, K, 0.82)
 	local hang = bigger(kid.rig.dangle, { "finL", "finR", "tail" })
-	hang.tail.at = cf(0, 0.1, 0.86)
+	hang.tail.at = cf(0, -0.22, 0.84)
 	table.insert(list, {
 		kind = kind,
 		parent = true,

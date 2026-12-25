@@ -54,7 +54,7 @@ return Fins.kid({
 	tail = function(c)
 		local b = Mesh.new()
 		for s = -1, 1, 2 do -- two veils, so that one is seen from the front as well
-			Fins.fan(b, cf(0, 0, 0) * ang(0.25, 0, -s * 2.05), 4, 0.98, 0.34, 0.34, c.fin, c.tip)
+			Fins.fan(b, cf(0, 0.07, 0) * ang(0.25, 0, -s * 1.9), 4, 0.82, 0.28, 0.35, c.fin, c.tip)
 		end
 		return b
 	end,

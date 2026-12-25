@@ -101,19 +101,32 @@ local function bowl(): { [string]: Shape.Job }
 		},
 	}
 	for i, y in Fins.LEVELS do
+		-- in front of the face the water is hardly there, or orange cheeks turn green
 		jobs["head_water" .. i] = {
 			key = "fishwater" .. i,
 			make = function()
 				local b = Mesh.new()
-				ball(b, R - 0.035, y, FLOOR + 0.01, hex("1E9FC4"))
-				return clear(Shape.shine(b, "Water" .. i, 0), "Water" .. i, 0.74)
+				ball(b, R - 0.035, y, FLOOR + 0.01, hex("A9E3F2"))
+				return clear(Shape.shine(b, "Water" .. i, 0), "Water" .. i, 0.9)
+			end,
+		}
+		-- ... its colour is behind the head: the same ball turned inside out, of which one only ever sees the far side
+		jobs["head_deep" .. i] = {
+			key = "fishdeep" .. i,
+			make = function()
+				local b = Mesh.new()
+				ball(b, R - 0.045, y, FLOOR + 0.02, hex("2FA9CC"))
+				for k = 1, #b.f, 3 do
+					b.f[k], b.f[k + 1] = b.f[k + 1], b.f[k]
+				end
+				return clear(Shape.shine(b, "Deep" .. i, 0), "Deep" .. i, 0.5)
 			end,
 		}
 		jobs["head_top" .. i] = {
 			key = "fishtop" .. i,
 			make = function()
 				local b = Mesh.new()
-				hoop(b, y, round(y, R - 0.03) / 2, 0.016, hex("E9FCFF"))
+				hoop(b, y, round(y, R - 0.03) / 2, 0.02, hex("E9FCFF"))
 				return clear(Shape.shine(b, "Top" .. i, 0), "Top" .. i, 0.2)
 			end,
 		}
@@ -124,7 +137,7 @@ end
 function Fins.fill(figure: any, level: number)
 	for _, p in figure.pieces do
 		local what, n = string.match(p.part.Name, "^(%a+)(%d)$")
-		if what == "Water" or what == "Top" then
+		if what == "Water" or what == "Deep" or what == "Top" then
 			figure:show(p, tonumber(n) == level)
 		end
 	end
