@@ -63,7 +63,7 @@ return function(Lab)
 	Lab.shot("1_mirrors") task.wait(0.3)
 	local r = e.where[Lab.player.UserId].right
 	go(loop.exits[3].x, loop.exits[3].z + 11) look(v3(loop.exits[3].x, 4, loop.exits[3].z)) task.wait(1.7)
-	key("E") task.wait(0.7) Lab.shot("2_dance") task.wait(1.9) Lab.shot("3_late") task.wait(0.3)
+	key("Q") task.wait(0.7) Lab.shot("2_dance") task.wait(1.9) Lab.shot("3_late") task.wait(0.3)
 	local x = loop.exits[r % 5 + 1]
 	go(x.x, x.z + 0.5, 4) task.wait(0.3) Lab.shot("4_wrong") Lab.log("WRONG", e.inside, "hit", e.panes[r % 5 + 1].hit > 0)
 	x = loop.exits[r] go(x.x, x.z + 8) look(v3(x.x, 4, x.z)) task.wait(0.3) Lab.shot("5_right")
