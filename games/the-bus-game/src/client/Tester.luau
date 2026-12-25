@@ -84,6 +84,14 @@ Tester.LIST = {
 		{ "One has had enough", "packs" },
 	},
 	{
+		"Shelf",
+		{ "Kid with a big thing", "shelf", "big" },
+		{ "A shelf drops its thing", "shelf", "falls" },
+		{ "Scared, teddy is up", "shelf", "teddy" },
+		{ "A fake claims a bag", "shelf", "claim" },
+		{ "Back from last time", "shelf", "kept" },
+	},
+	{
 		"Courage",
 		{ "Fright", "scare", 25 },
 		{ "Curl up", "scare", 100 },

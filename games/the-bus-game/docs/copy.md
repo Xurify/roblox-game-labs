@@ -128,6 +128,9 @@ Word rules used throughout:
 | act_wipe | prompt | misty mirror | Wipe |
 | act_lap_take | prompt | kid with another kid's bag | Take bag |
 | act_lap_give | prompt | holding a bag by a kid | Give bag |
+| act_own_take | prompt | a kid's thing, or a tool on a shelf | Take |
+| act_shelf_put | prompt | something in the paws under an empty shelf | Put up |
+| act_own_give | prompt | holding a kid's thing by a kid that misses one | Give back |
 | act_bowl_fill | prompt | dry fish kid | Fill bowl |
 | act_kid_off | prompt | at kid's home stop | Let off |
 | act_horn | prompt | horn button on wheel | no text |
@@ -345,6 +348,8 @@ Word rules used throughout:
 | job_box_alien | plate | holding caught alien | Put fake in the back box |
 | job_blanket | plate | kid shivering | Give the kid a blanket |
 | job_cocoa | plate | kid thirsty or tired | Pour cocoa for the kid |
+| job_shelf | plate | kid with something big beside it | Put it up |
+| job_own | plate | kid points at its thing on a shelf | Give it back |
 | job_sit_beside | plate | kid scared of thunder or danger | Sit beside the scared kid |
 | job_wake | plate | kid asleep at their stop | Wake up the sleeping kid |
 | job_let_off | plate | arrived at kid's stop | Let the kid off here |

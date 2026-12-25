@@ -20,6 +20,8 @@ local Flight = require(script.Parent.Flight)
 local Goods = require(script.Parent.Folk.Goods)
 local Puff = require(script.Parent.Folk.Puff)
 local Hands = require(script.Parent.Hands)
+local Shelf = require(script.Parent.Shelf)
+local Offers = require(script.Parent.Shelf.Offers)
 local Twist = require(script.Parent.Twist)
 
 local Ride = {}
@@ -86,6 +88,7 @@ local standsAt = false
 local flight: any = nil
 local signs: any = nil
 local twist: any = nil -- cake, bags, misty mirror, wind
+local shelf: any = nil -- the kids' own things, and what lies on the shelves
 local peeks: { any } = {}
 local boxPeek: any = nil -- fakes peeking out when the Lost & Found chest is opened
 local room = 0 -- how much daylight the curtains keep out
@@ -292,7 +295,13 @@ local function sweet(id: number): boolean
 end
 local function setWant(fig: Figure, want: string?, with: number?)
 	fig.want = want
-	call(fig.f, "want", want)
+	if want == "shelf" or want == "mine" then
+		-- one arm up: up there
+		call(fig.f, "want", nil)
+		call(fig.f, "wave", 1.8)
+	else
+		call(fig.f, "want", want)
+	end
 	if want == "asleep" then
 		call(fig.f, "drowsy", false)
 		call(fig.f, "asleep", true)
@@ -318,8 +327,15 @@ local function toSeat(fig: Figure, from: number, fast: boolean)
 	local seat = fig.seat :: number
 	local way = BusPlan.way(seat)
 	local points = {}
-	for i = from, #way do
+	-- something big lies there: it waits in the aisle beside it
+	local taken = {}
+	Offers.taken(state, taken)
+	for i = from, #way - (if taken[seat] then 1 else 0) do
 		table.insert(points, way[i])
+	end
+	if taken[seat] then
+		call(fig.f, "walk", points, nil, if fast then BusPlan.KID_RUN else BusPlan.KID_WALK)
+		return
 	end
 	call(fig.f, "walk", points, function()
 		call(fig.f, "sit", BusPlan.SEATS[seat].at)
@@ -379,6 +395,13 @@ end
 
 -- what is seen in a paw: a school bag wears the number of the house it belongs to
 local function seen(user: number, what: string?): string?
+	if what == "thing" then
+		for _, m in state.crew do
+			if m.user == user then
+				return shelf:name(m.thing)
+			end
+		end
+	end
 	local t = state and state.twist
 	local owner = t and t.hands and t.hands[tostring(user)]
 	local home = owner and twist and twist.homes[owner]
@@ -983,6 +1006,7 @@ local function everything(d: any)
 			end
 		end
 	end
+	Ride.hear("shelf", state.shelf)
 	for _, c in table.clone(state.checks or {}) do
 		Ride.hear("check", { id = c.id, by = c.by, on = true, card = c.card })
 	end
@@ -1739,6 +1763,11 @@ function hear.seat(d)
 	local fig = figures[d.id]
 	if fig then
 		fig.seat = d.seat
+		if shelf and shelf.stands[d.id] then
+			toSeat(fig, #BusPlan.way(d.seat) - 1, false)
+			shelf.stands[d.id] = nil
+			return
+		end
 		call(fig.f, "sit", BusPlan.SEATS[d.seat].at)
 	end
 end
@@ -1758,6 +1787,8 @@ function hear.care(d)
 		if d.item == "blanket" or d.item == "cocoa" then
 			call(fig.f, "receive", d.item, true)
 			fig.blanket = fig.blanket or d.item == "blanket"
+		elseif d.item == "thing" then
+			call(fig.f, "proud")
 		end
 	end
 end
@@ -2228,6 +2259,13 @@ function hear.carry(d)
 			call(c.c, "action", if d.item then "grab" else "give")
 		end
 	end
+	-- something has gone up on a shelf, or come down from it
+	local up = shelf and shelf:reach(d.user, d.item, d.thing)
+	if up and d.user == me.UserId then
+		plainCall(D.crew.paws, "action", "up", up)
+	elseif up then
+		call(crew[d.user] and crew[d.user].c, "action", "up", up)
+	end
 	if d.item ~= "alien" then
 		for _, fig in figures do
 			if fig.alien and fig.holder == d.user then
@@ -2382,6 +2420,34 @@ function hear.twist(d)
 	if twist then
 		twist:know(state.riders)
 		call(twist, "set", d)
+	end
+end
+function hear.shelf(d)
+	if not shelf then
+		return
+	end
+	local was = table.clone(shelf.stands)
+	call(shelf, "set", d)
+	for id, fig in figures do
+		if not fig.seat or fig.up or fig.arms or (was[id] == true) == (shelf.stands[id] == true) then
+			continue
+		end
+		local way = BusPlan.way(fig.seat)
+		if shelf.stands[id] then
+			if fig.f.seat then
+				call(fig.f, "walk", { way[#way - 1] })
+			end
+		else
+			toSeat(fig, #way - 1, false)
+		end
+	end
+end
+-- the number on it is another one
+function hear.shrug(d)
+	local fig = figures[d.id]
+	if fig then
+		call(fig.f, "start", "offended")
+		D.kit.sound("no")
 	end
 end
 function hear.leak(d)
@@ -3285,6 +3351,8 @@ local function offers(): { [string]: any }
 					used[m.seat] = true
 				end
 			end
+			Offers.taken(state, used)
+			Offers.leading(add, { state = state, me = me.UserId, view = shelf })
 			for _, n in BusPlan.open(state.parts or {}) do
 				if not used[n] and not BusPlan.SEATS[n].upper then
 					add(
@@ -3405,6 +3473,10 @@ local function offers(): { [string]: any }
 			end, "giveback", { rim = fig.f.model, range = 9, near = if (fig :: any).bag then 0.15 else 0 })
 		elseif fig.arms or fig.out or (fig :: any).loo or (fig :: any).packed or fig.roll then
 			continue
+		elseif fig.seat and item == "thing" and Offers.asks(state, id) then
+			add("back:" .. id, function()
+				return position(fig) + v3(0, 1.6, 0)
+			end, "own_give", { rim = fig.f.model, near = 0.2, range = 9 })
 		elseif fig.seat then
 			local function at(): Vector3
 				return position(fig) + v3(0, 1.6, 0)
@@ -3480,7 +3552,7 @@ local function offers(): { [string]: any }
 					rim = fig.f.model,
 					near = -0.05,
 				})
-			elseif item ~= "extinguisher" then
+			elseif item ~= "extinguisher" and item ~= "thing" then
 				add("take:" .. id, at, "lead_kid", { alt = alt, rim = fig.f.model, near = -0.05 })
 			end
 		end
@@ -3628,6 +3700,7 @@ local function offers(): { [string]: any }
 				used[m.seat] = true
 			end
 		end
+		Offers.taken(state, used)
 		for _, n in BusPlan.open(state.parts or {}) do
 			if not used[n] and not BusPlan.SEATS[n].upper then
 				add("seat:" .. n, BusPlan.SEATS[n].at.Position + v3(0, 0.3, 0), "sit", { range = 6, near = -0.16 })
@@ -3708,6 +3781,7 @@ local function offers(): { [string]: any }
 			end
 		end
 	end
+	Offers.add(add, { state = state, item = item, within = within, trip = plan.trip, view = shelf })
 	local today = state.twist
 	if today and within then
 		local cake = today.cake
@@ -4036,6 +4110,24 @@ function Ride.step(dt: number)
 				and (position(fig) - BusPlan.SEATS[fig.seat].at.Position).Magnitude < 2.2
 		end)
 	end
+	if shelf then
+		call(shelf, "step", dt, function(id: number): CFrame?
+			local fig = figures[id]
+			if not fig then
+				return nil
+			end
+			local at = fig.f.root
+			at = if typeof(at) == "CFrame" then at else fig.f.model:GetPivot()
+			local _, turn = at:ToOrientation()
+			return cf(position(fig)) * CFrame.Angles(0, turn, 0)
+		end, function(id: number): number?
+			local fig = figures[id]
+			local n = fig and not (fig.arms or fig.up or fig.out) and fig.seat
+			return if fig and n and (position(fig) - BusPlan.SEATS[n].at.Position).Magnitude < 2.2 then n else nil
+		end, function(id: number): Model?
+			return things[id]
+		end)
+	end
 	for name, v in visitors do
 		call(v, "step", dt)
 		if name == "nikita" and not visitors.boss and state.nikita ~= "driver" then
@@ -4275,6 +4367,7 @@ function Ride.start(deps: any)
 	mark("signs")
 	twist = Twist.new(kit)
 	Ride.twist = twist
+	shelf = Shelf.new(kit)
 	Ride.signs = signs
 	-- Folded benches show chalk drawings underneath; no masking-tape sign needed.
 	-- nobody sees these two before the first drive: they are built while the title is up, and then told how things stand

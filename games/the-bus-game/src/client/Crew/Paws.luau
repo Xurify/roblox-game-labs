@@ -14,7 +14,7 @@ Built around a spring-damped contact rig:
   Paws.spray(on)            active fire extinguisher spray (start -> held recoil -> release)
   Paws.work(job?)           continuous held job ("mess", "fire", "up", "drink", "work", "lamp", "lever", "kid", "sing")
   Paws.workAt(at?)          world position of the current held job
-  Paws.action(kind, at?, dir?)   timed 3-phase action ("reach", "grab", "pour", "blind_shut", "blind_open", "give")
+  Paws.action(kind, at?, dir?)   timed 3-phase action ("reach", "grab", "pour", "blind_shut", "blind_open", "give", "up")
   Paws.reach(at, long?)     shorthand reach
   Paws.wheel(steer, slow)   driving
   Paws.arms(on)             open arms in the doorway
@@ -243,8 +243,28 @@ for home in Town.HOMES do
 	}
 end
 
+-- the kids' own things: like a school bag, each as big as it may be without hiding the bus. Wide and high in its own size
+for what, o in
+	{
+		kite = { k = 0.32, x = 0.5, y = 0.9 },
+		ring = { k = 0.31, x = 0.98, y = 0.9 },
+		pack = { k = 0.32, x = 0.8, y = 0.7 },
+		teddy = { k = 0.44, x = 0.36, y = 0.42 },
+		satchel = { k = 0.55, x = 0.46, y = 0.3 },
+	} :: { [string]: { k: number, x: number, y: number } }
+do
+	for home in Town.HOMES do
+		local spec = table.clone(HOLD["bag_" .. home])
+		spec.k = o.k
+		spec.y = -0.52
+		spec.weight = if what == "pack" then 2 else 1.4
+		spec.rightGrip, spec.leftGrip = v3(o.x, o.y, 0.04), v3(-o.x, o.y, 0.04)
+		HOLD[what .. "_" .. home] = spec
+	end
+end
+
 type TimedAction = {
-	kind: string, -- "reach" | "grab" | "pour" | "blind_shut" | "blind_open" | "give"
+	kind: string, -- "reach" | "grab" | "pour" | "blind_shut" | "blind_open" | "give" | "up"
 	at: Vector3?,
 	dir: number, -- +1 or -1 sweep direction
 	t: number,
@@ -513,6 +533,9 @@ function Paws.action(kind: string, at: Vector3?, dir: number?)
 	elseif kind == "give" then
 		startDur, holdDur, releaseDur = 0.14, 0.16, 0.22
 		two = item == "blanket" or item == "wet" or item == "kid" or item == "part"
+	elseif kind == "up" then
+		-- onto a shelf or down from it: both paws over the head
+		startDur, holdDur, releaseDur, two = 0.16, 0.3, 0.26, true
 	elseif kind == "reach" then
 		startDur, holdDur, releaseDur = 0.14, 0.12, 0.2
 	end
@@ -1159,6 +1182,14 @@ function Paws.step(camera: Camera, dt: number)
 				targetElbow = targetWrist + v3(s * 0.34, -0.44, 0.48)
 				wantsShut = tNow >= act.startDur * 0.85 and relK < 0.45
 				stiff = 460
+			elseif act.kind == "up" then
+				local aPos = spot(s * 0.24, 0.06 + holdK * 0.04, 1.36)
+				local aRot = pawMatrix(v3(-s * 0.14, 0.5, -0.85), v3(-s * 0.72, 0.6, 0.3))
+				targetWrist = targetWrist:Lerp(aPos, env)
+				targetRot = targetRot:Lerp(aRot, env)
+				targetElbow = targetWrist + v3(s * 0.24, -0.6, 0.4)
+				wantsShut = false
+				stiff = 420
 			elseif act.kind == "give" then
 				-- Gentle forward offer & open-paw release
 				local aPos = spot(s * 0.32, -0.44, 1.32)

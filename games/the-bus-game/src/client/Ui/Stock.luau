@@ -72,6 +72,7 @@ Stock.DO = {
 	"balloon",
 	"phone",
 	"candy",
+	"shelfup",
 }
 
 -- the storm wind of an old print: brush strokes over a sky
@@ -385,8 +386,28 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 		x = hex("BFE0E6"),
 		draw = "balloon" :: any,
 	},
+	-- its big thing should go up on a shelf ...
+	shelf = {
+		ground = hex("F5E6C4"),
+		rim = hex("2E7D74"),
+		a = hex("C8503C"),
+		b = hex("2E7D74"),
+		c = hex("8A5A34"),
+		x = hex("F5E6C4"),
+		draw = "shelfup" :: any,
+	},
+	-- ... or the thing up there is its own
+	mine = {
+		ground = hex("DCE9D0"),
+		rim = hex("B4552E"),
+		a = hex("C8503C"),
+		b = hex("B4552E"),
+		c = hex("8A5A34"),
+		x = hex("DCE9D0"),
+		draw = "shelfdown" :: any,
+	},
 }
-Stock.WISH = { "cold", "hot", "thirsty", "fight", "asleep", "scared", "tell", "aloft" }
+Stock.WISH = { "cold", "hot", "thirsty", "fight", "asleep", "scared", "tell", "aloft", "shelf", "mine" }
 
 function Stock.fill()
 	StockNew.first()

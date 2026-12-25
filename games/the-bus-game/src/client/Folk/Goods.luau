@@ -7,6 +7,7 @@ local Paint = require(script.Parent.Kit.Paint)
 local Carve = require(script.Parent.Carve)
 local Shape = require(script.Parent.Shape)
 local Dress = require(script.Parent.Dress)
+local Own = require(script.Parent.Own)
 local Town = require(game:GetService("ReplicatedStorage").Shared.Town)
 
 local Goods = {}
@@ -434,6 +435,10 @@ for home in Town.HOMES do
 	end
 end
 
+for name, make in Own.MAKE do
+	MAKE[name] = make
+end
+
 local function template(name: string): BasePart?
 	while busy[name] do
 		task.wait()
@@ -574,7 +579,22 @@ local OF: { [string]: { string } } = {
 function Goods.thing(what: string): Model
 	local m = Instance.new("Model")
 	m.Name = what
-	for _, name in OF[what] or { if MAKE[what] then what else "part" } do
+	-- something that belongs to a kid: "kite_fam_01"
+	local own = Own.pieces(what)
+	for _, x in own or {} do
+		local p, off = Goods.part(x.name)
+		if p then
+			local k = x.size or 1
+			p.Size *= k
+			p.CFrame = x.at * cf(off.Position * k)
+			if x.home then
+				p.Color = Own.colour(what)
+			end
+			p.Parent = m
+			m.PrimaryPart = m.PrimaryPart or p
+		end
+	end
+	for _, name in if own then {} else OF[what] or { if MAKE[what] then what else "part" } do
 		local p, off = Goods.part(name)
 		if p then
 			p.CFrame = off * cf(0, if what == "cocoa" then 0.19 else 0, 0)
