@@ -597,8 +597,8 @@ local function piece(H: any): any
 				H.drop(self, m)
 				p.step, p.by, r.picture = "taken", m.user, nil
 				m.did = self.t
+				news(self, "taken", p.id, { by = m.user }) -- first: a screen has to know which picture it is
 				H.carry(self, m, "picture")
-				news(self, "taken", p.id, { by = m.user })
 			elseif p.step == "taken" and p.by == m.user then
 				H.drop(self, m)
 			else

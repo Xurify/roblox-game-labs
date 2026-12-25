@@ -13,6 +13,9 @@ return function(t, ctx)
 		for _, name in { "Main", "Ride", "Hands", "Hud", "HudEnd", "HudIcons", "Tester", "Plain", "Stops" } do
 			t.ok(client:FindFirstChild(name), "Client." .. name)
 		end
+		for _, name in { "Draw", "Keeps", "Pencils", "Scratch", "Sketch" } do
+			t.ok(client.Cosy:FindFirstChild(name), "Client.Cosy." .. name)
+		end
 		local server = game:GetService("ServerScriptService").Server
 		for _, name in { "Main", "Trip", "Body", "Save" } do
 			t.ok(server:FindFirstChild(name), "Server." .. name)

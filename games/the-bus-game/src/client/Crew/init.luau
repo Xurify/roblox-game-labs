@@ -16,6 +16,7 @@ local Chase = require(script.Chase)
 local Hooks = require(script.Hooks)
 local Animals = require(script.Animals)
 local Rack = require(script.Parent.Bus.Inside.Rack)
+local Sketch = require(script.Parent.Cosy.Sketch)
 
 local Crew = {}
 Crew.__index = Crew
@@ -36,6 +37,9 @@ local HOLD: { [string]: { any } } = {
 	plank = { "hug", 0.62 },
 	part = { "hug", 1.05 },
 	cork = { "mug", 1 },
+	case = { "hug", 1.15 },
+	pencil = { "mug", 1.6 },
+	picture = { "hug", 1.2 },
 	bread = { "mug", 1 },
 	nozzle = { "gun", 1 },
 	can = { "gun", 0.9 },
@@ -52,6 +56,10 @@ end
 function Crew.item(kit: any, item: string): Model?
 	if item == "wet" then
 		return Rack.bundle()
+	end
+	local own = Sketch.thing(item) -- the case, a pencil, a picture
+	if own then
+		return own
 	end
 	if item == "plank" then
 		local m = Instance.new("Model")
@@ -116,7 +124,8 @@ function Crew.carry(self: any, item: string?, model: Model?)
 	end
 	f.item = item
 	f:hold(nil)
-	local how = item and HOLD[item] or (if item == "kid" and model then { "kid", 1 } else nil)
+	local how = item and (HOLD[item] or HOLD[string.match(item, "^%l+") or ""])
+		or (if item == "kid" and model then { "kid", 1 } else nil)
 	if not item or not how then
 		return -- an alien, or a kid led by the hand, is put there by the glue: it is a figure of its own
 	end

@@ -215,6 +215,14 @@ function D.balloon(add)
 	add("b", pen(bow(0, -0.24, 0.34, 190, 245), 0.11))
 end
 
+-- a thick pencil that has just drawn a line
+function D.pencil(add)
+	add("a", poly({ 0.72, -0.86, 0.96, -0.6, -0.16, 0.5, -0.42, 0.24 }, 0.05))
+	add("b", poly({ -0.42, 0.24, -0.16, 0.5, -0.66, 0.74 }, 0.02))
+	add("c", poly({ -0.57, 0.5, -0.43, 0.64, -0.68, 0.76 }, 0.03))
+	add("c", pen(curve({ -0.62, 0.8, -0.2, 0.88, 0.16, 0.76, 0.6, 0.86 }, 6), 0.08))
+end
+
 -- ---------------------------------------------------------------- what you can do
 local function paw(add: Add, x: number, y: number, k: number, kind: string)
 	add(kind, both(oval(x, y + 0.24 * k, 0.44 * k, 0.36 * k), circle(x, y + 0.36 * k, 0.32 * k)))

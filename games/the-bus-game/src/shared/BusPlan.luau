@@ -247,8 +247,10 @@ do
 	end
 end
 
--- the case with the pad and the pencils, shut on its small shelf on the wood behind the driver. -Z looks at whoever takes it
-BusPlan.CASE = CFrame.new(-2.3, 3.6, -13.9) * CFrame.Angles(0, math.pi, 0)
+-- the open case with the pad and the pencils, on a small shelf on the bare wood behind the driver, beside the blankets: seen from the
+-- whole aisle, four steps from the wheel. Its foot; -Z looks to the back of the bus. BOARD is the plane of that wood
+BusPlan.BOARD = -14.55
+BusPlan.CASE = CFrame.new(-3.3, 1.9, -13.98) * CFrame.Angles(0, math.pi, 0)
 
 -- ---------------------------------------------------------------- outside
 BusPlan.GROUND = -1.5 -- the ground, jetty or window ledge everybody steps on, dry and in the boat
