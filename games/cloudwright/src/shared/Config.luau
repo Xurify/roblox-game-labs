@@ -365,9 +365,10 @@ local Config = {
 		Scales = 3,
 		ScaleValue = 1.25, -- times a plain crate of that zone
 	},
-	-- A full hold is worth stealing: past the first sale, a rival gives chase until the bell is rung.
+	-- A full hold is worth stealing: fuller cargo draws a faster, farther-reaching sky hunter.
 	Hunter = {
-		HoldShare = 0.6, -- of the hold, before anyone bothers
+		HoldShare = 0.6, -- of the hold, before anyone bothers after first sale
+		FirstVoyageHoldShare = 0.75, -- a packed hold draws a hunter even on the first voyage
 		Reach = 900, -- studs a rival will come from
 		Stand = 90, -- studs it keeps behind its prey
 		Range = 210, -- studs its gun carries

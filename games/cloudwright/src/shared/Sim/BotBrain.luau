@@ -99,9 +99,29 @@ function BotBrain.giveWay(dx: number, dy: number, dz: number, room: number): (nu
 	return nx * push, (if dy < 0 then -0.35 else 0.35) * push, nz * push
 end
 
--- Is this ship worth chasing? Only a captain who has already sold a haul, with a hold well filled.
+-- Is this ship worth chasing? After the first sale, a well-filled hold draws a hunter;
+-- even on voyage 1, a packed hold (>= FirstVoyageHoldShare) draws a pirate chase.
 function BotBrain.worthHunting(rules: any, hold: number, cargo: number, banks: number): boolean
-	return banks >= 1 and cargo > 0 and hold / cargo >= rules.HoldShare
+	if cargo <= 0 then
+		return false
+	end
+	local share = hold / cargo
+	if banks >= 1 then
+		return share >= rules.HoldShare
+	end
+	local firstShare = rules.FirstVoyageHoldShare or 0.75
+	return share >= firstShare
+end
+
+-- A fuller hold escalates the hunter's pursuit range and firing pace (1.0 at threshold up to 1.4 when packed).
+function BotBrain.hunterIntensity(rules: any, hold: number, cargo: number): number
+	if cargo <= 0 then
+		return 1
+	end
+	local share = math.clamp(hold / cargo, 0, 1)
+	local base = rules.HoldShare or 0.6
+	local extra = math.clamp((share - base) / math.max(0.05, 1 - base), 0, 1)
+	return 1 + extra * 0.4
 end
 
 -- Where the prey will be when the shot lands, if it does nothing. Turning, climbing or braking is the dodge.

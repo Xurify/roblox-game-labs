@@ -120,7 +120,8 @@ local function lookForPrey(now: number)
 			and not Bots.hunterOf(ship)
 		then
 			restUntil[ship.id] = now + 4
-			Bots.hunt(ship, now, Hunter.Reach)
+			local intensity = BotBrain.hunterIntensity(Hunter, ship.holdCount, ship.stats.cargo)
+			Bots.hunt(ship, now, Hunter.Reach * intensity)
 		end
 	end
 end
@@ -165,7 +166,8 @@ local function stepHunt(rival: RivalBot, now: number): boolean
 		if now >= hunt.shotAt then
 			local aim = hunt.aim
 			hunt.aim = nil
-			hunt.shotAt = now + Hunter.Reload
+			local intensity = BotBrain.hunterIntensity(Hunter, prey.holdCount, prey.stats.cargo)
+			hunt.shotAt = now + Hunter.Reload / intensity
 			local hit = BotBrain.shotHits(Hunter, aim.X, aim.Y, aim.Z, at.X, at.Y, at.Z)
 			Net.fx({ kind = "cannon", from = pos, to = if hit then at else aim })
 			if hit then
