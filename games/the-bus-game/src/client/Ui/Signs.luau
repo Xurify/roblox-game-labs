@@ -43,6 +43,7 @@ local Machine = require(script.Parent.Machine)
 local Move = require(script.Parent.Move)
 local Noise = require(script.Parent.Noise)
 local Over = require(script.Parent.Over)
+local Pictures = require(script.Parent.Pictures)
 local Pins = require(script.Parent.Pins)
 local Portrait = require(script.Parent.Portrait)
 local Price = require(script.Parent.Price)
@@ -110,6 +111,7 @@ local function gui(): ScreenGui
 	-- what is only there for rare moments is painted when somebody looks at it
 	Goods.lazy = true
 	Shelf.fill()
+	Pictures.fill()
 	Goods.lazy = false
 	-- the title hangs there first, then the first things in the bus
 	local first = { "badge", "eye", "tin", "label_job", "cog", "round", "bulb_on", "bulb_off", "bokeh" }
@@ -380,6 +382,7 @@ function Signs.title(self: Signs, done: () -> ())
 	local me = people(self)
 	local state: any = now_(self)
 	local reached = if state then state.reached or 1 else 1
+	local best = if state then state.best else nil
 	local ask: any = self.kit.ask
 	Start.title(done, reached, {
 		animal = me.animal,
@@ -397,16 +400,19 @@ function Signs.title(self: Signs, done: () -> ())
 			Board.show("settings")
 		end,
 		stage = function()
-			Start.stages(reached, function(n)
-				if n and ask then
-					(ask :: any)("begin", n)
+			Start.stages(reached, best, function(n)
+				if n then
+					if ask then
+						(ask :: any)("begin", n)
+					end
+					Start.drive()
 				end
 			end)
 		end,
 	})
 end
 function Signs.stages(_: Signs, reached: number, done: (number?) -> ())
-	Start.stages(reached, done)
+	Start.stages(reached, nil, done)
 end
 -- the roll comes down: Trip 4
 function Signs.newTrip(_: Signs, n: number)

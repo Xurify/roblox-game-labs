@@ -1,0 +1,24 @@
+<!doctype html><meta charset=utf8><style>@font-face{font-family:Denk;src:url(DenkOne.woff2)}@font-face{font-family:Sans;src:url(Nunito.woff2)}
+*{box-sizing:border-box;margin:0}body{overflow:hidden;background:#000}div{position:absolute}.t{display:flex;white-space:pre;line-height:1}</style><script>
+// draws what fake.luau wrote down: the same rules for place, size and scale as Roblox
+const rgba=(h,a)=>`rgba(${[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))},${a})`;
+const mixAt=(seq,t,num)=>{for(let i=1;i<seq.length;i++)if(t<=seq[i][0]){const[a,b]=[seq[i-1],seq[i]],k=(t-a[0])/Math.max(1e-6,b[0]-a[0]);if(num)return a[1]+(b[1]-a[1])*k;const c=[1,3,5].map(j=>{const p=parseInt(a[1].slice(j,j+2),16),q=parseInt(b[1].slice(j,j+2),16);return Math.round(p+(q-p)*k).toString(16).padStart(2,'0')});return'#'+c.join('')}return seq.at(-1)[1]};
+const times=(a,b)=>'#'+[1,3,5].map(j=>Math.round(parseInt(a.slice(j,j+2),16)*parseInt(b.slice(j,j+2),16)/255).toString(16).padStart(2,'0')).join('');
+function draw(n,to,pw,ph,s){n.kids=Object.values(n.kids);if(n.Visible===false||!'Frame TextLabel TextButton ImageLabel ImageButton CanvasGroup ScrollingFrame'.includes(n.c))return;
+ const kid=c=>n.kids.find(k=>k.c==c),own=kid('UIScale')?.Scale??1,S=s*own,Z=n.Size,P=n.Position;
+ const w=(Z[0]*pw+Z[1]*s)*own,h=(Z[2]*ph+Z[3]*s)*own,x=P[0]*pw+P[1]*s-n.AnchorPoint[0]*w,y=P[2]*ph+P[3]*s-n.AnchorPoint[1]*h;
+ const d=document.createElement('div');d.dataset.n=n.Name;Object.assign(d.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px',zIndex:n.ZIndex+1000,isolation:'isolate',transform:n.Rotation?`rotate(${n.Rotation}deg)`:'' });
+ if(n.ClipsDescendants||n.c=='CanvasGroup')d.style.overflow='hidden';if(n.c=='CanvasGroup')d.style.opacity=1-(n.GroupTransparency||0);
+ const cr=kid('UICorner'),g=kid('UIGradient'),st=kid('UIStroke'),a=1-n.BackgroundTransparency;let r=0;if(cr){const c=cr.CornerRadius||[0,8];r=Math.min(c[0]*Math.min(w,h)+c[1]*S,Math.min(w,h)/2);d.style.borderRadius=r+'px'}
+ if(a>0){if(g){const C=g.Color||[[0,'#ffffff'],[1,'#ffffff']],T=g.Transparency&&Array.isArray(g.Transparency)?g.Transparency:[[0,0],[1,0]];const stops=[];for(let i=0;i<=24;i++){const t=i/24;stops.push(rgba(times(mixAt(C,t),n.BackgroundColor3),a*(1-mixAt(T,t,1)))+' '+t*100+'%')}d.style.background=`linear-gradient(${(g.Rotation||0)+90}deg,${stops})`}else d.style.background=rgba(n.BackgroundColor3,a)}
+ if(st&&!n.c.startsWith('Text'))d.style.boxShadow=`0 0 0 ${(st.Thickness||1)*S}px ${rgba(st.Color||'#000000',1-(st.Transparency||0))}`;
+ if(n.Shown){const m=document.createElement('div');Object.assign(m.style,{inset:0,opacity:1-n.ImageTransparency,backgroundImage:`url(pics/${n.Shown}.png)`,backgroundPosition:'center',backgroundSize:n.ScaleType=='Crop'?'cover':'100% 100%',backgroundRepeat:'no-repeat'});if(n.ImageColor3!='#ffffff'){m.style.backgroundColor=n.ImageColor3;m.style.backgroundBlendMode='multiply';m.style.webkitMaskImage=m.style.backgroundImage;m.style.webkitMaskSize='100% 100%'}d.append(m)}
+ if(n.Text&&n.c.startsWith('Text')){const t=document.createElement('div');t.className='t';t.style.inset=0;const L=n.TextXAlignment,V=n.TextYAlignment;t.style.justifyContent=L=='Left'?'flex-start':L=='Right'?'flex-end':'center';t.style.alignItems=V=='Top'?'flex-start':V=='Bottom'?'flex-end':'center';t.style.textAlign=L=='Left'?'left':'center';
+  t.style.fontFamily=/Denk/.test(n.FontFace)?'Denk':'Sans';t.style.color=rgba(n.TextColor3,1-n.TextTransparency);const sp=document.createElement('span');if(n.RichText)sp.innerHTML=n.Text;else sp.textContent=n.Text;t.append(sp);if(n.TextWrapped)t.style.whiteSpace='normal';d.append(t);
+  if(st)t.style.webkitTextStroke=`${st.Thickness*2*S}px ${rgba(st.Color,1-(st.Transparency||0))}`,t.style.paintOrder='stroke';
+  let z=Math.min(n.TextSize,100)*S;if(n.TextScaled){z=(kid('UITextSizeConstraint')?.MaxTextSize||100)*S}
+  t.style.fontSize=z+'px';to.append(d);if(n.TextScaled)while(z>5&&(sp.offsetWidth>w+.5||sp.offsetHeight>h+.5)){z-=.5;t.style.fontSize=z+'px'}if(sp.offsetWidth>w+1&&!n.ClipsDescendants)console.log('too wide: '+n.Text+' '+Math.round(sp.offsetWidth)+' in '+Math.round(w));window.least=Math.min(window.least||99,z)}
+ else to.append(d);
+ for(const k of n.kids)draw(k,d,w,h,S)}
+window.show=list=>{document.body.innerHTML='';window.least=99;list.sort((a,b)=>(a.DisplayOrder||0)-(b.DisplayOrder||0)).forEach((g,i)=>{if(g.Enabled===false)return;const r=document.createElement('div');Object.assign(r.style,{left:0,top:0,width:innerWidth+'px',height:innerHeight+'px',zIndex:i,isolation:'isolate'});document.body.append(r);for(const k of Object.values(g.kids))draw(k,r,innerWidth,innerHeight,1)});return least};
+</script>

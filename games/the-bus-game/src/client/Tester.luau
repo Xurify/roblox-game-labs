@@ -11,6 +11,12 @@ local Tester = {}
 Tester.LIST = {
 	{ "Sound", { "Listen", "listen" } },
 	{
+		"Stages",
+		{ "Only the bus", "stages", 1 },
+		{ "Boat open", "stages", 6 },
+		{ "All open", "stages", 21 },
+	},
+	{
 		"Trip",
 		{ "1", "trip", 1 },
 		{ "2", "trip", 2 },
@@ -336,6 +342,19 @@ function Tester.open(send: (string, any?) -> ())
 			button(panel, b[1], 68 + (k - 2) * (w + 4), y, w, function()
 				if b[2] == "listen" then
 					require(script.Parent.Sounds.Listen).show(gui, panel)
+				elseif b[2] == "stages" then
+					panel.Visible = false
+					require(script.Parent.Ui.Stages).show({
+						reached = b[3],
+						best = if b[3] > 1 then b[3] + 2 else 0,
+						drive = function(n)
+							Hands.hold(false)
+							send("trip", n)
+						end,
+						back = function()
+							Hands.hold(false)
+						end,
+					})
 				else
 					send(b[2], b[3])
 				end

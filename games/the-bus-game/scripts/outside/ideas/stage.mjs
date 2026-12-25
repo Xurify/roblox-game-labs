@@ -1,0 +1,5 @@
+import {createRequire} from 'module';import fs from 'fs';import path from 'path';
+const pw=createRequire('C:/Users/Stream/.agents/scripts/x.mjs')('C:/Users/Stream/.agents/scripts/node_modules/playwright');
+const ms=path.join(process.env.USERPROFILE,'AppData/Local/ms-playwright');let exe;for(const d of fs.readdirSync(ms).filter(d=>d.startsWith('chromium-')).sort().reverse())for(const s of['chrome-win64/chrome.exe','chrome-win/chrome.exe']){const e=path.join(ms,d,s);if(!exe&&fs.existsSync(e))exe=e}
+const dir=path.dirname(process.argv[1]).replace(/\\/g,'/');const b=await pw.chromium.launch({executablePath:exe,args:['--allow-file-access-from-files']});
+for(const[n,w,h,q]of[['s2-bus',1600,900,'on=0&open=5'],['s2-sub',1600,900,'on=2&open=3'],['s2-all',1600,900,'on=4&open=5'],['s2-blimp',1600,900,'on=3&open=5'],['s2-boat',1600,900,'on=1&open=5'],['s2-phone',844,390,'on=1&open=2']]){const p=await b.newPage({viewport:{width:w,height:h},deviceScaleFactor:n=='s2-phone'?2:1});p.on('pageerror',e=>console.log(e.message));await p.goto(`file:///${dir}/stage2.html?${q}`);await p.waitForTimeout(400);await p.screenshot({path:`${dir}/${n}.png`})}await b.close();

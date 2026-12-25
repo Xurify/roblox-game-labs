@@ -192,11 +192,17 @@ function Canvas.bake(self: Canvas): Content?
 		end
 		breathe()
 	end
+	return Canvas.upload(out, pw, ph)
+end
+
+-- finished pixels to a picture the engine keeps by itself: the editable copy is given back at once
+function Canvas.upload(out: buffer, pw: number, ph: number): Content?
 	if Canvas.apart then
 		task.synchronize()
 	end
 	local ok, result = pcall(function(): Content
-		local img = AssetService:CreateEditableImage({ Size = Vector2.new(pw, ph) })
+		local img: EditableImage? = AssetService:CreateEditableImage({ Size = Vector2.new(pw, ph) })
+		assert(img, "bake: no memory for another picture")
 		img:WritePixelsBuffer(Vector2.zero, Vector2.new(pw, ph), out)
 		local status, baked = (AssetService :: any):CreateDataModelContentAsync(Content.fromObject(img))
 		img:Destroy()

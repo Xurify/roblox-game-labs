@@ -1,0 +1,17 @@
+function geo(e){const p=e.p,f=e.f,c=e.c,n=f.length/3,N=[],key=[],m=new Map();const co=Math.cos((e.smooth||35)*Math.PI/180);
+for(let i=0;i<p.length/3;i++)key[i]=Math.round(p[i*3]/10)+','+Math.round(p[i*3+1]/10)+','+Math.round(p[i*3+2]/10);
+for(let i=0;i<n;i++){const[a,b,d]=[f[i*3]-1,f[i*3+1]-1,f[i*3+2]-1];const A=new THREE.Vector3(...p.slice(a*3,a*3+3)),B=new THREE.Vector3(...p.slice(b*3,b*3+3)),D=new THREE.Vector3(...p.slice(d*3,d*3+3));const v=B.sub(A).cross(D.sub(A));N[i]={v,u:v.clone().normalize()};for(const q of[a,b,d]){const k=key[q];(m.get(k)||m.set(k,[]).get(k)).push(i)}}
+const P=new Float32Array(n*9),Q=new Float32Array(n*9),C=new Float32Array(n*9);const t=new THREE.Color();
+for(let i=0;i<n;i++)for(let j=0;j<3;j++){const q=f[i*3+j]-1,o=i*9+j*3;const s=new THREE.Vector3();for(const g of m.get(key[q]))if(N[g].u.dot(N[i].u)>=co)s.add(N[g].v);s.normalize();P.set([p[q*3]/1000,p[q*3+1]/1000,p[q*3+2]/1000],o);Q.set([s.x,s.y,s.z],o);t.setRGB(c[q*3]/255,c[q*3+1]/255,c[q*3+2]/255,THREE.SRGBColorSpace);C.set([t.r,t.g,t.b],o)}
+const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(Q,3));G.setAttribute('color',new THREE.BufferAttribute(C,3));return G}
+function mat(e,k){const o={vertexColors:!!k,roughness:.85,side:THREE.DoubleSide};if(e.t>0){o.transparent=true;o.opacity=1-e.t;o.depthWrite=false}if(e.col)o.color=new THREE.Color().setRGB(...e.col,THREE.SRGBColorSpace);if(/Neon/.test(e.mat||'')){(o.color||(o.color=new THREE.Color(1,1,1))).multiplyScalar(5);delete o.roughness;return new THREE.MeshBasicMaterial(o)};return new THREE.MeshStandardMaterial(o)}
+
+const M=(h,o)=>new THREE.MeshStandardMaterial(Object.assign({color:new THREE.Color(h),roughness:.85},o||{}));
+function airship(S){const L=62,W=11.5,cy=29,cols=['#f6be3e','#faeccb','#3a8e8e','#d65440'],geos=12,rings=40;const f=(u)=>Math.pow(Math.sin(Math.PI*Math.pow(u,.86)),.62);
+for(let k=0;k<geos;k++){const P=[],I=[];for(let i=0;i<=rings;i++)for(let j=0;j<=8;j++){const u=.004+i/rings*.992,a=(k+j/8)/geos*2*Math.PI,q=1+.035*Math.sin(j/8*Math.PI),r=W*f(u)*q;P.push(Math.cos(a)*r,Math.sin(a)*r*.92,(u-.5)*L)}
+for(let i=0;i<rings;i++)for(let j=0;j<8;j++){const a=i*9+j;I.push(a,a+1,a+9,a+1,a+10,a+9)}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:cols[k%4],roughness:.9,side:THREE.DoubleSide}));m.position.set(0,cy,4);m.castShadow=m.receiveShadow=true;S.add(m)}
+for(const u of[.27,.5,.73]){const r=W*f(u)+.45;const t=new THREE.Mesh(new THREE.TorusGeometry(r,.2,8,70),M('#e8ce9c'));t.scale.y=.92;t.position.set(0,cy,(u-.5)*L+4);t.castShadow=true;S.add(t);
+for(const s of[-1,1])for(const d of[-3.2,3.2]){const z=(u-.5)*26+4;const c=new THREE.LineCurve3(new THREE.Vector3(s*r*.86,cy-r*.92*.5,(u-.5)*L+4),new THREE.Vector3(s*8.3,11.2,z+d));const m=new THREE.Mesh(new THREE.TubeGeometry(c,2,.13,6),M('#e8ce9c'));m.castShadow=true;S.add(m)}}
+for(const r of[0,1,2,3]){const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(9,0);sh.quadraticCurveTo(12,6,9,8.6);sh.quadraticCurveTo(5,8,0,0);const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.5,bevelSize:.15,bevelThickness:.15}),M(r%2?'#3a8e8e':'#d65440'));const g=new THREE.Group();g.add(m);m.rotation.y=-Math.PI/2;m.position.set(.25,5.2,20);g.rotation.z=r*Math.PI/2+Math.PI/4;g.position.set(0,cy,4);m.castShadow=true;S.add(g)}
+}

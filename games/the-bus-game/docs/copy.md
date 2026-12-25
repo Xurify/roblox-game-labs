@@ -50,12 +50,21 @@ Word rules used throughout:
 | id | who | when | line |
 |---|---|---|---|
 | ui_stg_title | screen | choosing starting stage | Start from a stage |
-| ui_stg_1 | button | stage 1 unlocked | Trip 1: Dry town |
-| ui_stg_6 | button | stage 2 unlocked | Trip 6: Boat |
-| ui_stg_11 | button | stage 3 unlocked | Trip 11: Under water |
-| ui_stg_16 | button | stage 4 unlocked | Trip 16: In the air |
-| ui_stg_21 | button | stage 5 unlocked | Trip 21: Twists |
-| ui_stg_lock | label | locked stage | Reach Trip {n} |
+| ui_stg_1 | screen | stage 1 | Bus |
+| ui_stg_6 | screen | stage 2 | Boat |
+| ui_stg_11 | screen | stage 3 | Submarine |
+| ui_stg_16 | screen | stage 4 | Blimp |
+| ui_stg_21 | screen | stage 5 | All of them |
+| ui_stg_do_1 | screen | stage 1 chosen | The streets are dry. Bring the kids home. |
+| ui_stg_do_6 | screen | stage 2 chosen | The streets are flooded. Plug the leaks. |
+| ui_stg_do_11 | screen | stage 3 chosen | The houses are under water. Shut every window. |
+| ui_stg_do_16 | screen | stage 4 chosen | The houses are in the sky. Keep the burner lit. |
+| ui_stg_do_21 | screen | stage 5 chosen | Every trip has a surprise. |
+| ui_stg_trips | label | small print over the name | Trips {a} to {b} |
+| ui_stg_on | label | small print, the last stage | Trip {a} on |
+| ui_stg_best | label | best trip of this crew, in this stage | Best: trip {n} |
+| ui_stg_lock | label | locked stage | Finish trip {n} |
+| ui_back | button | leave a screen | Back |
 
 ### Bus cards
 
