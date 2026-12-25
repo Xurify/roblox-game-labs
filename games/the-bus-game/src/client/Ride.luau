@@ -710,6 +710,7 @@ local function build(i: number, remaining: { [number]: boolean }?, where: number
 		x1 = BusPlan.STOP.x1,
 		z0 = BusPlan.STOP.z0,
 		z1 = BusPlan.STOP.z1,
+		hole = (place :: any).hole, -- it has a lake of its own
 		z = function(): number
 			return away(at).Z
 		end,

@@ -307,18 +307,25 @@ return function(t: any)
 		t.eq(n, 6)
 	end)
 
-	t.test("the lake at the dock lies over the meadow of the road, and one walks on the boards only", function()
+	t.test("the dock: the road leaves its ground out where the lake is, and one walks on the boards only", function()
 		local Dock = A.req("client/Places/Spots/Dock")
-		local hill = fs.readFile("src/client/Road/Hill/init.luau")
-		local low = tonumber(string.match(hill, "local LOW = (%-[%d%.]+)")) :: number
-		-- (every second piece of the bank lies 0.04 higher)
-		t.ok(Dock.WATER + BusPlan.GROUND > low + 0.04 + 0.1, "the meadow covers the water")
-		t.ok(Dock.WATER < -0.25, "the water covers the boards")
-		local g = Walls.new({ -62, -26, 62, 15 })
+		-- a piece of the bank that stays because it sticks out of the place reaches 46 into it
+		local S, land = BusPlan.STOP, Dock.land()
+		for x = -112, 104, 2 do
+			local world = x - 16
+			local sure = world > S.z0 + 46 and world < S.z1 - 46
+			for z = -70, 10, 2 do
+				if land(x, z) < Dock.WATER then
+					t.ok(sure, `water at {x}, {z}, where the ground of the road may still lie`)
+				end
+			end
+		end
+		local g = Walls.new({ -62, Dock.back, 62, 15 })
 		Dock.shut(g)
-		t.ok(g:reach(0, 10, 0, -11, 1.5), "nobody gets to the end of the walkway")
+		t.ok(g:reach(0, 10, 0, -28, 1.5), "nobody gets to the end")
+		t.ok(g:reach(0, 10, 8, -24, 1), "nobody gets round the square")
 		t.ok(not g:reach(0, 10, 12, 0, 1), "somebody walks on the water")
-		t.ok(not g:reach(0, 10, 0, -18, 1), "somebody walks off the end")
+		t.ok(not g:reach(0, 10, 0, -32, 1), "somebody walks off the end")
 	end)
 
 	t.test("every kid has a bag, also with a coat that came later", function()

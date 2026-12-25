@@ -181,6 +181,7 @@ end
 Solid.EDGE = {
 	workshop = Rect.new(-33, -54, 41, 43),
 	home = Rect.new(-16.2, -58, 29.2, 28),
+	dock = Rect.new(-16.2, -58, 59, 28), -- out on the boards to the very end
 	lantern = Rect.new(-16.2, -58, 29.2, 28),
 	school = Rect.new(-16.2, -58, 57.5, 28), -- up the path and the steps to the open door
 	shelter = Rect.new(-16.2, -48, 38, 16),
@@ -201,6 +202,9 @@ local function wanted(): Rect?
 	elseif phase == "stop" then
 		local plan = kit.plan()
 		local leg = plan and plan.legs[state.leg]
+		if leg and leg.stop.home == "fam_16" and leg.stop.level ~= "dive" then
+			return Solid.EDGE.dock
+		end
 		return Solid.EDGE[if leg then leg.stop.kind else "road"] or Solid.EDGE.road
 	elseif phase == "trouble" then
 		return if state.work and state.work.id == "petrol" then Solid.EDGE.petrol else Solid.EDGE.road

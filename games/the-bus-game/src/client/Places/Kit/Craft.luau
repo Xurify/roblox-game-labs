@@ -52,7 +52,6 @@ local MATS: { [string]: Mesh.BuildOptions } = {
 	inner = { material = Mat.Neon, smooth = 40 },
 	glass = { material = Mat.SmoothPlastic, smooth = 20, reflectance = 0.12 },
 	water = { material = Mat.SmoothPlastic, smooth = 60, reflectance = 0.25 },
-	lake = { material = Mat.SmoothPlastic, smooth = 60, reflectance = 0.2 }, -- nothing shows through: under it lies the meadow of the road
 }
 local MOST = 14000 -- triangles in one mesh; the engine refused 17,000 ("Normal count above limit")
 local LEAVES = 9000 -- every corner of a leaf looks its own way: 14,000 of them were refused, and all green was missing
@@ -296,7 +295,7 @@ local function tone(b: B)
 end
 
 -- what people walk through without noticing: the ground, grass, light and air
-local AIR = { turf = true, glow = true, glass = true, inner = true, water = true, lake = true }
+local AIR = { turf = true, glow = true, glass = true, inner = true, water = true }
 -- marks on a floor of squares where the carved things stand, between knee and head
 function Craft.solid(self: Set, g: Walls.Walls, floor: number, knee: number, head: number)
 	for key, l in self.list do
@@ -319,7 +318,7 @@ function Craft.build(self: Set, name: string): Made
 		if key ~= "glow" and key ~= "glass" and key ~= "inner" then
 			tone(whole)
 		end
-		if key ~= "glow" and key ~= "glass" and key ~= "water" and key ~= "lake" then
+		if key ~= "glow" and key ~= "glass" and key ~= "water" then
 			shine(whole, self.lamps, key == "inner")
 		end
 		Craft.rest()
@@ -351,8 +350,6 @@ function Craft.build(self: Set, name: string): Made
 					part.CastShadow = false
 				elseif key == "water" then
 					part.Transparency = 0.25
-					part.CastShadow = false
-				elseif key == "lake" then
 					part.CastShadow = false
 				elseif key == "glow" or key == "inner" then
 					part.CastShadow = false

@@ -106,7 +106,7 @@ return function(t)
 				for z = -19, 19, 0.5 do
 					-- the way Hands.luau measures it: the middle of the body is 3 above the floor
 					local d = vector.create(at.X - x, (at.Y - 3) * 0.4, at.Z - z)
-					if vector.magnitude(d) < 9 then
+					if vector.magnitude(d) < 7.6 then -- WINDOW_REACH in Ride.luau
 						places += 1
 						trip:place(1, vector.create(x, 0, z))
 						trip.windows[n].open = true

@@ -363,7 +363,7 @@ return function(t)
 			)
 		end
 	end)
-	t.test("five lines for the kids and two for the door, and no fake is given away by one", function()
+	t.test("five lines for the kids and four for the door, and no fake is given away by one", function()
 		local n = 0
 		for _, id in
 			{
@@ -385,7 +385,7 @@ return function(t)
 			t.ok(string.find(id, "^fam") or not string.find(text, "'", 1, true), text .. ": a fake never says it's")
 			n += 1
 		end
-		t.eq(n, 7)
+		t.eq(n, 9)
 	end)
 	t.test("quiet stretch: each says only its own lines, honest or fake", function()
 		local OWN = { [NIKA] = "f_nika_01", [TAVI] = "f_tavi_02", [BO] = "f_bo_01" }

@@ -89,7 +89,9 @@ local reading: TripTypes.Card? = nil
 local known: { [string]: boolean }? = nil
 local function pause(self: any)
 	if Board.isOpen() then
-		if Board.sheet() == "pause" then
+		-- the key that opened it closes it, also from the pages behind it
+		local page = Board.sheet()
+		if page == "pause" or page == "keys" or page == "settings" or page == "audio" or page == "leave" then
 			Board.show(nil)
 		end
 	elseif not self:busy() and self.kit.me ~= nil then

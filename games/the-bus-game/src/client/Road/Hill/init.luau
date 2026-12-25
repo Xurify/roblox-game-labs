@@ -200,7 +200,13 @@ local function banks(): Carve.Builder
 		{ -27, LOW - 0.2, tone(G, 1.05) },
 		{ -13.4, LOW + 0.35, G },
 	}, 0.14)
-	Carve.ribbon(b, straight(BANK + 26, 6), {
+	return b
+end
+-- the right one is short: where a lake is, whole pieces of it are left out (Road, `bank`)
+local function garden(): Carve.Builder
+	local b = Mesh.new()
+	local G = Green.GRASS
+	Carve.ribbon(b, straight(BANK / 2 + 26, 6), {
 		{ 13.4, LOW, G },
 		{ 28, LOW, tone(G, 1.04) },
 		{ 60, LOW - 0.1, tone(Green.STRAW, 0.9) },
@@ -1028,6 +1034,7 @@ local land: Types.Land = {
 				cobbles
 			)
 			finish("walk1", walk(3))
+			Carve.dress(finish("garden", garden(), { smooth = 60, material = MATT, uv = 26 }, 240), felt)
 			Carve.dress(finish("banks", banks(), { smooth = 60, material = MATT, uv = 26 }, 240), felt)
 			Carve.dress(finish("meadow", meadow(), { smooth = 60, material = MATT, uv = 26 }, 420), felt)
 		end)
@@ -1257,6 +1264,14 @@ local land: Types.Land = {
 			behind = 300,
 			slot = function(t)
 				t.put(kit.banks, cf(0, (t.i % 2) * 0.04, 0), nil, nil, { ground = true })
+			end,
+		},
+		{
+			every = BANK / 2,
+			ahead = 900,
+			behind = 300,
+			slot = function(t)
+				t.put(kit.garden, cf(0, (t.i % 2) * 0.04, 0), nil, nil, { ground = true, bank = BANK / 4 + 13 })
 			end,
 		},
 		{
