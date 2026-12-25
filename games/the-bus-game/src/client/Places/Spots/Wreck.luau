@@ -1,10 +1,11 @@
 --!strict
 --!native
---[[ The eye of the storm (kind "wreck", trip 20): a round meadow where no wind blows, and on it the school bus of the fakes. It
-is ours again, half as big and drawn from memory: it has a face and a door, but nobody had told them what wheels are for. Three
-things are broken: a lamp that hangs out, a wing that has come off, a hole in the side. Each is seen from the street, and each
-is fixed for everybody to see. Then the fakes get on, it flies up, winks twice with both lamps and goes home.
-What is fixed and when it flies: kit.state().wreck (Sim/Air). BusPlan.MEND has the three places. ]]
+--[[ The eye of the storm (kind "wreck", trip 20): a round meadow where no wind blows, and in it the second bus (docs/kyuti-story.md,
+"Trip 20"). It is one of ours, the same model, with our old number on it, and it has stood in the rain for a year: moss on the roof, a
+bird's nest, faded paint. Behind its windows still hang caps in the right colors and cards with faces on them.
+Three things are broken: a lamp that hangs out, a wheel that has come off, a hole in the side. Each is seen from the street, and each is
+fixed for everybody to see. Then everybody decides (Sim/Fakes): the kids get on our bus, or they go up to the ship (Stories/Kyuti).
+What is fixed: kit.state().wreck (Sim/Air). BusPlan.MEND has the three places. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Places = script.Parent.Parent
 local Client = Places.Parent
@@ -23,12 +24,13 @@ local pi, sin, cos, clamp = math.pi, math.sin, math.cos, math.clamp
 local vary, hash = Craft.vary, House.hash
 type Set = Craft.Set
 
-local YELLOW, GREEN, MINT, CREAM, DARK =
-	c(255, 226, 112), c(132, 206, 116), c(176, 226, 164), c(252, 240, 214), c(70, 62, 78)
-local LONG, WIDE, TALL = 25, 10.5, 8.6
--- where it lies, in the world while our bus stands: beside the street, its nose where ours is
-local LIES = cf(32.4, -1.5, -19.6) * ang(0.035, 0.05, -0.13)
-local STANDS = cf(32.4, 1.3, -19.6)
+local CREAM, GOLD, TEAL, BROWN, MOSS, DARK, BRASS =
+	c(226, 216, 196), c(222, 172, 84), c(64, 112, 118), c(126, 86, 72), c(122, 142, 84), c(58, 52, 62), c(196, 150, 84)
+local LONG, WIDE, HIGH, LOW = 37, 14.6, 13.4, 1.5 -- a little smaller than ours: it stands further away
+-- where it stands, in the world while our bus stands: beside the street, its nose where ours is. It leans on the wheel it lacks
+local LIES = cf(34.2, -1.9, -19.6) * ang(-0.035, 0.03, 0.06)
+local STANDS = cf(34.2, -1.5, -19.6)
+local UNDER = v3(9, -1.5, -46) -- under the ship, beside the road
 
 local function soft(x: number): number
 	x = clamp(x, 0, 1)
@@ -90,114 +92,206 @@ function Spot.carve(s: Set, _: Color3, _: string)
 	end)
 end
 
--- half of the outline of the body at z, from the belly over the side to the roof
+-- the same body as ours: tall, round shoulders, a face in front
 local function hull(b: Carve.Builder)
 	local rings, cols = {}, {}
-	local n = 16
+	local n = 46
 	for i = 0, n do
 		local t = i / n * 2 - 1
-		local k = (1 - math.abs(t) ^ 5) ^ 0.5
-		k = math.max(k, 0.05)
+		local k = math.max((1 - math.abs(t) ^ 9) ^ 0.5, 0.06)
 		rings[i + 1] = Mesh.ring(
-			cf(0, TALL / 2 + 0.2 - (1 - k) * 0.5, -t * LONG / 2),
-			WIDE * (0.72 + 0.28 * k) * k ^ 0.3,
-			TALL * (0.78 + 0.22 * k) * k ^ 0.3,
-			28,
-			4.2
+			cf(0, (HIGH + LOW) / 2 - (1 - k) * 0.4, -t * LONG / 2),
+			WIDE * (0.8 + 0.2 * k) * k ^ 0.16,
+			(HIGH - LOW) * (0.82 + 0.18 * k) * k ^ 0.16,
+			36,
+			5.4
 		)
-		cols[i + 1] = YELLOW
+		cols[i + 1] = CREAM
 	end
 	b:loft(rings, cols)
 	b:paint(function(p: Vector3): Color3
-		if p.Y > TALL * 0.84 then
-			return CREAM
-		elseif p.Y < 1.9 + sin(p.Z * 0.9) * 0.34 then
-			return GREEN
+		local rain = math.noise(p.X * 0.3, p.Y * 0.12, p.Z * 0.5)
+		if p.Y > HIGH - 1.7 and p.Y < HIGH - 1.1 then
+			return vary(TEAL, 0.9)
+		elseif p.Y > HIGH - 1.1 then
+			return TEAL:Lerp(MOSS, clamp(0.45 + math.noise(p.X * 0.22, p.Z * 0.2, 5) * 1.6, 0, 0.9))
+		elseif p.Y < 4.5 + sin(p.Z * 0.42) * 0.5 then
+			-- the yellow wave, and the dirt of a year below it
+			return GOLD:Lerp(BROWN, clamp((3.6 - p.Y) * 0.3 + rain * 0.8, 0, 0.7))
 		end
-		return YELLOW
+		return CREAM:Lerp(c(188, 172, 146), clamp(rain * 1.7, 0, 0.8))
 	end)
 end
 
--- a window as they remember it: nearly round, no two alike
-local function window(b: Carve.Builder, g: Carve.Builder, at: CFrame, w: number, h: number, seed: number)
-	local function outline(k: number): { Vector2 }
-		local out = {}
-		for i = 0, 17 do
-			local a = i / 18 * pi * 2
-			local r = 1 + sin(a * 2 + seed) * 0.05
-			out[i + 1] = v2(cos(a) * (w / 2 + k) * r, sin(a) * (h / 2 + k) * r)
-		end
-		return out
-	end
-	b:extrude(outline(0.34), 0.5, 0.16, at, GREEN)
-	g:extrude(outline(0), 0.3, 0.04, at * cf(0, 0, -0.16), c(170, 160, 92))
+local SIDE = -WIDE / 2 + 0.06 -- the side that looks to the street
+local WINDOWS = { -10.4, -4.6, 1.2, 7 }
+local FURS = {
+	c(226, 192, 148),
+	c(196, 132, 90),
+	c(170, 150, 140),
+	c(250, 236, 220),
+	c(120, 160, 104),
+	c(230, 170, 96),
+	c(200, 160, 200),
+	c(160, 120, 96),
+}
+-- a cap on a peg. Its colors are the right ones
+local function cap(b: Carve.Builder, at: CFrame, col: Color3)
+	b:lathe({ v2(0.44, -0.12), v2(0.46, 0.05), v2(0.6, 0.18), v2(0.55, 0.32), v2(0, 0.38) }, 16, at, col)
+	b:lathe({ v2(0.47, -0.08), v2(0.49, 0), v2(0.47, 0.07) }, 16, at, c(250, 240, 220))
+	b:box(v3(0.24, 0.08, 0.68), 0.03, at * cf(-0.5, -0.1, 0) * ang(0, 0, 0.3), vary(col, 0.8))
 end
-
-local function wing(b: Carve.Builder)
-	-- a leaf with ribs, made for much smaller people. Its root is at 0
-	local out = {}
-	for i = 0, 12 do
-		local a = i / 12 * pi
-		out[i + 1] = v2(9.6 * sin(a) ^ 0.8 * (if i < 6 then 1 else 0.96), cos(a) * -3.4 - 1.6 * sin(a))
+local function windows(b: Carve.Builder)
+	for i, z in WINDOWS do
+		for _, e in { 1, -1 } do
+			local x = SIDE * e
+			-- a thick wooden frame like in our bus
+			for _, q in
+				{ { 0, 2.05, 4.6, 0.42 }, { 0, -2.05, 4.6, 0.42 }, { 2.2, 0, 0.42, 4.2 }, { -2.2, 0, 0.42, 4.2 } }
+			do
+				b:box(v3(0.62, q[4], q[3]), 0.14, cf(x - 0.06 * e, 8 + q[2], z + q[1]), BROWN)
+			end
+		end
+		-- what hangs behind the glass
+		local x = SIDE - 0.18
+		b:box(v3(0.16, 0.22, 3.7), 0.05, cf(x, 9.2, z), BROWN)
+		for k = -1, 1 do
+			local n = (i * 3 + k) % #FURS + 1
+			b:blob(Vector3.one * 0.2, 1, cf(x - 0.12, 9.2, z + k * 1.18), BRASS)
+			if (i + k) % 3 ~= 0 then
+				cap(
+					b,
+					cf(x - 0.12, 8.72, z + k * 1.18) * ang(0, 0, 0.5),
+					if n % 2 == 0 then c(196, 72, 62) else c(48, 66, 104)
+				)
+			end
+			-- a real card, on a string: a face and a line
+			local card = cf(x - 0.1, 7.2 + (k % 2) * 0.16, z + k * 1.18) * ang(k * 0.08, 0, 0)
+			b:tube({ v3(x - 0.05, 9.1, z + k * 1.18), (card * cf(0, 0.6, 0)).Position }, 0.03, 4, c(240, 226, 196))
+			b:box(v3(0.08, 1.12, 0.84), 0.03, card, c(255, 250, 236))
+			b:box(v3(0.1, 0.16, 0.84), 0.03, card * cf(-0.01, 0.46, 0), TEAL)
+			b:blob(v3(0.08, 0.46, 0.5), 2, card * cf(-0.05, 0.06, 0), FURS[n])
+			for _, e in { -1, 1 } do
+				b:blob(v3(0.05, 0.1, 0.08), 1, card * cf(-0.09, 0.08, e * 0.11), DARK)
+			end
+			b:box(v3(0.1, 0.07, 0.56), 0.02, card * cf(-0.01, -0.36, 0), c(150, 146, 160))
+		end
 	end
-	b:extrude(out, 0.5, 0.2, ang(-pi / 2, 0, 0), MINT)
-	for i = -2, 2 do
-		b:tube(
-			{ v3(0.4, 0.3, i * 0.7), v3(5, 0.42, i * 1.05 + 0.6), v3(8.6 - math.abs(i), 0.3, i * 0.9 + 1.2) },
-			0.14,
-			6,
-			GREEN
+end
+local function wheel(b: Carve.Builder)
+	b:lathe(
+		{ v2(0, -0.6), v2(1.5, -0.62), v2(2.15, -0.5), v2(2.3, 0), v2(2.15, 0.5), v2(1.5, 0.62), v2(0, 0.6) },
+		28,
+		ang(0, 0, pi / 2),
+		{
+			DARK,
+			DARK,
+			DARK,
+			DARK,
+			DARK,
+			DARK,
+			DARK,
+		}
+	)
+	for _, e in { -1, 1 } do
+		b:lathe(
+			{ v2(1.3, 0), v2(1.3, 0.12), v2(0.9, 0.2), v2(0.4, 0.34), v2(0, 0.36) },
+			20,
+			cf(e * 0.58, 0, 0) * ang(0, 0, -e * pi / 2),
+			c(214, 96, 78)
 		)
+		for i = 0, 4 do
+			local a = i / 5 * 2 * pi
+			b:blob(Vector3.one * 0.26, 1, cf(e * 0.84, cos(a) * 0.72, sin(a) * 0.72), BRASS)
+		end
 	end
-	b:blob(v3(1.4, 1.2, 4.4), 2, cf(0.1, 0, 0), GREEN)
+end
+-- our number, painted on: a nine
+local function nine(b: Carve.Builder, at: CFrame, k: number)
+	local path = {}
+	for i = 0, 14 do
+		local a = -i / 14 * 2 * pi
+		path[i + 1] = (at * cf(cos(a) * 0.5 * k, 0.45 * k + sin(a) * 0.5 * k, 0)).Position
+	end
+	b:tube(path, 0.13 * k, 7, c(196, 72, 62))
+	b:tube(
+		Mesh.curve({
+			(at * cf(0.5 * k, 0.45 * k, 0)).Position,
+			(at * cf(0.44 * k, -0.3 * k, 0)).Position,
+			(at * cf(-0.2 * k, -0.85 * k, 0)).Position,
+		}, 5),
+		0.13 * k,
+		7,
+		c(196, 72, 62)
+	)
 end
 
 function Spot.pieces(_: Color3, _: string): { [string]: () -> MeshPart? }
-	local side = -WIDE / 2 + 0.05 -- the side that looks to the street
-	local panes = {
-		{ 5.8, 3, 2.7 },
-		{ 1.8, 2.7, 3 },
-		{ -2.4, 3.1, 2.6 },
-	}
 	return {
 		Body = function()
 			return Craft.piece("Body", "soft", function(b)
 				hull(b)
-				local none = Mesh.new()
-				for i, w in panes do
-					for _, e in { -1, 1 } do
-						window(
-							b,
-							none,
-							cf(e * -side, 5.5, w[1]) * ang(0, if e < 0 then pi / 2 else -pi / 2, 0),
-							w[2],
-							w[3],
-							i + e
-						)
-					end
+			end, { low = 0.84, high = 1.05, under = 0.22, grain = 0.04 })
+		end,
+		Trim = function()
+			return Craft.piece("Trim", "soft", function(b)
+				windows(b)
+				local front = -LONG / 2
+				-- the windscreen, the smile, the roll over it with our number
+				for _, q in
+					{
+						{ 0, 2.3, 11, 0.6 },
+						{ 0, -2.3, 11, 0.6 },
+						{ 5.3, 0, 0.6, 4.6 },
+						{ -5.3, 0, 0.6, 4.6 },
+						{ 0, 0, 0.4, 4.6 },
+					}
+				do
+					b:box(v3(q[3], q[4], 0.8), 0.16, cf(q[1], 8 + q[2], front + 0.32), BROWN)
 				end
-				-- the big one in front, and the smile below
-				window(b, none, cf(0, 5.6, -LONG / 2 + 0.35) * ang(0.06, 0, 0), 6.8, 3, 2)
+				b:box(v3(6.4, 1.9, 0.8), 0.24, cf(0, 11.75, front + 0.5), TEAL)
+				b:box(v3(5.7, 1.3, 0.3), 0.1, cf(0, 11.75, front + 0.06), c(250, 238, 206))
+				nine(b, cf(0, 11.75, front - 0.16) * ang(0, pi, 0), 0.62)
 				local mouth = {}
-				for i = 0, 10 do
-					local t = i / 5 - 1
-					mouth[i + 1] = v3(t * 2.7, 2.5 + t * t * 0.9, -LONG / 2 + 0.1 + math.abs(t) * 0.55)
+				for i = 0, 12 do
+					local t = i / 6 - 1
+					mouth[i + 1] = v3(t * 3, 3.7 + t * t * 0.8, front - 0.1 + math.abs(t) * 0.12)
 				end
-				b:tube(mouth, 0.2, 7, DARK)
-				-- door on this side, near the front: too narrow and too high
-				b:box(v3(0.3, 5.4, 3), 0.16, cf(side - 0.02, 3.6, -7.6), GREEN)
-				b:box(v3(0.3, 4.6, 2.3), 0.14, cf(side - 0.14, 3.7, -7.6), CREAM)
-				b:blob(Vector3.one * 0.5, 2, cf(side - 0.36, 3.4, -6.8), YELLOW)
+				b:tube(mouth, 0.2, 7, BRASS)
+				b:box(v3(WIDE - 0.6, 0.8, 1), 0.3, cf(0, 2, front + 0.1), c(214, 204, 186))
+				for _, e in { -1, 1 } do
+					b:lathe(
+						{ v2(1.75, 0), v2(1.75, 0.5), v2(1.4, 0.62), v2(0, 0.55) },
+						20,
+						cf(e * 4.8, 4.6, front + 0.42) * ang(-pi / 2, 0, 0),
+						BRASS
+					)
+				end
+				-- the door on this side stands open a hand's breadth; three steps of dust
+				local door = cf(SIDE - 0.1, 5.9, -15.1)
+				b:box(v3(0.5, 8.4, 4), 0.14, door, BROWN)
+				b:box(v3(0.4, 7.7, 1.6), 0.1, door * cf(-0.2, 0, -0.92) * ang(0, 0.24, 0), TEAL)
+				b:box(v3(0.4, 7.7, 1.6), 0.1, door * cf(-0.2, 0, 0.92) * ang(0, -0.24, 0), TEAL)
+				for _, e in { -1, 1 } do
+					b:box(v3(0.2, 3, 1), 0.06, door * cf(-0.42, 1.4, e * 0.92) * ang(0, -e * 0.24, 0), c(170, 196, 196))
+				end
+				b:lathe(
+					{ v2(1.3, 0), v2(1.3, 0.16), v2(0, 0.2) },
+					24,
+					cf(SIDE, 5.4, 12.4) * ang(0, 0, pi / 2),
+					c(250, 238, 206)
+				)
+				nine(b, cf(SIDE - 0.24, 5.4, 12.4) * ang(0, -pi / 2, 0), 0.86)
 				-- the hole: the skin is torn, wires look out
 				b:lathe(
 					{ v2(0, 0), v2(1.75, 0.02), v2(2.05, 0.22), v2(2.15, 0) },
 					11,
-					cf(side + 0.04, 3.4, 9) * ang(0, 0, pi / 2),
+					cf(SIDE + 0.04, 3.6, 14.6) * ang(0, 0, pi / 2),
 					DARK
 				)
 				for i = 0, 4 do
 					local a = i * 1.3
-					local at = v3(side, 3.4 + cos(a) * 0.8, 9 + sin(a) * 0.8)
+					local at = v3(SIDE, 3.6 + cos(a) * 0.8, 14.6 + sin(a) * 0.8)
 					b:tube(
 						Mesh.curve(
 							{ at, at + v3(-0.8, 0.2, sin(a) * 0.3), at + v3(-1.1, -0.8 - i * 0.12, sin(a) * 0.7) },
@@ -208,85 +302,77 @@ function Spot.pieces(_: Color3, _: string): { [string]: () -> MeshPart? }
 						if i % 2 == 0 then c(210, 84, 66) else c(70, 140, 170)
 					)
 				end
-				-- two feelers with round ends instead of an aerial
-				for _, e in { -1, 1 } do
-					b:tube(
-						Mesh.curve(
-							{ v3(e * 1.5, TALL, -9), v3(e * 1.9, TALL + 1.5, -9.4), v3(e * 2.6, TALL + 2.3, -10.2) },
-							4
-						),
-						0.13,
-						6,
-						GREEN
-					)
-					b:blob(Vector3.one * 0.9, 2, cf(e * 2.7, TALL + 2.5, -10.3), MINT)
+				-- a rack on the roof with one suitcase, a nest in it; moss hangs over the edge
+				for _, x in { -3.4, 3.4 } do
+					b:tube({ v3(x, HIGH + 0.7, -6), v3(x, HIGH + 0.7, 7) }, 0.14, 6, BRASS)
 				end
-				-- where the lamps sit
-				for _, e in { -1, 1 } do
-					b:lathe(
-						{ v2(1.5, 0), v2(1.5, 0.5), v2(1.2, 0.6), v2(0, 0.55) },
-						18,
-						cf(e * 3.1, 3.7, -LONG / 2 + 0.95) * ang(-pi / 2, 0, 0) * ang(0, 0, 0),
-						GREEN
+				for i = 0, 4 do
+					b:tube({ v3(-3.4, HIGH + 0.7, -6 + i * 3.25), v3(3.4, HIGH + 0.7, -6 + i * 3.25) }, 0.11, 6, BRASS)
+					for _, x in { -3.4, 3.4 } do
+						b:tube({ v3(x, HIGH - 0.3, -6 + i * 3.25), v3(x, HIGH + 0.7, -6 + i * 3.25) }, 0.11, 6, BRASS)
+					end
+				end
+				b:box(v3(3.4, 1.4, 2.4), 0.3, cf(0.8, HIGH + 1.5, -2.4) * ang(0, 0.2, 0), c(150, 96, 74))
+				b:lathe(
+					{ v2(0, 0), v2(1, 0.05), v2(1.35, 0.5), v2(1.1, 0.6), v2(0.8, 0.25), v2(0, 0.2) },
+					14,
+					cf(0.9, HIGH + 2.2, -2.4),
+					c(166, 130, 92)
+				)
+				for i = -1, 1 do
+					b:blob(
+						v3(0.42, 0.52, 0.42),
+						2,
+						cf(0.9 + i * 0.4, HIGH + 2.66, -2.4 + (i % 2) * 0.3),
+						c(206, 226, 232)
 					)
 				end
-			end, { low = 0.8, high = 1.05, under = 0.25, grain = 0.03 })
+				for i = 1, 22 do
+					local z = -LONG / 2 + 2.6 + hash(i, 21) * (LONG - 5)
+					local e = if i % 3 == 0 then -1 else 1
+					b:blob(
+						v3(1.3 + hash(i, 22) * 1.6, 0.6 + hash(i, 23) * 0.9, 1.6 + hash(i, 24) * 2),
+						2,
+						cf(SIDE * e * 0.95, HIGH - 0.9 - hash(i, 25) * 0.7, z),
+						vary(MOSS, 0.84 + hash(i, 26) * 0.34)
+					)
+				end
+			end, { low = 0.84, high = 1.05, under = 0.2, grain = 0.03 })
 		end,
 		Panes = function()
 			return Craft.piece("Panes", "glow", function(b)
-				local none = Mesh.new()
-				for i, w in panes do
+				for _, z in WINDOWS do
 					for _, e in { -1, 1 } do
-						window(
-							none,
-							b,
-							cf(e * -side, 5.5, w[1]) * ang(0, if e < 0 then pi / 2 else -pi / 2, 0),
-							w[2] * 0.96,
-							w[3] * 0.96,
-							i + e
-						)
+						b:box(v3(0.2, 4, 4.2), 0.05, cf(SIDE * e, 8, z), c(196, 158, 108))
 					end
 				end
-				window(none, b, cf(0, 5.6, -LONG / 2 + 0.35) * ang(0.06, 0, 0), 6.6, 2.9, 2)
+				b:box(v3(10.4, 4.3, 0.3), 0.08, cf(0, 8, -LONG / 2 + 0.24), c(196, 158, 108))
 			end)
 		end,
 		Lamp = function()
 			return Craft.piece("Lamp", "soft", function(b)
 				b:lathe(
-					{ v2(0.4, 0), v2(1.25, 0.5), v2(1.45, 1), v2(1.45, 1.25), v2(1.2, 1.3) },
+					{ v2(0.4, 0), v2(1.25, 0.5), v2(1.5, 1), v2(1.5, 1.25), v2(1.25, 1.3) },
 					18,
 					ang(-pi / 2, 0, 0),
-					CREAM
+					BRASS
 				)
 			end)
 		end,
 		Bulb = function()
 			return Craft.piece("Bulb", "glow", function(b)
-				b:blob(v3(2.3, 2.3, 0.9), 2, cf(0, 0, -1.15), c(196, 178, 104))
+				b:blob(v3(2.4, 2.4, 0.9), 2, cf(0, 0, -1.15), c(255, 222, 150))
 			end)
 		end,
-		WingL = function()
-			return Craft.piece("WingL", "soft", function(b)
-				wing(b)
-				b:mirrorX()
-				-- only the half that looks to -x
-				local p, col, f = b.p, b.c, b.f
-				local n, m = #p // 2, #f // 2
-				b.p, b.c, b.f = table.move(p, n + 1, #p, 1, {}), table.move(col, n + 1, #col, 1, {}), {}
-				for i = 1, m do
-					b.f[i] = f[m + i] - n
-				end
-			end)
-		end,
-		WingR = function()
-			return Craft.piece("WingR", "soft", wing)
+		Wheel = function()
+			return Craft.piece("Wheel", "soft", wheel)
 		end,
 		Patch = function()
 			return Craft.piece("Patch", "soft", function(b)
 				-- one of our cushion covers, with a cross of tape
 				b:box(v3(0.36, 4.7, 4.9), 0.16, CFrame.identity, c(214, 92, 72))
 				for _, e in { -1, 1 } do
-					b:box(v3(0.2, 0.7, 5.6), 0.06, cf(-0.24, 0, 0) * ang(e * 0.76, 0, 0), CREAM)
+					b:box(v3(0.2, 0.7, 5.6), 0.06, cf(-0.24, 0, 0) * ang(e * 0.76, 0, 0), c(250, 240, 214))
 				end
 			end)
 		end,
@@ -296,18 +382,21 @@ end
 function Spot.live(l: Live.Live)
 	local kit: any = l.kit
 	local parts: { [string]: BasePart } = {}
-	for _, name in { "Body", "Panes", "WingL", "WingR", "Patch" } do
+	for _, name in { "Body", "Trim", "Panes", "Patch" } do
 		parts[name] = l:set(name, CFrame.identity) :: any
 	end
 	for i = 1, 2 do
 		parts["Lamp" .. i] = l:set("Lamp", CFrame.identity) :: any
 		parts["Bulb" .. i] = l:set("Bulb", CFrame.identity) :: any
 	end
+	for i = 1, 4 do
+		parts["Wheel" .. i] = l:set("Wheel", CFrame.identity) :: any
+	end
 	local bulb = parts.Bulb1
 	local shine: PointLight? = nil
 	if bulb then
 		local p = Instance.new("PointLight")
-		p.Color, p.Range, p.Brightness = c(214, 240, 170), 26, 0
+		p.Color, p.Range, p.Brightness = c(255, 226, 170), 28, 0
 		p.Parent = bulb
 		shine = p
 	end
@@ -317,7 +406,7 @@ function Spot.live(l: Live.Live)
 	side.Transparency, side.Size = 1, Vector3.one * 0.2
 	side.Parent = l.model
 	local warm: { PointLight } = {}
-	for _, z in { -7, 6 } do
+	for _, z in { -10, 1, 12 } do
 		local a = Instance.new("Attachment")
 		a.Position = v3(0, 0, z)
 		a.Parent = side
@@ -333,9 +422,8 @@ function Spot.live(l: Live.Live)
 		if f then
 			crew[i] = {
 				f = f,
-				home = BusPlan.MEND[i] + v3(3 + (i % 2) * 0.6, 0, if i == 1 then 2.4 else -3),
+				home = BusPlan.MEND[i] + v3(1.2 + (i % 2) * 0.6, 0, if i == 1 then 3 else -3),
 				at = 0,
-				going = false,
 				gone = false,
 			}
 		end
@@ -347,7 +435,7 @@ function Spot.live(l: Live.Live)
 		m.f:place(world(CFrame.lookAt(m.home, v3(14, m.home.Y, -14))))
 	end
 	local done = { 0, 0, 0 }
-	local up, fly, since = 0, 0, 0
+	local up, since = 0, 0
 	local step = "broken"
 	table.insert(l.steps, function(self: any, dt: number)
 		local t = self.t
@@ -356,20 +444,22 @@ function Spot.live(l: Live.Live)
 		if now ~= step then
 			step, since = now, 0
 			if now == "boards" then
+				-- to the ship. They wave to it as to an old friend
 				for i, m in crew do
-					m.at = 0.5 + i * 0.9
-					m.going = true
+					m.at = 1.4 + i * 1
+					m.rises = true
+					m.f:walk({ UNDER + v3((i - 2) * 2.4, 0, i % 2 * 2) }, function()
+						m.f:wave(3)
+					end, 13)
 				end
 			elseif now == "stays" then
-				-- into our bus, with cards of their own. The little one is left standing
+				-- into our bus, with cards of their own
 				for i, m in crew do
 					m.f:walk({ BusPlan.STEP_OUT.Position + v3(1, 0, i - 2), BusPlan.IN }, function()
 						m.gone = true
 						m.f:place(cf(0, -400, 0))
 					end, 9)
 				end
-			elseif now == "flies" then
-				kit.sound("wreck_flies", STANDS.Position)
 			end
 		end
 		since += dt
@@ -378,24 +468,11 @@ function Spot.live(l: Live.Live)
 			done[n] += (want - done[n]) * (1 - math.exp(-dt * 5))
 		end
 		local whole = (done[1] + done[2] + done[3]) / 3
+		up += (soft(done[2]) - up) * (1 - math.exp(-dt * 4))
+		-- without its wheel it leans; with it, it stands and purrs
+		local base = LIES:Lerp(STANDS, up)
 		if step ~= "broken" then
-			up = math.min(1, up + dt / 2.6)
-		end
-		if step == "flies" or step == "gone" and not (w and w.how == "stay") then
-			fly += dt
-		end
-		-- lies on its side, stands up, hovers, goes home
-		local k = soft(up)
-		local base = LIES:Lerp(STANDS, k) * cf(0, sin(t * 1.5) * 0.24 * k, 0)
-		local away = math.max(0, fly - 1.6)
-		if away > 0 then
-			-- first straight up, then over our heads and away in a wide bow
-			local a = away * 0.34
-			base = cf(-away * away * 0.9, away * away * 1.5 + away * 2, -away * away * 2.7)
-				* base
-				* ang(math.min(away * 0.12, 0.42), 0, 0)
-				* ang(0, 0, sin(a) * 0.3)
-				* ang(0, math.min(away * 0.09, 0.4), 0)
+			base *= cf(0, sin(t * 23) * 0.02, 0)
 		end
 		local at = world(base)
 		local function put(name: string, where: CFrame)
@@ -405,39 +482,41 @@ function Spot.live(l: Live.Live)
 			end
 		end
 		put("Body", CFrame.identity)
-		side.CFrame = at * cf(-WIDE / 2 - 8, 6.5, 0)
+		put("Trim", CFrame.identity)
+		put("Panes", CFrame.identity)
+		side.CFrame = at * cf(-WIDE / 2 - 8, 7.5, 0)
 		for _, p in warm do
 			p.Brightness = 0.95 + 0.5 * whole
 		end
-		put("Panes", CFrame.identity)
 		-- the lamp on the street side hangs on its wire
 		local d = soft(done[1])
 		local swing = sin(t * 2.1) * 0.16 * (1 - d)
-		put("Lamp1", cf(-3.1, 3.7 - 2 * (1 - d), -LONG / 2 + 0.5 - 0.5 * (1 - d)) * ang(-1.2 * (1 - d), swing, swing))
-		put("Bulb1", cf(-3.1, 3.7 - 2 * (1 - d), -LONG / 2 + 0.5 - 0.5 * (1 - d)) * ang(-1.2 * (1 - d), swing, swing))
-		put("Lamp2", cf(3.1, 3.7, -LONG / 2 + 0.5))
-		put("Bulb2", cf(3.1, 3.7, -LONG / 2 + 0.5))
-		-- the wing leans on the body until somebody holds it in its place. In the air both beat like those of a bee
+		local nose = -LONG / 2 + 0.2
+		put("Lamp1", cf(-4.8, 4.6 - 2 * (1 - d), nose - 0.7 * (1 - d)) * ang(-1.2 * (1 - d), swing, swing))
+		put("Bulb1", cf(-4.8, 4.6 - 2 * (1 - d), nose - 0.7 * (1 - d)) * ang(-1.2 * (1 - d), swing, swing))
+		put("Lamp2", cf(4.8, 4.6, nose))
+		put("Bulb2", cf(4.8, 4.6, nose))
+		-- the wheel leans against the side until somebody holds it in its place
 		d = soft(done[2])
-		local beat = sin(t * (if step == "flies" then 26 else 7)) * (if step == "flies" then 0.34 else 0.12) * k
 		put(
-			"WingL",
-			cf(-WIDE / 2 - 0.2, 6.9 - 3.8 * (1 - d), 0.5) * ang(0, 0.12 * (1 - d), 1.12 * (1 - d) - 0.3 * d - beat)
+			"Wheel1",
+			cf(-WIDE / 2 + 0.2 - 1.7 * (1 - d), 2.2, -9.6 + 8.2 * (1 - d))
+				* ang(d * 6, 0, 0)
+				* ang(0, 0, -0.26 * (1 - d))
 		)
-		put("WingR", cf(WIDE / 2 + 0.2, 6.9, 0.5) * ang(0, 0, 0.3 + beat))
+		put("Wheel2", cf(WIDE / 2 - 0.2, 2.2, -9.6))
+		put("Wheel3", cf(-WIDE / 2 + 0.2, 2.2, 10.4))
+		put("Wheel4", cf(WIDE / 2 - 0.2, 2.2, 10.4))
 		d = soft(done[3])
 		put(
 			"Patch",
-			cf(-WIDE / 2 - 0.18 - 1.6 * (1 - d), 3.4 - 2.9 * (1 - d), 9 + 2.6 * (1 - d))
+			cf(SIDE - 0.2 - 1.6 * (1 - d), 3.6 - 2 * (1 - d), 14.6 + 2.6 * (1 - d))
 				* ang(0.1 * (1 - d), 0, (1 - d) * 1.45)
 		)
-		-- light comes on with every repair; when it flies it winks twice with both lamps
-		local on = 0.25 + 0.75 * whole
+		-- light comes on with every repair
+		local on = 0.2 + 0.8 * whole
 		if step == "broken" then
 			on *= if math.noise(t * 7, 3) > 0.12 + whole * 0.4 then 0.5 else 1
-		end
-		if fly > 0.3 and fly < 1.7 then
-			on = if (fly - 0.3) % 0.7 < 0.3 then 0.05 else 1.3
 		end
 		for i = 1, 2 do
 			local p = parts["Bulb" .. i]
@@ -446,17 +525,18 @@ function Spot.live(l: Live.Live)
 			end
 		end
 		if parts.Panes then
-			parts.Panes.Color = c(110, 104, 84):Lerp(c(255, 255, 255), clamp(0.3 + 0.7 * whole, 0, 1))
+			parts.Panes.Color = c(120, 110, 96):Lerp(c(255, 255, 255), clamp(0.3 + 0.7 * whole, 0, 1))
 		end
 		if shine then
 			shine.Brightness = on * 1.5
 		end
 		for i, m in crew do
-			if m.going and not m.gone and since > m.at then
-				if not m.leaps then
-					m.leaps = true
-					m.f:hop(world(cf(32.4 - WIDE / 2 - 0.4, -0.4, -27.2)).Position, 0.8)
-				elseif since > m.at + 0.85 then
+			if m.rises and not m.gone and since > m.at + 1.4 then
+				-- in the light, up and gone, one after the other
+				local k = since - m.at - 1.4
+				local p = UNDER + v3((i - 2) * 2.4 * (1 - math.min(1, k / 2)), k * k * 4.5, i % 2 * 2)
+				m.f:place(world(cf(p) * ang(0, k * 2, 0)))
+				if k > 2.2 then
 					m.gone = true
 					m.f:place(cf(0, -400, 0))
 				end

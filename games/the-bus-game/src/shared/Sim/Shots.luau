@@ -54,16 +54,16 @@ Shots.WINGS = {
 	} :: { any },
 }
 
--- the little bus of the fakes: beside it first, then up after it (Places/Spots/Wreck has the way it takes)
+-- trip 20: the ship with whoever goes along, from the roadside and then up after it (client/Stories/Kyuti has the way it takes)
 Shots.WRECK = {
 	length = 6.4,
 	enter = 0.7,
 	leave = 1,
 	keys = {
-		{ 0, 16.5, 4.6, -5, 32, 4, -20, 60 },
-		{ 1.7, 16.5, 4.8, -4, 32, 5, -20, 58 },
-		{ 4.2, 16, 5, -2, 27, 17, -38, 58 },
-		{ 6.4, 15.5, 5.2, -1, 13, 44, -80, 54 },
+		{ 0, 16.5, 4.6, -5, -3, 15, -66, 60 },
+		{ 1.7, 16.5, 4.8, -4, -8, 24, -78, 58 },
+		{ 4.2, 16, 5, -2, -30, 90, -190, 56 },
+		{ 6.4, 15.5, 5.2, -1, -44, 120, -260, 54 },
 	} :: { any },
 }
 

@@ -1,0 +1,14 @@
+{
+ "dock": {"of": "dock", "from": [-10, 7, 20], "at": [1.5, 1, -7], "fov": 48, "lamps": [[1.8, 7.2, -12.4, "#ffd694", 90, 30]]},
+ "dock-close": {"of": "dock", "from": [-1.5, 3.4, 9.5], "at": [2, 0.6, -2], "fov": 42, "lamps": [[1.8, 7.2, -12.4, "#ffd694", 90, 30]]},
+ "ship": {"of": "ship", "from": [-7, 8, 17], "at": [0, 4, 0], "fov": 40, "sky": ["#3f4a7c", "#c98a9c"], "lamps": [[0, 6.6, 3, "#ffe8c8", 40, 9]]},
+ "pilot": {"of": "ship", "from": [-2, 6.6, 9.5], "at": [0, 5.6, 0], "fov": 34, "sky": ["#3f4a7c", "#c98a9c"], "lamps": [[0, 6.6, 4, "#ffe8c8", 40, 9]]},
+ "rescue": {"of": "rescue", "from": [-6, 7, 30], "at": [-9, 6, 0], "fov": 48, "sky": ["#4a4c7a", "#b98a94"], "sun": 1.2, "fill": 1.1},
+ "rescue-lit": {"of": "rescue-lit", "from": [-10, 5, 20], "at": [-17, 5, 0], "fov": 44, "sky": ["#3c3f6c", "#a87c8c"], "sun": 0.7, "fill": 0.9, "lamps": [[-16.6, 4.9, 2, "#ffcf86", 90, 26]]},
+ "things": {"of": "things", "from": [0, 2, 15], "at": [0, 1.9, 0], "fov": 36, "sky": ["#8c86b4", "#f0c8a8"], "light": [-8, 20, 30]},
+ "bigthings": {"of": "bigthings", "from": [0, 14, 46], "at": [0, 5, 0], "fov": 40, "sky": ["#8c86b4", "#f0c8a8"]},
+ "wreck": {"of": "wreck", "from": [0, 9, 4], "at": [30, 6, -20], "fov": 52, "sky": ["#8f86b8", "#f2c9a4"], "light": [-40, 34, 10], "fog": 160},
+ "wreck-whole": {"of": "wreck-whole", "from": [2, 9, 16], "at": [22, 12, -30], "fov": 56, "sky": ["#5c5a8e", "#d99a92"], "light": [-40, 34, 10], "fog": 160, "sun": 1.9},
+ "wreck-window": {"of": "wreck", "from": [14, 7, -24], "at": [27, 7.4, -21], "fov": 44, "sky": ["#8f86b8", "#f2c9a4"], "light": [-40, 34, 10], "fog": 160},
+ "wreck-front": {"of": "wreck-whole", "from": [2, 5, -62], "at": [32, 6, -26], "fov": 40, "sky": ["#8f86b8", "#f2c9a4"], "light": [-30, 34, -40], "fog": 160}
+}

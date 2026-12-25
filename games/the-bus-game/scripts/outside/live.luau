@@ -36,6 +36,14 @@ meta.__index = function(t, k)
 			return list
 		end
 	end
+	if k == "IsA" then
+		return function()
+			return true
+		end
+	end
+	if k == "Name" then
+		return string.match(t.path, "([^/]+)$")
+	end
 	return node(t.path .. "/" .. k)
 end
 function node(p)
@@ -71,11 +79,27 @@ local function obj(class)
 		return {}
 	end
 	function P:GetDescendants()
-		return {}
+		local list = {}
+		for _, q in if class == "Model" then parts else {} do
+			if q.Parent == self then
+				table.insert(list, q)
+			end
+		end
+		return list
 	end
 	function P:Emit() end
+	-- (what lies in a model comes along)
 	function P:PivotTo(c)
+		local by = c * (self.pivot or R.CFrame.new()):Inverse()
 		self.pivot = c
+		for _, q in parts do
+			if q.Parent == self and q.CFrame then
+				q.CFrame = by * q.CFrame
+			end
+		end
+	end
+	function P:GetPivot()
+		return self.pivot or R.CFrame.new()
 	end
 	function P:Clone()
 		local q = obj(class)
@@ -100,7 +124,7 @@ local function obj(class)
 			return nil
 		end,
 		__newindex = function(t, k, v)
-			if k == "Position" then
+			if k == "Position" and rawget(t, "CFrame") then
 				t.CFrame = R.CFrame.new(v) * t.CFrame.Rotation
 			else
 				rawset(t, k, v)
@@ -151,6 +175,8 @@ local game_ = {
 					return node(SRC .. "/shared")
 				end,
 			}
+		elseif n == "Lighting" then
+			return { Brightness = 1.2 }
 		end
 		return any
 	end,

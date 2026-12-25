@@ -447,7 +447,7 @@ return function(t, ctx)
 			for _, lever in { "back", "ship" } do
 				local x = make(20, 311, 1, { stories = steps, choice = choice })
 				t.ok(x:test("fakes", lever))
-				x.phase, x.since = "stop", x.t
+				x.phase, x.since, x.greeted = "stop", x.t, true
 				x.queue, x.spots, x.offAt, x.boardAt, x.extra, x.chores = {}, {}, x.t, x.t, 0, 0
 				local events = pass(x, 20)
 				t.eq(find(events, "chosen", "wreck").how, lever)
@@ -662,6 +662,62 @@ return function(t, ctx)
 		t.eq(Kyuti.claim(6, "keep"), nil)
 	end)
 
+	t.test(
+		"no function of Folk has the name of something a figure keeps: every figure would find the function there",
+		function()
+			local fs = require("@lune/fs")
+			local kept, functions = {}, {}
+			local function read(dir: string)
+				for _, name in fs.readDir(dir) do
+					local path = dir .. "/" .. name
+					if name == "Night" then
+						continue -- the passengers of the old night game are something else
+					elseif fs.isDir(path) then
+						read(path)
+					else
+						local text = fs.readFile(path)
+						for field in string.gmatch(text, "if self%.(%a+) then") do
+							kept[field] = true
+						end
+						for name_ in string.gmatch(text, "\nfunction Folk%.(%a+)%(") do
+							functions[name_] = true
+						end
+					end
+				end
+			end
+			read("src/client/Folk")
+			t.ok(kept.radio and functions.humAt, "the search finds something")
+			for name in functions do
+				t.ok(not kept[name], "Folk." .. name .. " hides self." .. name)
+			end
+		end
+	)
+
+	t.test("the tester panel: every button of the story leads to its step, and it begins", function()
+		local text = require("@lune/fs").readFile("src/client/Tester.luau")
+		local buttons = 0
+		for value in string.gmatch(text, '"step", "([^"]+)"') do
+			buttons += 1
+			local q = string.split(value, " ")
+			local run = Run.new({ bus = BusPlan, sample = Plain.Sample.plan, seed = 7, now = 0 })
+			local data = Profile.new()
+			data.trips = 1
+			run:join(1, data)
+			t.ok(run:show(q[1], tonumber(q[2]), tonumber(q[3]), q[4]), value .. ": no such trip")
+			t.eq(next(data.stories), nil, value .. ": nothing is saved yet")
+			local on
+			for _ = 1, 260 do
+				run:act(1, "point", BusPlan.IN)
+				run.trip.lead = 60
+				for _, e in run:step(0.05) do
+					on = if e[1] == "story" and e[2].step == "on" then e[2] else on
+				end
+			end
+			t.ok(on and on.id == q[1] and on.n == tonumber(q[2]), value .. " did not begin")
+			t.eq(on.back, if q[4] == "back" then true else nil, value)
+		end
+		t.ok(buttons >= 20, buttons .. " buttons")
+	end)
 	-- ------------------------------------------------------------ whole evenings
 	for _, players in { 1, 3 } do
 		t.test("simulated crews, " .. players .. " on board, live through the whole story by themselves", function()
@@ -677,6 +733,7 @@ return function(t, ctx)
 					sample = Plain.Sample.plan,
 					styles = table.create(players, "careful"),
 					trips = 5,
+					tales = true,
 					seed = 11 + stage * 3 + players,
 					from = stage,
 					new = stage == 1,

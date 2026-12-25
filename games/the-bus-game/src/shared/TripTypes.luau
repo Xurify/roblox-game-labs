@@ -101,6 +101,7 @@ export type Leg = {
 	stop: Stop, -- where it leads
 }
 export type Plan = {
+	town: { sill: number, lamp: boolean? }?, -- what the stories have changed in it (Sim/Stories)
 	seed: number,
 	trip: number, -- 1, 2, 3 ...
 	players: number,

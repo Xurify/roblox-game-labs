@@ -50,6 +50,48 @@ local function lampLight(at: Vector3, color: Color3, range: number, power: numbe
 	end
 end
 
+-- crayon on paper: a sheet with a strip of tape, and round spots of colour on it
+local function paper(b: B, wide: number, high: number)
+	b:box(v3(wide, high, 0.05), 0.015, cf(0, 0, -0.005), c(255, 250, 236))
+	b:box(v3(0.5, 0.17, 0.03), 0.01, cf(-wide * 0.3, high / 2 - 0.02, -0.04) * ang(0, 0, 0.14), c(244, 206, 120))
+	b:box(v3(0.5, 0.17, 0.03), 0.01, cf(wide * 0.3, high / 2 - 0.01, -0.04) * ang(0, 0, -0.1), c(244, 206, 120))
+end
+local function flat(b: B, x: number, y: number, r: number, col: Color3, out: number?)
+	b:blob(v3(r * 2, r * 2, 0.05), 2, cf(x, y, -(out or 0.05)), col)
+end
+-- the bowl of air of the Kyutis (Folk/Bowl), as it lies on a lap
+local function bowl(b: B)
+	b:lathe(
+		{ v2(0.5, 0.02), v2(0.74, 0.2), v2(0.9, 0.62), v2(0.88, 1), v2(0.7, 1.4), v2(0.56, 1.52) },
+		28,
+		nil,
+		c(206, 232, 240)
+	)
+end
+local function bowlRim(b: B)
+	b:lathe({ v2(0.48, 0), v2(0.56, 0), v2(0.56, 0.1), v2(0.48, 0.1) }, 24, nil, BRASS)
+	b:lathe({ v2(0.54, 1.48), v2(0.63, 1.5), v2(0.63, 1.6), v2(0.54, 1.62) }, 24, nil, BRASS)
+	b:box(v3(0.18, 0.24, 0.1), 0.03, cf(0, 0.1, -0.56), CORAL) -- the clasp
+end
+local function crack(b: B)
+	local path = {}
+	for i, q in
+		{
+			{ 0.02, 1.4, 0.74 },
+			{ -0.12, 1.22, 0.84 },
+			{ 0.08, 1.02, 0.9 },
+			{ -0.1, 0.8, 0.91 },
+			{ 0.06, 0.58, 0.9 },
+			{ 0, 0.42, 0.84 },
+		}
+	do
+		path[i] = ang(0, q[1] - 0.05, 0) * v3(0, q[2], -q[3])
+	end
+	b:tube(path, 0.022, 5, c(255, 255, 255))
+	b:tube({ path[3], ang(0, 0.3, 0) * v3(0, 0.94, -0.91) }, 0.016, 4, c(255, 255, 255))
+	b:tube({ path[4], ang(0, -0.36, 0) * v3(0, 0.7, -0.91) }, 0.016, 4, c(255, 255, 255))
+end
+
 type Piece = { key: string, make: (B) -> (), light: ((BasePart) -> ())? }
 local MAKE: { [string]: { Piece } } = {
 	-- a cloth tape, half rolled up, lies on the board
@@ -266,6 +308,324 @@ local MAKE: { [string]: { Piece } } = {
 			end,
 		},
 	},
+	-- Lana's spare bowl: a crack from the rim down, later with a strip of tape over it. The pivot is under it
+	bowl_crack = {
+		{ key = "glass", make = bowl },
+		{
+			key = "soft",
+			make = function(b)
+				bowlRim(b)
+				crack(b)
+			end,
+		},
+	},
+	bowl_tape = {
+		{ key = "glass", make = bowl },
+		{
+			key = "soft",
+			make = function(b)
+				bowlRim(b)
+				crack(b)
+				local strip = {}
+				for i = 0, 6 do
+					local a = -0.62 + i * 0.2
+					strip[i + 1] = ang(0, a, 0) * v3(0, 0.98 - i * 0.05, -0.885)
+				end
+				for i = 1, 6 do
+					local p, q = strip[i], strip[i + 1]
+					b:box(v3(0.05, 0.3, (q - p).Magnitude + 0.05), 0.02, CFrame.lookAt((p + q) / 2, q), CORAL)
+				end
+			end,
+		},
+	},
+	-- what the Kyutis have drawn: six at one table, one with long ears, and an empty chair. Its back is the pivot, it looks along -Z
+	family = {
+		{
+			key = "soft",
+			make = function(b)
+				paper(b, 2.5, 1.7)
+				local FINS = c(158, 128, 206)
+				local function head(x: number, y: number, r: number, col: Color3, ears: boolean?)
+					flat(b, x, y, r, col)
+					if ears then
+						for _, e in { -1, 1 } do
+							b:box(
+								v3(0.075, 0.3, 0.03),
+								0.02,
+								cf(x + e * 0.055, y + 0.22, -0.05) * ang(0, 0, -e * 0.16),
+								col
+							)
+						end
+					else
+						b:box(v3(0.07, 0.12, 0.03), 0.02, cf(x, y + r + 0.02, -0.05) * ang(0, 0, 0.3), col)
+					end
+					for _, e in { -1, 1 } do
+						flat(b, x + e * r * 0.4, y + r * 0.1, 0.02, INK, 0.075)
+					end
+				end
+				-- behind the table: father, mother and the four, from big to small
+				head(-0.92, 0.2, 0.2, c(126, 104, 178))
+				head(-0.5, 0.18, 0.18, FINS)
+				head(-0.12, 0.04, 0.14, FINS)
+				head(0.2, 0.04, 0.14, c(226, 192, 148), true)
+				head(0.5, 0, 0.125, FINS)
+				head(0.77, -0.04, 0.1, c(186, 160, 222))
+				b:box(v3(2.1, 0.1, 0.03), 0.02, cf(-0.02, -0.22, -0.045), WOOD)
+				for _, x in { -0.9, 0.86 } do
+					b:box(v3(0.08, 0.4, 0.03), 0.02, cf(x, -0.44, -0.045), WOOD)
+				end
+				for i = 0, 5 do
+					flat(b, -0.8 + i * 0.31, -0.15, 0.06, if i % 2 == 0 then CORAL else TEAL, 0.07)
+				end
+				-- in front of it a chair, with nobody on it
+				b:box(v3(0.3, 0.06, 0.03), 0.02, cf(0.18, -0.46, -0.075), WOOL)
+				for _, e in { -1, 1 } do
+					b:box(v3(0.05, 0.22, 0.03), 0.015, cf(0.18 + e * 0.12, -0.58, -0.075), WOOL)
+				end
+				b:box(v3(0.05, 0.34, 0.03), 0.015, cf(0.32, -0.3, -0.075), WOOL)
+				b:tube(
+					Mesh.curve(
+						{ v3(0.82, 0.62, -0.05), v3(1, 0.7, -0.05), v3(0.94, 0.52, -0.05), v3(0.82, 0.62, -0.05) },
+						4
+					),
+					0.03,
+					6,
+					WOOL
+				)
+			end,
+		},
+	},
+	-- what Greta has drawn: the ship over a road, and two who look up at it
+	ship = {
+		{
+			key = "soft",
+			make = function(b)
+				paper(b, 2, 1.6)
+				b:blob(v3(1.1, 0.34, 0.05), 2, cf(0.08, 0.3, -0.05), c(126, 176, 188))
+				b:blob(v3(0.5, 0.42, 0.05), 2, cf(0.08, 0.46, -0.045), c(206, 232, 236))
+				flat(b, 0.08, 0.46, 0.1, c(186, 160, 222), 0.075)
+				for i = -1, 1 do
+					flat(b, 0.08 + i * 0.32, 0.27, 0.05, WOOL, 0.08)
+				end
+				b:box(v3(1.7, 0.08, 0.03), 0.02, cf(0, -0.56, -0.045), c(120, 118, 132))
+				-- one with prickles and glasses, one in a raincoat
+				for i = 0, 6 do
+					local a = i / 6 * pi
+					b:box(
+						v3(0.04, 0.12, 0.03),
+						0.012,
+						cf(-0.44 + cos(a) * 0.15, -0.26 + sin(a) * 0.15, -0.05) * ang(0, 0, a - pi / 2),
+						WOOD
+					)
+				end
+				flat(b, -0.44, -0.26, 0.13, c(236, 206, 168))
+				for _, e in { -1, 1 } do
+					flat(b, -0.44 + e * 0.055, -0.24, 0.045, INK, 0.075)
+					flat(b, -0.44 + e * 0.055, -0.24, 0.028, CREAM, 0.085)
+				end
+				flat(b, -0.1, -0.24, 0.14, WOOL)
+				b:box(v3(0.26, 0.24, 0.03), 0.03, cf(-0.1, -0.42, -0.045), WOOL)
+				b:box(v3(0.2, 0.18, 0.03), 0.03, cf(-0.44, -0.43, -0.045), TEAL)
+			end,
+		},
+	},
+	-- a big button with five holes
+	proof = {
+		{
+			key = "soft",
+			make = function(b)
+				b:lathe(
+					{ v2(0, 0), v2(0.34, 0), v2(0.36, 0.08), v2(0.3, 0.14), v2(0.27, 0.09), v2(0, 0.09) },
+					24,
+					nil,
+					c(130, 200, 186)
+				)
+				for i = 0, 4 do
+					local a = i / 5 * 2 * pi
+					b:blob(v3(0.085, 0.03, 0.085), 1, cf(cos(a) * 0.13, 0.095, sin(a) * 0.13), INK)
+				end
+			end,
+		},
+	},
+	-- her notebook, open at the last page: a class of last year. Some have a face that one knows from the box
+	notebook = {
+		{
+			key = "soft",
+			make = function(b)
+				for _, e in { -1, 1 } do
+					local page = cf(e * 0.62, 0, 0) * ang(0, -e * 0.12, 0)
+					b:box(v3(1.24, 1.6, 0.08), 0.03, page, TEAL)
+					b:box(v3(1.14, 1.5, 0.06), 0.02, page * cf(0, 0, -0.05), CREAM)
+				end
+				b:tube({ v3(0, -0.8, -0.02), v3(0, 0.8, -0.02) }, 0.05, 7, CORAL)
+				-- left: what she has written down, in lines that nobody can read from here
+				for i = 0, 4 do
+					b:box(
+						v3(0.8 - i % 2 * 0.2, 0.035, 0.02),
+						0.008,
+						cf(-0.62, 0.45 - i * 0.2, -0.1) * ang(0, 0.12, 0),
+						c(150, 160, 190)
+					)
+				end
+				-- right: the photograph
+				local at = cf(0.62, 0.1, -0.1) * ang(0, -0.12, 0)
+				b:box(v3(0.98, 0.94, 0.03), 0.01, at, c(255, 252, 244))
+				b:box(v3(0.88, 0.74, 0.03), 0.01, at * cf(0, 0.05, -0.012), c(150, 190, 176))
+				local furs = {
+					c(226, 192, 148),
+					c(196, 132, 90),
+					c(170, 150, 140),
+					c(250, 236, 220),
+					c(120, 160, 104),
+					c(230, 170, 96),
+					c(200, 160, 200),
+					c(160, 120, 96),
+				}
+				for i, col in furs do
+					local x, y = ((i - 1) % 4 - 1.5) * 0.2, if i <= 4 then 0.16 else -0.1
+					local p = at * cf(x + (if i <= 4 then 0.04 else -0.03), y, -0.035)
+					b:blob(v3(0.18, 0.17, 0.03), 1, p, col)
+					b:box(v3(0.18, 0.045, 0.03), 0.015, p * cf(0, 0.085, -0.006), if i % 3 == 0 then CORAL else INK)
+					for _, e in { -1, 1 } do
+						b:blob(v3(0.03, 0.035, 0.02), 1, p * cf(e * 0.036, 0, -0.016), INK)
+					end
+				end
+				b:box(v3(0.26, 0.09, 0.02), 0.01, at * cf(-0.34, 0.5, -0.02) * ang(0, 0, 0.4), WOOL)
+			end,
+		},
+	},
+	-- the sign at the fork: a daisy, an arrow to the left. Its foot is the pivot, it looks along +Z
+	farmsign = {
+		{
+			key = "wood",
+			make = function(b)
+				b:box(v3(0.7, 13, 0.7), 0.14, cf(0, 6, 0), WOOD)
+				local at = cf(-0.6, 10.4, 0.4) * ang(0, 0, 0.03)
+				b:box(v3(8.4, 3.4, 0.5), 0.14, at, c(250, 236, 206))
+				b:box(v3(2.5, 2.5, 0.5), 0.12, at * cf(-4.1, 0, 0) * ang(0, 0, pi / 4), c(250, 236, 206))
+				b:box(v3(8.8, 0.34, 0.6), 0.1, at * cf(0, 1.85, 0), CORAL)
+				b:box(v3(8.8, 0.34, 0.6), 0.1, at * cf(0, -1.85, 0), CORAL)
+				-- a red barn and a daisy: nobody has to read
+				b:box(v3(1.9, 1.5, 0.3), 0.08, at * cf(-2.2, -0.45, 0.3), c(184, 88, 70))
+				for _, e in { -1, 1 } do
+					b:box(
+						v3(1.4, 0.24, 0.4),
+						0.06,
+						at * cf(-2.2 + e * 0.56, 0.56, 0.32) * ang(0, 0, -e * 0.62),
+						c(112, 96, 104)
+					)
+				end
+				for i = 0, 8 do
+					b:blob(
+						v3(0.5, 0.86, 0.2),
+						2,
+						at * cf(1.7, 0, 0.34) * ang(0, 0, i / 9 * 2 * pi) * cf(0, 0.72, 0),
+						c(255, 255, 250)
+					)
+				end
+				b:blob(v3(0.84, 0.84, 0.36), 2, at * cf(1.7, 0, 0.4), WOOL)
+			end,
+		},
+	},
+	-- a big roll of hay, as high as two kids. Its middle is the pivot
+	bale = {
+		{
+			key = "soft",
+			make = function(b)
+				local gold = c(232, 188, 96)
+				local at = ang(0, 0, pi / 2)
+				b:lathe(
+					{ v2(0, -3.4), v2(4.2, -3.4), v2(4.8, -2.8), v2(4.8, 2.8), v2(4.2, 3.4), v2(0, 3.4) },
+					28,
+					at,
+					gold
+				)
+				for _, y in { -1.7, 1.7 } do
+					b:lathe({ v2(4.76, y - 0.2), v2(4.95, y), v2(4.76, y + 0.2) }, 28, at, c(250, 236, 200))
+				end
+				for _, e in { -1, 1 } do
+					local curl = {}
+					for i = 0, 40 do
+						local a = i / 40 * 5 * pi
+						curl[i + 1] = v3(e * 3.44, cos(a) * (0.4 + i * 0.09), sin(a) * (0.4 + i * 0.09))
+					end
+					b:tube(curl, 0.16, 5, c(196, 150, 70))
+				end
+			end,
+		},
+	},
+	-- the moon, and beside it a light that is none
+	moon = {
+		{
+			key = "glow",
+			make = function(b)
+				b:blob(v3(20, 20, 5), 3, nil, c(255, 246, 220))
+			end,
+		},
+	},
+	-- the morning after trip 20: a ring in the grass. The pivot is its middle on the ground
+	burned = {
+		{
+			key = "soft",
+			make = function(b)
+				for i = 0, 35 do
+					local a = i / 36 * 2 * pi
+					b:blob(
+						v3(3.4, 0.3, 2.5),
+						1,
+						cf(cos(a) * 8, 0, sin(a) * 8) * ang(0, -a, 0),
+						if i % 3 == 0 then c(74, 62, 58) else c(98, 80, 66)
+					)
+				end
+				for i = 0, 2 do
+					local a = i / 3 * 2 * pi + 0.4
+					b:blob(v3(1.6, 0.36, 1.6), 1, cf(cos(a) * 3.4, 0, sin(a) * 3.4), c(84, 70, 62))
+				end
+			end,
+		},
+	},
+	-- the box at the back: a round window in its lid board and a folded blanket on the edge. They are kids
+	boxwindow = {
+		{
+			key = "soft",
+			make = function(b)
+				local rim = {}
+				for i = 0, 24 do
+					local a = i / 24 * 2 * pi
+					rim[i + 1] = v3(cos(a) * 0.52, sin(a) * 0.52, -0.02)
+				end
+				b:tube(rim, 0.1, 8, BRASS)
+				b:box(v3(0.07, 0.9, 0.06), 0.02, cf(0, 0, -0.06), BRASS)
+				b:box(v3(0.9, 0.07, 0.06), 0.02, cf(0, 0, -0.06), BRASS)
+				for _, e in { -1, 1 } do
+					-- a curtain as small as a handkerchief
+					b:box(v3(0.2, 0.74, 0.04), 0.03, cf(e * 0.31, 0, -0.03), CORAL)
+				end
+			end,
+		},
+		{
+			key = "glow",
+			make = function(b)
+				b:lathe({ v2(0.44, 0.01), v2(0, 0.012) }, 24, ang(-pi / 2, 0, 0), c(255, 206, 128))
+			end,
+		},
+	},
+	boxblanket = {
+		{
+			key = "soft",
+			make = function(b)
+				for i = 0, 2 do
+					b:box(
+						v3(1.5 - i * 0.05, 0.16, 0.95),
+						0.07,
+						cf(0, 0.08 + i * 0.15, 0) * ang(0, i * 0.05 - 0.05, 0),
+						if i % 2 == 0 then TEAL else CREAM
+					)
+				end
+				b:box(v3(0.4, 0.4, 0.05), 0.02, cf(0.3, 0.26, -0.48), CORAL)
+			end,
+		},
+	},
 	-- a real card, with a round green face on it and the stamp of the bus office. Its middle is the pivot, it looks along -Z
 	card = {
 		{
@@ -452,6 +812,9 @@ local function carve(name: string, pieces: { Piece }): { MeshPart }
 		for i, q in pieces do
 			local p = Craft.piece("Story_" .. name .. i, q.key, q.make)
 			if p then
+				if q.key == "glass" then
+					p.Transparency, p.CastShadow = 0.7, false
+				end
 				if q.light then
 					q.light(p)
 				end

@@ -272,7 +272,7 @@ return function(t)
 				t.ok(not string.find(line, "'"), id .. " has a contraction")
 			end
 		end
-		t.eq(n, 11)
+		t.eq(n, 14)
 		-- the copy of a Buckley talks like one
 		local run = road(5, 4)
 		local trip = run.trip

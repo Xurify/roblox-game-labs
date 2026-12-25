@@ -602,7 +602,7 @@ local function pick(self: any): any
 	if trip == Stories.LAST or boss and Stories.asks(self) then
 		return nil -- these trips have their own decision
 	end
-	if trip > 1 and (trip + plan.seed) % 5 == 0 then
+	if trip > 1 and (trip + plan.seed) % 5 == 0 and not self.force then
 		return nil -- now and then nobody has anything to tell
 	end
 	local dice = Rng.new(plan.seed * 193 + trip * 71)
@@ -611,7 +611,9 @@ local function pick(self: any): any
 		local n = (kept[id] or 0) + 1
 		local step = Stories.step(id, n, self.choice)
 		local luck = dice:next()
-		if not step or trip == 1 and id ~= "ira" or not ready(self, id, n, step) then
+		if self.force and self.force.id ~= id then
+			continue
+		elseif not step or trip == 1 and id ~= "ira" or not self.force and not ready(self, id, n, step) then
 			continue
 		elseif id == "nikita" and (nikita or boss) or id == "ira" and plan.all then
 			continue
@@ -677,6 +679,9 @@ function Stories.jump(self: any, H: any, tale: any)
 		end
 	end
 	H.legStart(self, tale.leg)
+	if l.stop.card and not table.find(self.cards, l.stop.card) then
+		table.insert(self.cards, l.stop.card) -- else the bus would not know that somebody waits there
+	end
 	for _, r in self.riders do
 		r.busy = self.t
 	end
@@ -699,6 +704,12 @@ function Stories.piece(H: any): any
 		self.stories = table.clone(env.stories or {})
 		self.fakes = env.fakes
 		self.lean, self.choice = env.lean or 0, env.choice
+		self.force = env.force
+		if self.force then
+			local f = self.force
+			self.stories[f.id] = f.n - 1
+			self.lean, self.choice = f.lean or 0, f.choice
+		end
 		self.lastly = env.lastly -- the story of the trip before
 		self.saw = env.saw -- a sighting nobody has been told about yet, from this trip or the one before
 		self.story, self.aboard, self.guests = nil, nil, 0
@@ -1131,10 +1142,14 @@ function Stories.piece(H: any): any
 			or nil
 		state.benno = self.benno or nil
 		state.aboard, state.guests = self.aboard, self.guests
-		state.tale = self.tale and { id = self.tale.id, n = self.tale.n } or nil -- so that it can be carved beforehand
+		state.tale = self.tale and { id = self.tale.id, n = self.tale.n, leg = self.tale.leg } or nil -- so that it can be carved beforehand
 	end
 	-- the tester panel: the next step of this story, now
 	function Piece.test(self: any, what: string, value: any): boolean?
+		if what == "tale" and self.tale then
+			Stories.jump(self, H, self.tale)
+			return true
+		end
 		local list = what == "story" and Stories.LIST[value]
 		if not list then
 			return nil

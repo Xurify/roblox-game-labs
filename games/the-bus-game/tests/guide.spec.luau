@@ -425,7 +425,8 @@ return function(t)
 				continue
 			end
 			local lower = string.lower(line)
-			if string.find(lower, "alien", 1, true) then
+			-- (the town may laugh about them: docs/kyuti-story.md. The word for the job stays "fake")
+			if string.find(lower, "alien", 1, true) and id ~= "rad_town_03" then
 				table.insert(bad, id .. ": contains alien")
 			end
 			if string.find(lower, "warm oil", 1, true) or string.find(lower, "leaned against my gate", 1, true) then

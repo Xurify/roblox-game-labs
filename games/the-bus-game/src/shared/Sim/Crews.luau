@@ -63,6 +63,7 @@ type Task = { key: string, at: any, value: number, most: number?, run: (Bot) -> 
 local Bot = {}
 Bot.__index = Bot
 export type Bot = {
+	tales: boolean?,
 	run: Run.Run,
 	user: number,
 	style: Style,
@@ -994,7 +995,7 @@ function Bot.tasks(self: Bot): { Task }
 	end
 	-- the stories: they do what is asked, and sit down beside Nika
 	local story = (trip :: any).story
-	if story and story.ask then
+	if story and story.ask and (people > 1 or self.tales) then
 		local ask = story.ask
 		local job = if ask == "talk"
 			then nil
@@ -1326,6 +1327,7 @@ export type Order = {
 	sample: any,
 	seed: number,
 	styles: { string },
+	tales: boolean?, -- somebody who is alone gets up from the wheel for a story, too. Else only friends do
 	trips: number, -- so many at most
 	from: number?, -- starts at this trip
 	new: boolean?, -- nobody has played before
@@ -1347,6 +1349,7 @@ function Crews.play(o: Order): any
 		data.reached = o.from or 1
 		run:join(i, data)
 		bots[i] = Crews.bot(run, i, style, o.seed * 13 + i * 977)
+		bots[i].tales = o.tales
 	end
 	if o.from and o.from > 1 then
 		run:begin(o.from)

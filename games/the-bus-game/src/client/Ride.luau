@@ -1299,6 +1299,28 @@ function hear.woke(d)
 		end
 	end)
 end
+-- The way from the pavement into the house. At the dock it goes on to the end of the boards, and from there into the water
+local function toHouse(): { Vector3 }
+	local place: any = here()
+	return if place and place.edge
+		then { place:at(CFrame.new(place.edge)).Position }
+		else { BusPlan.FRONT_DOOR.Position }
+end
+local function goesIn(x: any)
+	local place: any = here()
+	if not place or not place.jump then
+		x.gone = true
+		return
+	end
+	local to = place:at(CFrame.new(place.jump)).Position
+	call(x.f, "hop", to, 0.75)
+	task.delay(0.6, function()
+		D.kit.sound("water_puddle", to)
+	end)
+	task.delay(0.8, function()
+		x.gone = true
+	end)
+end
 function hear.off(d)
 	local fig = figures[d.id]
 	for i, s in state.riders do
@@ -1321,12 +1343,10 @@ function hear.off(d)
 		table.insert(extra, x)
 		D.kit.sound("kid_off", position(fig))
 		if (fig :: any).given then
-			task.delay(4.4, function()
-				x.gone = true
-			end)
+			task.delay(if (here() :: any or {}).jump then 3 else 4.4, goesIn, x)
 		else
-			call(fig.f, "walk", { BusPlan.FRONT_DOOR.Position }, function()
-				x.gone = true
+			call(fig.f, "walk", toHouse(), function()
+				goesIn(x)
 			end, BusPlan.KID_WALK)
 		end
 		return
@@ -1336,12 +1356,19 @@ function hear.off(d)
 	for i = #way, 1, -1 do
 		table.insert(points, way[i])
 	end
-	table.insert(points, BusPlan.FRONT_DOOR.Position)
+	for _, at in toHouse() do
+		table.insert(points, at)
+	end
 	local x = { f = fig.f, walks = true, gone = false }
 	table.insert(extra, x)
 	D.kit.sound("kid_off", position(fig))
+	if call(tale, "takes", fig.rider.kid, fig.f, points, function()
+		goesIn(x)
+	end) then
+		return -- a story needs it outside for a moment
+	end
 	call(fig.f, "walk", points, function()
-		x.gone = true
+		goesIn(x)
 	end, BusPlan.KID_RUN)
 end
 -- who stands in the door here: its own family, or somebody who came with the place
@@ -1435,8 +1462,11 @@ function hear.lay(d)
 		-- Walked right up to their parent: wave or hug on their own feet (nobody is lifted)
 		local parentFig = family()
 		if parentFig then
-			local root: CFrame = parentFig.root or BusPlan.FRONT_DOOR
 			local place: any = here()
+			-- (the mother at the dock stands in the water: they meet at the edge)
+			local root: CFrame = if place and place.hand
+				then place:at(place.hand) * CFrame.Angles(0, math.pi, 0)
+				else parentFig.root or BusPlan.FRONT_DOOR
 			-- in front of it, on the side of the other parent, both looking at the bus
 			local side = 1
 			local other: any = place and place.father
@@ -4229,7 +4259,11 @@ function Ride.start(deps: any)
 			end
 			local kind = string.match(line, "^%a+") :: string
 			-- the stories have the voice of the kids, the fakes of trip 20 their own
-			local voice = if kind == "st" then "k" elseif kind == "t" then "a" else kind
+			local voice = if kind == "st" or kind == "ky"
+				then "k"
+				elseif kind == "jun" then "fam"
+				elseif kind == "t" then "a"
+				else kind
 			D.sound("say_" .. voice)
 		end,
 		folk = D.folk,
@@ -4256,7 +4290,7 @@ function Ride.start(deps: any)
 		start = function(): number
 			return legStart
 		end,
-		-- the first two of this name who waited here
+		-- the first two of this name who waited here, else whoever of them is on board
 		rider = function(kid: string): any
 			for _, w in if plan and state and state.leg > 0 then plan.legs[state.leg].stop.waiting else {} do
 				if w.rider.kid == kid then
@@ -4264,7 +4298,31 @@ function Ride.start(deps: any)
 					return fig and fig.f
 				end
 			end
+			for _, fig in figures do
+				if fig.rider.kid == kid and not fig.alien then
+					return fig.f
+				end
+			end
 			return nil
+		end,
+		trip = function(): number
+			return if plan then plan.trip else 1
+		end,
+		-- somebody who is awake
+		someone = function(): any
+			for _, fig in figures do
+				if fig.seat and not fig.want and not fig.up and not fig.alien then
+					return fig.f
+				end
+			end
+			return nil
+		end,
+		seat = function(): number?
+			local mine = state and member(me.UserId)
+			return mine and mine.seat
+		end,
+		shop = function(): any
+			return shop
 		end,
 		visitor = function(name: string): any
 			return visitors[name]

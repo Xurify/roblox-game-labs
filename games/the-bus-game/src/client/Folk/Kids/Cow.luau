@@ -330,7 +330,7 @@ local Cow = Cub.new({
 	},
 })
 
--- In every curve Elfi reaches for Josie's paw, and Josie's is there already
+-- In every curve Elfi reaches for Josie's paw, and Josie's is there already. f:paws(seconds): now, without a curve
 local ELFI, JOSIE = 57 * 7 + 3, 59 * 7 + 3 -- looks, as in Sim/Plan
 local MATE: { [number]: number } = { [ELFI] = JOSIE, [JOSIE] = ELFI }
 function Cow.extra(self: any, P: any, dt: number)
@@ -350,7 +350,7 @@ function Cow.extra(self: any, P: any, dt: number)
 	self.grip = grip
 	if near then
 		grip.side = side
-		if math.abs(self.bend) > 0.3 then
+		if math.abs(self.bend) > 0.3 or self.t < (self.pawsTill or 0) then
 			grip.till = self.t + 1.4 -- not let go at once
 		end
 	end
