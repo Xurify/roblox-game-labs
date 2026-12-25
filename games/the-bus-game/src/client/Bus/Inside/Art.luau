@@ -8,6 +8,7 @@ local Mesh = require(client.Kit.Mesh)
 local Batch = require(client.Kit.Batch)
 local Carve = require(Kit.Carve)
 local Paint = require(Kit.Paint)
+local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
 
 local Art = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
@@ -299,6 +300,15 @@ function Art.set(b: Mesh.Builder, parent: Instance?, name: string, o: any?): Mes
 	q.name = name
 	local batchKey = BATCH_STATIC[name]
 	if activeBatch and batchKey and not q.dress then
+		-- the lamps of rows 2 and 4 draw all that reaches into their 15 studs six times each. What stands on the dashboard is
+		-- further away than that, so it does not share a mesh with the things at the back
+		local back = -math.huge
+		for _, p in b.p do
+			back = math.max(back, p.Z)
+		end
+		if back < BusPlan.ROW_Z[2] - 15 then
+			batchKey ..= "Front"
+		end
 		Batch.add(activeBatch, batchKey, b, q)
 		return nil
 	end

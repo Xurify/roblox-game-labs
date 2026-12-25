@@ -5,7 +5,7 @@ local Client = script.Parent.Parent
 local Stage = {}
 function Stage.new(kit: any): any
 	local Road = (require :: any)(Client.Road)
-	Road.slice = 0.1
+	require(Client.Kit.Pace).fast = true -- a demo waits for the road, not for smooth pictures
 	local road = Road.new(kit.parent)
 	kit.road = road
 	local plan: any = { seed = 7, trip = 2, players = 2, flood = 0.3, road = "easy", legs = {} }

@@ -15,6 +15,7 @@ function Demo.play(kit: any)
 	local client = script.Parent.Parent
 	local Road = (require :: any)(client.Road)
 	local Flight = (require :: any)(script.Parent)
+	local Pace = (require :: any)(client.Kit.Pace)
 	local only = workspace:GetAttribute("FolkShow")
 	local bus = kit.bus
 	for _, p in kit.parent:GetChildren() do
@@ -22,7 +23,7 @@ function Demo.play(kit: any)
 			p:Destroy()
 		end
 	end
-	Road.slice = 0.1
+	Pace.fast = true
 	local road = Road.new(kit.parent)
 	local flight = Flight.new(bus, road)
 	local plan = Plan.make({ seed = 37, trip = 16, players = 2, parts = {}, road = "easy" })

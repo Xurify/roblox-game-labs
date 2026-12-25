@@ -23,6 +23,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Places = script.Parent
 local Client = Places.Parent
+local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
 local Mesh = require(Client.Kit.Mesh)
 local Craft = require(Places.Kit.Craft)
@@ -69,10 +70,13 @@ local function carve(): Kept?
 		return kept
 	end
 	busy = true
-	local pace = Mesh.pace
-	Mesh.pace = pace or Craft.rest
 	local ok, err = pcall(function()
 		local s = Craft.set()
+		-- as far as the two lamps in the bus that throw shadows (rows 2 and 4, 15 studs)
+		s.near = {
+			Vector3.new(-15, -8, math.min(BusPlan.ROW_Z[2], BusPlan.ROW_Z[4]) - 15),
+			Vector3.new(15, 22.7, math.max(BusPlan.ROW_Z[2], BusPlan.ROW_Z[4]) + 15),
+		}
 		Hall.carve(s)
 		Nook.carve(s)
 		Office.carve(s)
@@ -152,9 +156,6 @@ local function carve(): Kept?
 			solid = solid,
 		}
 	end)
-	if Mesh.pace == Craft.rest then
-		Mesh.pace = pace
-	end
 	busy = false
 	if not ok then
 		warn("[Places] workshop: " .. tostring(err))

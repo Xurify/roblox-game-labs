@@ -271,7 +271,7 @@ The owner: "I should be able to take candy out of the candy jar as well and hand
 
 | Choice | Why | How strong | Against it |
 |---|---|---|---|
-| Priority queue (`MAX_LIVE = 7`), deduped `AddColor` / `AddNormal` / `AddUV`, integer weld keys in `Kit/Mesh.luau`, and `Mesh.fast` skipping per-40-tri pacing yields behind the loader | Profiling showed 442 `EditableMesh` builds before ready (1.13M tris) and ~100–400 ms per `CreateDataModelContentAsync` + `CreateMeshPartAsync` call regardless of triangle count | measured on `base.rbxl` | 7 live meshes leaves 1 slot headroom instead of 2 |
+| Priority queue (`MAX_LIVE = 7`; four since "a steady picture" below), deduped `AddColor` / `AddNormal` / `AddUV`, integer weld keys in `Kit/Mesh.luau`, and `Mesh.fast` skipping per-40-tri pacing yields behind the loader | Profiling showed 442 `EditableMesh` builds before ready (1.13M tris) and ~100–400 ms per `CreateDataModelContentAsync` + `CreateMeshPartAsync` call regardless of triangle count | measured on `base.rbxl` | 7 live meshes leaves 1 slot headroom instead of 2 |
 | Defer `Workshop` `Stock` items (16 shop parts) and Lou/Marge figures out of synchronous `Shop.new` into `Shop.stream()` run in `later` | None of the 16 shop parts are buyable on trip 1 (0 coins) and they blocked the title with ~35+ `EditableMesh` calls | measured (`workshop` took 8.2–15.4 s before ready) | on trip 2+ shop items appear on the wall shortly after the title |
 | Defer `land.dark` and `land.late` skyboxes in `Road.load` until after `self.lands[kind]` is ready | Neither sky is shown at start-up; painting all three blocked the primary evening sky | code read | storm/dusk sky finishes in background right after hill loads |
 | Remove `0.35 s + 0.75 s` sleeps before `title()` in `Main.client.luau` and raise `Heaven.budget`, `Craft.slice`, `Road.slice`, and `Paint.image` slices behind the drawn loading page | `Glass.wipe()` animates on its own without blocking the title; larger slices finish sooner while the page covers the viewport | code read | loading screen moves off slightly faster |
@@ -414,3 +414,32 @@ The lead: the steering wheel on his raincoat looks like the Mercedes star.
 | Feet up to one stud below the floor count as standing on it (`Reach`), and a wheel that is too far away answers "no" | The server took legs that give way after a jump (0.3 deep) for somebody under the bus, and refused everything without a word, while the button was on the screen | seen with two clients: refused at 0.38 below, taken at 0; `tests/coop.spec.luau`. Under the bus (ground 1.5 below) is still refused: `tests/reach.spec.luau` | |
 | 19 funnel steps for trips 1 to 3 with fixed numbers, sent only by the server, each once per visit | Roblox's onboarding funnel wants steady step numbers: Roblox's own skill `rbx-instrument-analytics`, read in Studio | Roblox's guide; not yet seen with real players | adding a step later means a new funnel |
 | Jumps are 3 studs high, as the rules always said, and there is no jump with a kid on the arm or curled up (`CharacterUseJumpPower` off) | Roblox starts in its older mode, where ["JumpPower is used"](https://create.roblox.com/docs/reference/engine/classes/Humanoid) and the height is ignored. People jumped 10 to 14 studs and landed on top of the workshop shelves, 17 studs up | measured with the real space bar, before and after; `tests/place.spec.luau` | whoever liked the high jump loses it |
+
+### 2026-12-24: a steady picture: no stutter, fewer triangles, no memory warnings
+The owner wants 240 pictures a second and a world that is as pretty as before. Looks came first: a saving that could be seen was not taken. Draws and triangles are counts and do not depend on how busy the PC is; times do.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| One line for all builders that work in the background (`Kit/Pace`), with 30 % of a frame for all of them together, 1.25 to 5 ms | The road and the sky each had their own clock and started it again for every builder that woke up: ten builders took ten times 4 ms in the same frame. That was the stutter | measured on a quiet PC, 16:12 to 16:24. Trip 1: 95 % of the heartbeats under 59.3 ms before, 10.9 after. Trip 6: 68.1 and 12.5. Worst frame after Drive: 162 > 74 ms and 207 > 47 ms | things that are not needed yet are finished 9 s later on trip 1 and 14 s on trip 6; behind the loading page single frames still take up to 0.35 s |
+| After Play first the things of the workshop and the hills, then the bus and all others | Everything started at once, and the paint trolley and the toys on the shelf came last although they are in view | seen in a picture of the workshop | what is bought later on is built later |
+| `RenderFidelity.Automatic` for all generated meshes | Roblox: [let the engine choose the detail by distance](https://create.roblox.com/docs/performance-optimization/improve). Near by it is the full shape | page read; the road at three times its size looks the same with both; triangles in view on the road 1.97M before, 1.25M after | the page does not say at which distance |
+| No shadows from flat things that lie on the coach (paint, patches, rims, belts) and from parts of a figure smaller than 0.8 studs | They lie on something that throws the same shadow. Roblox: [switch shadows off on small parts where nobody sees them](https://create.roblox.com/docs/performance-optimization/improve) | page read; compared in pictures; 0.8 is a guess | |
+| Long meshes of the hall and the bus are cut where the light of the lamps ends | A lamp draws a whole mesh for each of its six sides, even when only one end is lit | counted: shadow triangles in the workshop 6.50M before, 4.96M after | up to 5 % more draws in view; the wood grain sits differently on some beams |
+| Four open meshes at a time, not seven (`MAX_LIVE` in `Kit/Mesh`) | With seven of ours open the engine had no memory for its own copies and warned "Failed to create EditableMesh" 13 to 41 times in a run. All 92 warnings we logged came while all seven were taken. The meshes themselves were never missing | same run of 75 s: 7 open 13 warnings, 4 open none, 3 open none; a whole trip of 287 s with 4 open: none. On a quiet PC main did not warn either, so it takes a busy or slow one. Ready after 12.8, 14.2 and 13.3 s with 7, after 13.4, 14.2 and 13.6 s with 4 (quiet PC) | about 0.3 s later at the start, and the world outside is full about 1 s later |
+| Kids in the same coat share the upper arm | It is only a sleeve. 12 different ones instead of 24, and exactly the same shape and colours | read in the code | none |
+
+**Not taken:** holding the place in the line until the part is finished (27 warnings instead of 28, so no help); one white arm coloured for each kid (colours are cut off at white, so light sleeves would change a little); sharing lower arms (the paw has the colour of the fur, and every pair of fur and coat is different); fewer interface objects (the 199 draws were only the loading page, 11 to 17 in play); standing still the small things that swing under a lamp (about 5 % of the shadows, and you would see it); no shadows from the dashboard (they can be seen).
+
+| View | Shadow triangles | Triangles in view | Draws in view |
+|---|---|---|---|
+| Workshop | 6.50M > 4.96M | 0.96M > 0.93M | 214 > 223 |
+| Hall | 6.89M > 5.36M | 1.45M > 1.24M | 282 > 297 |
+| Inside the bus, workshop | 6.55M > 5.20M | 0.75M > 0.73M | 157 > 160 |
+| Road | 2.68M > 1.62M | 1.97M > 1.25M | 175 > 184 |
+| Seats, on the road | 3.53M > 2.25M | 1.94M > 1.30M | 222 > 232 |
+| Outside | 2.73M > 1.62M | 0.41M > 0.37M | 124 > 124 |
+| Boat | 2.73M > 1.70M | 0.39M > 0.41M | 128 > 126 |
+
+Pictures, before on the left: `docs/pictures/speed/frame-*.jpg`. Count again with `scripts/bench_speed/census.sh <place> <out> tour` and `pairs.py`.
+
+**240 pictures a second is not reached or proven.** The hidden Studio stops at 60 and does not tell how long the graphics card takes. On the quiet PC the main thread needed 5.7 ms for a middle frame of trip 1 and 10.6 ms of trip 6, half of it background building that takes more when frames are long; 240 leaves 4.17 ms.

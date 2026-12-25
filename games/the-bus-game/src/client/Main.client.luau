@@ -103,26 +103,16 @@ local function reach(k: number)
 end
 -- behind that page nobody needs 60 pictures a second: more of every frame goes into building. Afterwards back to small bites
 local MeshKit = (require :: any)(script.Parent.Kit.Mesh)
+local Pace = require(script.Parent.Kit.Pace)
 local function hurry(on: boolean)
-	MeshKit.fast = on
-	MeshKit.priority = if on then 1 else 2
-	for _, b in
-		{
-			{ "Places/Kit/Craft", "slice", 0.035, 0.004 },
-			{ "Road/Heaven", "budget", 0.04, 0.003 },
-			{ "Road", "slice", 0.025, 0.004 },
-		} :: { { any } }
-	do
-		local m: Instance? = script.Parent
-		for name in string.gmatch(b[1], "%a+") do
-			m = m and m:FindFirstChild(name)
-		end
-		if m then
-			pcall(function()
-				(require :: any)(m)[b[2]] = if on then b[3] else b[4]
-			end)
-		end
+	Pace.fast = on
+	if not on then
+		-- the painters of the interface took 50 ms of every frame until somebody pressed Play: the title stood still
+		pcall(function()
+			(require :: any)((script.Parent :: any).Ui.Goods).slice = 0
+		end)
 	end
+	MeshKit.priority = if on then 1 else 2
 end
 
 --[[ Every part is the real one as soon as its folder is there, otherwise the stand-in from Plain. Two parts are older than the
@@ -229,11 +219,12 @@ local bus = Bus.new(world)
 mark("bus")
 reach(0.3)
 -- what nobody sees before the first drive waits here until the title is up
-local later: { () -> () } = {}
+local later: { () -> () }, first: { () -> () } = {}, {}
 Ride.start({
 	mark = mark,
-	later = function(f: () -> ())
-		table.insert(later, f)
+	-- soon: it stands where people are when the title goes, so it does not wait for the road
+	later = function(f: () -> (), soon: boolean?)
+		table.insert(if soon then first else later, f)
 	end,
 	parent = world,
 	bus = bus,
@@ -350,15 +341,26 @@ task.spawn(function()
 	MeshKit.priority = 3
 	me:SetAttribute("Outside", os.clock() - from)
 	print(string.format("outside is there %.1f s after the title", os.clock() - from))
+	-- first what you see at once: the things in the workshop, and the road for when the gate opens. The rest waits for the road,
+	-- but not for ever
+	for _, f in first do
+		task.spawn(f)
+	end
+	local full = (road :: any).loadMore == nil
+	if not full then
+		task.spawn(function()
+			pcall((road :: any).loadMore, road, { "HILL" })
+			full = true
+			me:SetAttribute("OutsideFull", true)
+		end)
+	end
+	from = os.clock()
+	while not full and os.clock() - from < 20 do
+		task.wait()
+	end
 	if (bus :: any).stream then
 		task.spawn(function()
 			pcall((bus :: any).stream, bus)
-		end)
-	end
-	if (road :: any).loadMore then
-		task.spawn(function()
-			pcall((road :: any).loadMore, road, { "HILL" })
-			me:SetAttribute("OutsideFull", true)
 		end)
 	end
 	for _, f in later do

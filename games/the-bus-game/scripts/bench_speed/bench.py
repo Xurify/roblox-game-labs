@@ -154,24 +154,14 @@ def main():
         summary[lbl] = rs
     os.makedirs(a.out, exist_ok=True)
     if a.perf:
-        perf_py = os.path.join(ROOT, "lab", "perf.py")
-        route_dir = os.path.join(a.out, "perf_routes")
-        os.makedirs(route_dir, exist_ok=True)
-        import shutil
-
-        shutil.copyfile(os.path.join(HERE, "perf_trip1.luau"), os.path.join(route_dir, "the-bus-game.luau"))
         for lbl in labels:
-            src_place = a.a if lbl == "A" else a.b
-            bdir = os.path.join(a.out, f"perf_build_{lbl}")
-            os.makedirs(bdir, exist_ok=True)
-            shutil.copyfile(src_place, os.path.join(bdir, "the-bus-game.rbxl"))
             pout = os.path.join(a.out, f"perf_{lbl}")
-            cmd = [sys.executable, perf_py, "the-bus-game", "--builds", bdir, "--routes", route_dir, "--out", pout, "--seconds", "80"]
+            cmd = ["bash", "games/the-bus-game/scripts/bench_speed/perf_real.sh", os.path.abspath(a.a if lbl == "A" else a.b), os.path.abspath(pout), "1", "130"]
             if a.busy:
                 cmd.append("--busy")
-            print(f"\n[bench] perf.py trip 1 ({lbl})...", flush=True)
-            pr = subprocess.run(cmd, capture_output=True, text=True, encoding="utf8", errors="replace", timeout=900)
-            print(pr.stdout.strip(), flush=True)
+            print(f"\n[bench] a real trip 1 ({lbl})...", flush=True)
+            pr = subprocess.run(cmd, capture_output=True, text=True, encoding="utf8", errors="replace", timeout=1500, cwd=ROOT)
+            print(pr.stderr.strip() or open(os.path.join(pout, "card.txt"), encoding="utf8").read(), flush=True)
             summary[f"perf_{lbl}"] = os.path.join(pout, "the-bus-game", "perf.json")
     json.dump(summary, open(os.path.join(a.out, "summary.json"), "w", encoding="utf8"), indent=1)
 

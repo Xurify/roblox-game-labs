@@ -269,7 +269,7 @@ function Hedgehog.jobs(look: number): { [string]: Shape.Job }
 			end,
 		},
 		arm = {
-			key = k .. "arm",
+			key = "hedgearm" .. l[2], -- a sleeve and nothing else: everybody in this coat has the same one
 			make = function()
 				local b = Mesh.new()
 				Shape.upper(b, 0.32, 0.175, 0.15, o.base)

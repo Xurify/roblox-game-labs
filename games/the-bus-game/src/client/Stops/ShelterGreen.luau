@@ -10,6 +10,7 @@
                                      take no light from the engine ]]
 local Road = script.Parent.Parent.Road
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
+local Pace = require(script.Parent.Parent.Kit.Pace)
 local Carve = require(Road.Kit.Carve)
 local Paint = require(Road.Kit.Paint)
 
@@ -30,7 +31,6 @@ function Green.turf(): Content?
 		buffer.writef32(lay, i * 4, 0.6)
 	end
 	local rng = Random.new(12)
-	local clock = os.clock()
 	for n = 1, 5600 do
 		local x, y = rng:NextNumber(0, SIZE), rng:NextNumber(0, SIZE)
 		-- neighbours lie the same way, like hair
@@ -55,9 +55,8 @@ function Green.turf(): Content?
 				end
 			end
 		end
-		if n % 60 == 0 and os.clock() - clock > 0.004 then
-			task.wait()
-			clock = os.clock()
+		if n % 60 == 0 then
+			Pace.rest()
 		end
 	end
 	turf = Paint.image(SIZE, SIZE, function(x, y)

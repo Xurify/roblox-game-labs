@@ -6,6 +6,7 @@
 -- Or paint anything per pixel: Paint.image(128, 128, function(x, y) return r, g, b, a end)  (all 0..1)
 -- Painting yields (roughly 0.1 s for 360x200). Identical plates are cached. Client only.
 local AssetService = game:GetService("AssetService")
+local Pace = require(script.Parent.Parent.Parent.Kit.Pace)
 
 local Paint = {}
 
@@ -64,7 +65,6 @@ local roundBox = Paint.roundBox
 -- Runs fn for each pixel and bakes the result to Content. nil if the engine refuses.
 function Paint.image(w: number, h: number, fn: (x: number, y: number) -> (number, number, number, number)): Content?
 	local buf = buffer.create(w * h * 4)
-	local clock = os.clock()
 	for y = 0, h - 1 do
 		for x = 0, w - 1 do
 			local r, g, b, a = fn(x + 0.5, y + 0.5)
@@ -74,10 +74,7 @@ function Paint.image(w: number, h: number, fn: (x: number, y: number) -> (number
 			buffer.writeu8(buf, i + 2, clamp(b, 0, 1) * 255)
 			buffer.writeu8(buf, i + 3, clamp(a, 0, 1) * 255)
 		end
-		if os.clock() - clock > 0.008 then
-			task.wait()
-			clock = os.clock()
-		end
+		Pace.rest()
 	end
 	local ok, result = pcall(function(): Content
 		local img = AssetService:CreateEditableImage({ Size = Vector2.new(w, h) })
