@@ -21,6 +21,8 @@ Decoration has a reason: a school, a kid or the crew would really put it there. 
 - the skill: a small kid draws a round head with legs, an older one draws the bus with all its windows;
 - the page: tiny in one corner, or so big that it does not fit; two favourite colours, not all; tidy or full of corrections;
 - what it loves: its house, its family, the bus, the storm, you. The way it draws a player is its own, too.
+**How many:** 15 hands, one for each family in `Town.luau` (brothers and sisters: the same colours, but the younger one draws simpler), and 10 things to draw: my house, my family, the bus, the storm, you, my favourite thing, the sea, the whale, my friend on the seat beside me, something nobody believed. That makes 150, and small differences in each, so no two are alike. Quality first: if time is short, all 15 hands and fewer things to draw. Today there are 4 pictures, all in one style.
+
 Built from code out of a few such settings for each kid, still soft and cute, never the same picture twice next to each other. Nothing made with AI pictures.
 
 **Test for every change:** would you like to sit in this bus for ten minutes while it rains outside?
