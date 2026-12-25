@@ -61,7 +61,7 @@ function Crew.load()
 end
 
 -- a thing in somebody's paws. May take a moment
-function Crew.item(kit: any, item: string): Model?
+function Crew.thingFor(kit: any, item: string): Model?
 	if item == "wet" then
 		return Rack.bundle()
 	end
@@ -148,7 +148,7 @@ function Crew.carry(self: any, item: string?, model: Model?)
 	end
 	local wish = self.wish
 	task.spawn(function()
-		local m = Crew.item(self.kit, item)
+		local m = Crew.thingFor(self.kit, item)
 		if m and self.wish == wish and self.fig and not self.gone then
 			self.fig:hold(m, how[1], how[2])
 		elseif m then
@@ -369,7 +369,7 @@ end
 
 -- my paws come first, then the room around me
 local step = Paws.step
-Paws.item_ = Crew.item
+Paws.item_ = Crew.thingFor
 Paws.step = function(camera: Camera, dt: number)
 	step(camera, dt)
 	if Paws.kit then
