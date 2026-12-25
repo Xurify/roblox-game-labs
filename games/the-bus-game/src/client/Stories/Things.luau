@@ -3,6 +3,7 @@
 --[[ Things of the small stories: what is handed over, what is left behind and stays in the bus, and the photographs at Lou's.
   Things.get(name) -> Model?     may wait until it is carved. Its foot (or the point it hangs from) is its pivot
   Things.photo(id, words) -> Model?     a photograph with its caption, 2 wide, its back at the pivot, looks along +Z ]]
+local Keeps = require(script.Parent.Parent.Cosy.Keeps)
 local Craft = require(script.Parent.Parent.Places.Kit.Craft)
 local DarkHouse = require(script.Parent.Parent.Places.Kit.DarkHouse)
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
@@ -795,7 +796,16 @@ local function assemble(name: string, list: { MeshPart }): Model?
 	m.WorldPivot = CFrame.identity
 	return m
 end
+-- what kids of the story have drawn, on paper like everything they draw (Cosy/Draw): who, what, how wide. It looks along -Z
+local PAGES: { [string]: { any } } = {
+	family = { "kid_56", "table", 2.5 },
+	ship = { "kid_51", "ship", 2.1 },
+}
 function Things.get(name: string): Model?
+	local page = PAGES[name]
+	if page then
+		return Keeps.story(page[1], page[2], page[3])
+	end
 	local pieces = MAKE[name]
 	return if pieces then assemble(name, carve(name, pieces)) else nil
 end

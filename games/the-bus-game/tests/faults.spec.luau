@@ -132,7 +132,7 @@ return function(t: any)
 			local small = kid(q[1])
 			local big = A.new(q[2], q[3], { grown = true, home = small.home })
 			big:place(cf())
-			small:place(cf(1.7, 0, -1.1))
+			small:place(cf(0.95, 0, -1.35)) -- where Ride lets them meet
 			A.pass({ big, small }, 1)
 			big:pat(small, 3)
 			A.pass({ big, small }, 1.5)
@@ -221,6 +221,87 @@ return function(t: any)
 			t.ok(scarf > 0.15, string.format("lean %d: %.2f from the middle of the wool", q[1], scarf))
 			f:destroy()
 		end
+	end)
+
+	t.test("a kid that draws on the window stands on its bag and hops low, its boots never far from it", function()
+		local Sketch = A.req("client/Cosy/Sketch")
+		local function run(id, seat, side)
+			local f = kid(id)
+			f:sit(cf(seat, BusPlan.SEAT_Y, 0), true)
+			f.sits = Sketch.pose
+			f.sketch = { what = "asks", id = 1, side = side }
+			A.pass({ f }, 2)
+			local gap, landed = 0, math.huge
+			A.pass({ f }, 7, function()
+				local boots, bag = math.huge, -math.huge
+				A.points(f, function(p, joint)
+					if joint == "bag" then
+						bag = math.max(bag, p.Y)
+					else
+						boots = math.min(boots, p.Y)
+					end
+				end, { bag = true, legL = true, legR = true })
+				gap, landed = math.max(gap, boots - bag), math.min(landed, boots - bag)
+			end)
+			t.ok(gap < 0.5, string.format("%s: %.2f over its bag", id, gap))
+			t.ok(landed < 0.12 and landed > -0.35, string.format("%s: comes down %.2f over it", id, landed))
+			f:destroy()
+		end
+		run("kid_12", -7.2, 1)
+		run("kid_10", 7.2, -1)
+	end)
+
+	t.test("the pencil case lies on the arm between two kids, or on the free place, and in neither of them", function()
+		local Sketch, Pencils = A.req("client/Cosy/Sketch"), A.req("client/Cosy/Pencils")
+		for _, seat in { 5, 6, 7, 8 } do
+			local other = if seat % 2 == 1 then seat + 1 else seat - 1
+			local mine, theirs = BusPlan.SEATS[seat].at.Position, BusPlan.SEATS[other].at.Position
+			local arm = (mine.X + theirs.X) / 2
+			for _, both in { true, false } do
+				local at, flat = Sketch.besides(seat, { [seat] = true, [other] = both or nil })
+				t.eq(flat, both)
+				local low = math.huge
+				for _, p in Pencils.case({}, not flat, flat).p do
+					local w = at * p
+					low = math.min(low, w.Y)
+					if both then
+						-- 0.75: how far a belly and a bent arm come over
+						t.ok(math.abs(w.X - mine.X) > 0.75 and math.abs(w.X - theirs.X) > 0.75, "it lies in a kid")
+						t.ok(w.Z - mine.Z < 0.7, "it goes into the back")
+					else
+						t.ok(math.abs(w.X - mine.X) > 0.9, "it lies in the one who draws")
+						t.ok(math.abs(w.X - arm) > 0.19 or w.Y > BusPlan.ARM.Y, "it goes through the arm")
+					end
+				end
+				t.near(low, if both then BusPlan.ARM.Y else BusPlan.SEAT_Y + 0.1, 0.03, "it hangs in the air")
+			end
+		end
+	end)
+
+	t.test("every mailbox has the number and the color of its own house", function()
+		local Yard, Marks = A.req("client/Places/Kit/Yard"), A.req("client/Places/Kit/Marks")
+		local Street = A.req("client/Places/Spots/Street")
+		local real, seen = Yard.mailbox, nil
+		Yard.mailbox = function(_, _, colour, mark)
+			seen = { colour = colour, mark = mark }
+		end
+		local n = 0
+		for id, home in Town.HOMES do
+			local colour = R.Color3.fromHex(home.colour)
+			seen = nil
+			local spot = if id == "fam_16" then A.req("client/Places/Spots/Dock") else Street
+			local set = A.req("client/Places/Kit/Craft").set()
+			rawset(set, "put", function() end) -- nobody looks at the rest of the house here
+			local ok, why = pcall(spot.carve, set, colour, home.mark)
+			t.ok(seen, `{id}: no mailbox, {ok} {why}`)
+			t.ok(likeness.far(seen.colour, colour) < 1, id .. ": the mailbox has another color")
+			if id ~= "fam_16" then -- (the dock writes its own, Spots/Dock)
+				t.eq(Marks.text(seen.mark), tostring(home.number), id)
+			end
+			n += 1
+		end
+		Yard.mailbox = real
+		t.eq(n, 18)
 	end)
 
 	t.test("every kid has a bag, also with a coat that came later", function()

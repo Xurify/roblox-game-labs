@@ -16,7 +16,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Rules = require(ReplicatedStorage.Shared.Sim.Stories)
 local Words = require(ReplicatedStorage.Shared.Words)
-local Keeps = require(script.Parent.Cosy.Keeps)
 local Things = require(script.Things)
 local Kyuti = require(script.Kyuti)
 
@@ -85,9 +84,6 @@ local HOME: { [string]: CFrame } = {
 }
 
 Stories.HOME = HOME
--- who drew it, what, how wide
-local PAGES: { [string]: { any } } = { family = { "kid_56", "table", 2.5 }, ship = { "kid_51", "ship", 2.1 } }
-Stories.PAGES = PAGES
 
 function Stories.new(kit: any, o: any): any
 	local self = setmetatable({
@@ -522,8 +518,7 @@ local function keeps(self: any)
 		if not self.kept[name] then
 			self.kept[name] = true
 			task.spawn(function()
-				local page = PAGES[name]
-				local m = if page then Keeps.story(page[1], page[2], page[3]) else Things.get(name)
+				local m = Things.get(name)
 				if self.kept[name] ~= true then
 					if m then
 						m:Destroy()
