@@ -145,6 +145,7 @@ export type Road = typeof(setmetatable(
 		frame: CFrame,
 		moved: boolean,
 		veil: number,
+		mist: Look.Light?, -- what one sees outside while this land is not made yet
 		place: Place?,
 		carried: { Place },
 		bumpItems: { any },
