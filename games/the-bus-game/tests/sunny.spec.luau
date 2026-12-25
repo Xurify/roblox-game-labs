@@ -192,6 +192,19 @@ return function(t)
 			end
 		end
 	end)
+	t.test("the big story rests on that day, only the calm small ones may have a moment", function()
+		local seen = 0
+		for seed = 1, 40 do
+			local plan, secret = Sunny.plan({ seed = seed * 13, trip = 13, players = 2, parts = {} })
+			local crew = { { user = 1, animal = "bear", stripe = 1, at = vector.create(0, 0, 0) } }
+			local trip = Trip.new(plan, secret, crew, { bus = BusPlan, now = 0, seed = 5, stories = {} })
+			if trip.tale then
+				seen += 1
+				t.ok(table.find({ "ira", "park", "rory" }, trip.tale.id), "today: " .. trip.tale.id)
+			end
+		end
+		t.ok(seen > 5, "hardly ever: " .. seen)
+	end)
 	t.test("every other trip is made as before", function()
 		local a = Plan.make({ seed = 9, trip = 13, players = 2, parts = {} })
 		t.eq(a.sunny, nil)

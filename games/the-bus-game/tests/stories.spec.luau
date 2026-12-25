@@ -383,7 +383,7 @@ return function(t, ctx)
 	-- the same with simulated crews in real trips: is there time for the words, and does the bus wait for nobody?
 	for _, players in { 1, 2 } do
 		t.test(
-			"25 real trips, "
+			"30 real trips, "
 				.. players
 				.. " on board: every step of the small stories gets told, and Nikita's fate is decided",
 			function()
@@ -391,7 +391,7 @@ return function(t, ctx)
 				data.trips = 0
 				-- Nika's family has its own career in kyuti.spec
 				data.stories = { lana = 5, nika = 6, greta = 3, sky = 5, benno = 1 }
-				for stage = 1, 21, 5 do
+				for stage = 1, 26, 5 do
 					local ready = false
 					Crews.play({
 						bus = BusPlan,

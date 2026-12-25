@@ -42,6 +42,7 @@ Built on 2026-12-25 on Linux, from [`briefs/cloud-copycat.md`](briefs/cloud-copy
 | What | Why | How strong | Against it |
 |---|---|---|---|
 | It is trip 13 for whoever began a run on 13 or before, else trip 23 | The owner: once, from trip 6 on, with nothing new. 13 is the first such trip, and the depot board already called it a calm one | **Owner** for the rule, spec | the first trip that is deep all the way is now 14, and what trip 13 used to tell comes on 14, too |
+| Ira, Mrs. Park and Rory may have a small moment on that day, the story of the storm rests | It would cost them an evening | spec | `stories.spec` now gives a career 30 trips instead of 25, as on `feat/bus-more-dangers`: with 25 it hung on luck, before this branch 2 of 48 careers missed the end of a small story, now 4 |
 | Sun, dry streets, houses, all windows open, doves. The storm is not drawn at all | "One sees it on leaving the garage": the sky is blue before the first stop | **Owner**, picture | |
 | Large puddles, now left, now right, one every six seconds. They splash if one steers into them faster than 20 studs a second | There has to be something to do at the wheel, and it can only be won | the brief for the puddles, spec | |
 | The splash is one thin sheet of water beside each wheel and a few drops | Drops alone looked like soap bubbles | picture, three tries | |

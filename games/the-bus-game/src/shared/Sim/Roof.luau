@@ -39,7 +39,7 @@ return function(H: any): any
 				or i == self.bossLeg
 				or i == self.lullLeg
 				or self.late and (self.late.leg == i or self.late.stop == i)
-				or self.tale and self.tale.leg == i
+				or self.tale and (self.tale.leg == i or self.tale.leg == i + 1) -- it may still knock on the next road
 				or self.nail and self.nail.leg == i
 				or c and (c.runLeg == i or c.dims[i])
 			if not busy then

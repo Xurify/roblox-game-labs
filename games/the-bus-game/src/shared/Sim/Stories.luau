@@ -564,10 +564,12 @@ function Stories.asks(self: any): boolean
 	local ready = not self.stories or (self.stories.nikita or 0) >= Stories.VISITS or trip >= Stories.ASKS
 	return self.nikita == nil and trip >= self.tune.NIKITA_FROM and ready
 end
+-- the day in the sun (Sim/Sunny): no visitor in a raincoat and nothing in the sky, only the calm ones
+local SUNNY: { [string]: boolean } = { ira = true, park = true, rory = true }
 -- May this step come now? What the picture before it needs, beside its trip
 local function ready(self: any, id: string, n: number, step: Step): boolean
 	local trip = self.plan.trip
-	if trip < (step.from or 1) then
+	if trip < (step.from or 1) or self.plan.sunny and not SUNNY[id] then
 		return false
 	elseif id == "benno" then
 		return trip > Stories.LAST
@@ -634,7 +636,7 @@ local function pick(self: any): any
 	-- Nika's story shall end by about trip 20, so it knows no pauses at the end
 	local told = kept.nika or 0
 	local hurry = trip >= Stories.HURRY and told > 0 and told < many("nika")
-	if trip > 1 and (trip + plan.seed) % 5 == 0 and not self.force and not hurry then
+	if trip > 1 and (trip + plan.seed) % 5 == 0 and not self.force and not hurry and not plan.sunny then
 		return nil -- now and then nobody has anything to tell
 	end
 	local dice = Rng.new(plan.seed * 193 + trip * 71)

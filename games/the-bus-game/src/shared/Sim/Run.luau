@@ -358,7 +358,7 @@ function Run.prepare(self: Run)
 		-- a sighting of the last trip can still be told to Marge
 		saw = if old and old.finished then (old :: any).saw else nil,
 		lastly = if old and old.finished then (old :: any).lastly else nil,
-		told = self.told == self.number or plan.sunny == true, -- on that day nothing is told, it comes on the next one
+		told = self.told == self.number,
 		gift = self.gift,
 		keep = keeps(self),
 		dirt = dirtHere(self, all),
