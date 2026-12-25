@@ -2,7 +2,7 @@
 
 What is in the game, checked against the code of `main` on 2026-12-25. Tick a line only when it is merged.
 - [x] in the game. This says that it is built, not that the owner has seen it and likes it
-- [ ] not in the game yet. *cloud* = somebody is building it now, *planned* = agreed, nobody has started
+- [ ] not in the game yet. *built, waits to be merged* = somebody is building it now, *planned* = agreed, nobody has started
 
 ## 1. A trip, start to end
 - [x] Title, five crew animals, start again from trip 1, 6, 11, 16 or 21
@@ -13,9 +13,9 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [x] Shift review, kids' drawings of you, break at Lou's, shop, next trip
 - [x] Save: coins, parts, log book, drawings, highest trip
 - [x] 1 to 4 players with the same rules, joining in the middle, leaving
-- [ ] School yard: open, with the kids in a line up the path. *cloud*
-- [ ] Seats in rows that face forward, like a real bus. *cloud*
-- [ ] House number and house colour on card, cap, door and mailbox; no more symbols on caps. *cloud*
+- [ ] School yard: open, with the kids in a line up the path. *built, waits to be merged*
+- [ ] Seats in rows that face forward, like a real bus. *built, waits to be merged*
+- [ ] House number and house colour on card, cap, door and mailbox; no more symbols on caps. *built, waits to be merged*
 
 ## 2. The trips
 - [x] 1 to 5: road, first float at 3, big storm at 5
@@ -30,23 +30,23 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [x] The frozen kid with 25 s on the clock
 - [x] Candy jar, complaints, calls from parents, fines, being fired
 - [x] The kid in the costume who steals
-- [ ] Fish kids with bowls that need water. *cloud*
-- [ ] A clean bus: mess stays until somebody cleans it, cleaning up at the end of a shift, a messy bus hurts a little; nobody ever sits on a thing (`feat/bus-clean`, `docs/briefs/clean-bus.md`). *cloud*
-- [ ] Kids want to draw: paper, colored pencils, a missing color, bumps that show in the picture (`feat/bus-drawing-time`). *cloud*
+- [ ] Fish kids with bowls that need water. *built, waits to be merged*
+- [ ] A clean bus: mess stays until somebody cleans it, cleaning up at the end of a shift, a messy bus hurts a little; nobody ever sits on a thing (`feat/bus-clean`, `docs/briefs/clean-bus.md`). *built, waits to be merged*
+- [ ] Kids want to draw: paper, colored pencils, a missing color, bumps that show in the picture (`feat/bus-drawing-time`). *built, waits to be merged*
   - The idea as a picture: `docs/pictures/drawing-time/idea.jpg` (our models, not Studio)
-- [ ] Shivering means cold or sick: look before you help. *planned*
+- [ ] Shivering means cold or sick: look before you help. *built, waits to be merged*
 
 ## 4. Fakes
 - [x] False cards, copies of kids on board, things that give them away, hunt, Lost and Found box
-- [ ] "Check card" on the bus, then Grab or Leave. *cloud*
-- [ ] The longer a fake rides, the worse it gets: lamps, scared kids, the wheel. *planned*
-- [ ] Better fakes on later trips. *planned*
+- [ ] "Check card" on the bus, then Grab or Leave. *built, waits to be merged*
+- [ ] The longer a fake rides, the worse it gets: lamps, scared kids, the wheel. *built, waits to be merged*
+- [ ] Better fakes on later trips. *built, waits to be merged*
 - [ ] A fake that copies one of the crew, from trip 11. Its lines are written. *planned*
 
 ## 5. Dangers
 - [x] Hitchhiker, Tapper, fire in the cocoa machine, Lantern Fish, arms around the hull
 - [x] A kinder second answer for the Hitchhiker, the Tapper and the fire
-- [ ] Two problems that want opposite things, such as heat and the Tapper at one window. *planned*
+- [ ] Two problems that want opposite things, such as heat and the Tapper at one window. *built, waits to be merged*
 - [ ] The Substitute, a teacher who wants silence. *planned*
 - [ ] The Other Bus. *planned*
 - [ ] Wet footprints with nobody in them. *planned*
@@ -59,54 +59,54 @@ What is in the game, checked against the code of `main` on 2026-12-25. Tick a li
 - [x] Parts that change the bus, paints, the drying rack, second floor
 - [x] Harmless accidents between friends: foam, hats, sitting down when somebody brakes
 
-- [ ] Control panel beside the wheel: heating for each row of seats (rows A to E), all windows shut with one button. *cloud, next*
-- [ ] The view leans in to the panel instead of opening a separate screen; road, kids and friends stay in sight. *cloud, next*
-- [ ] Power for three things at once; a fourth blows the fuse, and the fuse box is at the back. A fourth place in the shop. *cloud, next*
-- [ ] The red button without a label. *cloud, next*
-- [ ] A frozen kid is thawed on its seat with heating and a blanket, not led to a heater. *cloud, next*
-- [ ] Lock the wheel for ten seconds on a straight road and run back to help. *cloud, next*
-- [ ] Things that roll down the aisle when somebody drives wildly. *cloud, next*
-- [ ] A bored kid who walks to the front to press the red button. *cloud, next*
-- [ ] Lead two kids at once, or one kid between two friends. *cloud, next*
-- [ ] Every longer job works alone and goes about twice as fast with two. *cloud, next*
-- [ ] A plain ceiling: flat round lights, no flags, wooden shelves over the windows. Built, waits to be merged (PR #46)
-- [ ] The shelves are used: things go up, come down, fall in wild driving. Today they are decoration. *cloud*
+- [ ] Control panel beside the wheel: heating for each row of seats (rows A to E), all windows shut with one button. *built, waits to be merged*
+- [ ] The view leans in to the panel instead of opening a separate screen; road, kids and friends stay in sight. *built, waits to be merged*
+- [ ] Power for three things at once; a fourth blows the fuse, and the fuse box is at the back. A fourth place in the shop. *built, waits to be merged*
+- [ ] The red button without a label. *built, waits to be merged*
+- [ ] A frozen kid is thawed on its seat with heating and a blanket, not led to a heater. *built, waits to be merged*
+- [ ] Lock the wheel for ten seconds on a straight road and run back to help. *built, waits to be merged*
+- [ ] Things that roll down the aisle when somebody drives wildly. *built, waits to be merged*
+- [ ] A bored kid who walks to the front to press the red button. *built, waits to be merged*
+- [ ] Lead two kids at once, or one kid between two friends. *built, waits to be merged*
+- [ ] Every longer job works alone and goes about twice as fast with two. *built, waits to be merged*
+- [ ] A plain ceiling: flat round lights, no flags, wooden shelves over the windows. *built, waits to be merged* (PR #46)
+- [ ] The shelves are used: things go up, come down, fall in wild driving. Today they are decoration. *built, waits to be merged*
 - [ ] Lights, wipers, door lock and radio on the panel. *planned*
 - [ ] Loose things on the roof, jobs that need two. *planned*
 
 ## 7. People and story
 - [x] Marge, Lou, June, Arthur Cole the boss who rides along
 - [x] Nikita in the spare raincoat: cover for him or point at him, and what follows
-- [ ] Nikita's visits before that (story 1), so that the decision means something. *cloud*
-- [ ] Ira and Tessa from Lantern House (story 2). *cloud*
-- [ ] Mrs. Park, who forgets something every time (story 3). *cloud*
-- [ ] Rory, who has never seen land (story 4). Comes with the fish kids
+- [ ] Nikita's visits before that (story 1), so that the decision means something. *built, waits to be merged*
+- [ ] Ira and Tessa from Lantern House (story 2). *built, waits to be merged*
+- [ ] Mrs. Park, who forgets something every time (story 3). *built, waits to be merged*
+- [ ] Rory, who has never seen land (story 4). Comes with the fish kids *built, waits to be merged*
 - [x] Seated kids no longer stick in their coats, no two kids look alike (`feat/bus-kid-models`, #49)
-- [ ] The Kyuti family: Nika, Tavi and Bo are sharks, their sister Lana is a hare (`feat/bus-keller-family`; it contains `feat/bus-shark-kids` and `feat/bus-kid-models`). *cloud*
-- [ ] **The story of the game: Nika's family and the kids nobody came for (`docs/kyuti-story.md`). The owner said yes on 2026-12-25.** *cloud*
-  - [ ] Elfi, Josie and Benno Buckley, cows, and their parents (`feat/bus-elfi`)
-  - [ ] The dock, Lana's five favors, Nika, Elfi and the walkie-talkie with the crew's advice, the aliens only the crew believes in, Greta's notebook, the new trip 20 (`feat/bus-kyuti-story`)
-- [ ] Cats, mice, owls and frogs have no model: 15 of 56 kids never ride (`docs/cast.md`). Being built in `feat/bus-more-kids`. *cloud*
+- [ ] The Kyuti family: Nika, Tavi and Bo are sharks, their sister Lana is a hare (`feat/bus-keller-family`; it contains `feat/bus-shark-kids` and `feat/bus-kid-models`). *built, waits to be merged*
+- [ ] **The story of the game: Nika's family and the kids nobody came for (`docs/kyuti-story.md`). The owner said yes on 2026-12-25.** *built, waits to be merged*
+  - [ ] Elfi, Josie and Benno Buckley, cows, and their parents (`feat/bus-elfi`) *built, waits to be merged*
+  - [ ] The dock, Lana's five favors, Nika, Elfi and the walkie-talkie with the crew's advice, the aliens only the crew believes in, Greta's notebook, the new trip 20 (`feat/bus-kyuti-story`) *built, waits to be merged*
+- [ ] Cats, mice, owls and frogs have no model: 15 of 56 kids never ride (`docs/cast.md`). Being built in `feat/bus-more-kids`. *built, waits to be merged*
 - [x] Who is who, with pictures (`docs/cast/index.html`)
 - [ ] The guide for players, after the game is polished. *later*
-- [ ] Trip 20: the crew decides whether the fakes go home or stay. Today they always fly home. *cloud*
+- [ ] Trip 20: the crew decides whether the fakes go home or stay. Today they always fly home. *built, waits to be merged*
 - [ ] The false boss. Its lines are written. *planned*
 
-All words of the four stories are written (`copy.md`, section 10). None of the four is told in the game yet.
+All words of the four stories are written (`copy.md`, section 10). All four are told on `test/bus-all-together`, which waits to be merged.
 
 ## 7b. A nice feeling (the owner, 2026-12-25: yes to all four)
-- [ ] When every kid is content they hum together, tails and feet move, the light gets a little warmer. *cloud*
-- [ ] Kids you bring home leave something small in the bus, and it stays. *cloud*
-- [ ] One quiet stretch on every trip. *cloud*
-- [ ] The goodbye: the kid turns round at the door and waves, a window lights up. *cloud*
+- [ ] When every kid is content they hum together, tails and feet move, the light gets a little warmer. *built, waits to be merged*
+- [ ] Kids you bring home leave something small in the bus, and it stays. *built, waits to be merged*
+- [ ] One quiet stretch on every trip. *built, waits to be merged*
+- [ ] The goodbye: the kid turns round at the door and waves, a window lights up. *built, waits to be merged*
 
 ## 8. How hard it is
-- [ ] Trips 4 and 5 can be lost again. Built, waits to be merged (PR #43)
-- [ ] Nobody has nothing to do for longer than 15 s from trip 3 on, measured with two simulated players. *cloud, next*
-- [ ] The five ideas of 2026-12-25 (sections 3, 4 and 5). *cloud*
+- [ ] Trips 4 and 5 can be lost again. *built, waits to be merged* (PR #43)
+- [ ] Nobody has nothing to do for longer than 15 s from trip 3 on. Holds for everybody but the driver, whose longest stretch is 24 to 34 s, and 54 s on the river of trip 3 (`scripts/bored`)
+- [ ] The five ideas of 2026-12-25 (sections 3, 4 and 5). *built, waits to be merged*
 
 ## 9. Before it goes public
-- [ ] One branch with everything together, to test before anything is merged. *planned, when all parts are done*
+- [ ] One branch with everything together, to test before anything is merged: `test/bus-all-together`, PR #66, *built, waits to be merged*. What to try: [`try-everything.md`](try-everything.md)
 - [ ] Pictures from Studio of that branch: the driver's seat, the rows, the school yard
 - [x] Settings, keyboard, mouse, touch, gamepad, a calmer camera
 - [ ] The owner plays trips 1 to 20 once and says what is wrong
@@ -117,6 +117,7 @@ All words of the four stories are written (`copy.md`, section 10). None of the f
 - [ ] The illustrated manual
 
 ## For whoever joins the branches
+(Joined on `test/bus-all-together`; how each point was solved is in [`decisions-together.md`](decisions-together.md).)
 - **Nobody sits on a thing.** Whatever can lie on a seat (big things, the drawing box, bags, blankets, a forgotten mug) answers `blocks` in `openSeats`. If somebody needs the place beside a drawing kid, the kid takes the box onto its lap by itself.
 - Fins and ears stay inside every bowl: `tests/bowl.spec.luau` of `feat/bus-kid-models` has to run over all kinds. The cap has no gap above its band (same branch).
 - Rolling things begin on trip 10 and the bored kid on trip 11 (`feat/bus-control-panel`, read 2026-12-25). Check that shelves, the teddy, drawing and mess do not begin on the same trips: one new thing per trip.
