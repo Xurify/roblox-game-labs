@@ -38,7 +38,7 @@ type Cap = {
 	hit: number,
 	lit: boolean?,
 }
-type Glow = { strip: BasePart, light: PointLight, bench: number, row: number, k: number, want: number }
+type Glow = { strip: BasePart, pill: BasePart, light: PointLight, bench: number, row: number, k: number, want: number }
 export type Board = {
 	caps: { [string]: Cap },
 	lamps: { BasePart },
@@ -340,7 +340,11 @@ local function glows(model: Model): { Glow }
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness, light.Enabled = WARM, 6, 0, false
 		light.Parent = strip
-		list[n] = { strip = strip, light = light, bench = n, row = s.row, k = 0, want = 0 }
+		-- a small light in the arm between the two places: this seat is warm
+		local arm = cf(x, BusPlan.SEAT_Y + 0.03, BusPlan.ROW_Z[s.row] - 0.66)
+		local pill = Carve.part(model, v3(0.16, 0.09, 0.05), arm, WARM, Enum.Material.Neon)
+		pill.Name, pill.CastShadow, pill.Transparency = "SeatWarm", false, 1
+		list[n] = { strip = strip, pill = pill, light = light, bench = n, row = s.row, k = 0, want = 0 }
 	end
 	return list
 end
@@ -462,6 +466,7 @@ function Switches.step(b: Board, dt: number, t: number)
 		if g.k ~= g.want then
 			g.k += math.clamp(g.want - g.k, -dt * 0.4, dt * 0.6)
 			g.strip.Transparency = 1 - 0.75 * g.k
+			g.pill.Transparency = 1 - g.k
 			g.light.Brightness, g.light.Enabled = 0.8 * g.k, g.k > 0.02
 		end
 	end

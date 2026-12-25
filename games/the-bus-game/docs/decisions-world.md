@@ -58,3 +58,10 @@ Pictures of our own model code, drawn without Studio (no cloth, no real light, n
 **2026-12-25, no flags across the bus.** The three lines of coloured flags under the ceiling are gone. Why: the owner, "It's a school bus". The flags in the town and in the workshop stay.
 
 **2026-12-25, a plain school bus ceiling.** Ten round lights flat against the ceiling instead of flower lamps on brass rods, ribs in the colour of the ceiling, teal bars, wooden shelves with a lip instead of string nets with hooks. Why: the owner, "The ceiling still feels off"; with hanging lamps and brass it looked like a dining car. A lamp is still lit by hand, by the same rules as before; the prompt and the paw go up to the glass. The boss does not duck any more, nothing hangs there. How bright the glass looks has to be judged in Studio.
+
+## 2026-12-25: Seats of a private school
+
+- **Decided by the owner:** the old benches with patches, drawers and three cloths do not look like the seats of a private school's luxury bus with heating.
+- **Built:** each bench is two stuffed leather chairs in a walnut shell: stitched channels, firm sides, a headrest with the school crest in gold thread, an arm between the places, leather arms, cream piping, a leather pocket on the back. Under the cushion are slots for warm air. A heated row glows below as before, and a small light in the arm between the two places shows it from the front.
+- **My proposal:** one leather for all rows, so that caps, bags and scarves are what is colourful. Navy; green and burgundy were drawn, too (`docs/pictures/rows/leather.jpg`). Green repeats the window frames, burgundy disappears in the carpet. The colour is one line: `LEATHER` in `Inside/Benches`.
+- Size, height and places are unchanged (`BusPlan.BENCH`), so nobody sits differently and nobody is hidden. Patches and chalk drawings on the benches are gone; what kids draw hangs on the wall.
