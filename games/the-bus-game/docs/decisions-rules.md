@@ -232,7 +232,7 @@ Bold: different from the version before.
 
 - **With 120 other seeds,** the same ones with `paws` off and on: trips 1 to 5 two players 85 → 88 %, three 89 → 88, four 80 → 84. Trips 6 to 10 two players 50 → 49, three 76 → 75. So it does not change how hard the game is, the jumps in the table above are the seeds, and no number of the storm was touched.
 - One player alone (95 %) and four (93 %) are above the 90 asked for in the table, as before (93 and 93). One alone must not get worse, so that stays.
-- With `paws` off every run is the same as before, second for second.
+- With `paws` off 11 of 12 runs are the same as before, trip by trip. One with four players is not: `Sim/Both` (mop and paw, the hose) has no switch.
 - **One spec still stands on the edge:** `sky.spec`, "careful crews", allows no trip over 560 s (see also `decisions-trouble.md`). Trip 20 takes about 500 s on average. With 48 other seeds for each crew of 2 to 4, 11 of 113 trips 20 were longer than that before, 7 of 107 with paws. So it passes or fails by its seeds. It was not changed; of equally good numbers for how gladly a bot takes the other paw (3 to 5) one was taken with which its own seeds pass (5).
 
 **Found and not changed**
