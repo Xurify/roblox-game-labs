@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Fx = require(script.Parent.Parent.Trouble.Fx)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Fire = {}
 Fire.__index = Fire
@@ -203,7 +204,7 @@ local function flames(self: any, dt: number, want: number)
 		local p = self.flames[i]
 		if not p then
 			p = Fx.shape("flame", Vector3.one, cf(TOP), Color3.new(1, 1, 1), self.box)
-			p.Material = Enum.Material.Neon
+			Surface.put(p, "glow")
 			self.flames[i] = p
 		end
 		-- each one shoots up quickly, holds, and starts again lower: that reads as fire even in a still picture

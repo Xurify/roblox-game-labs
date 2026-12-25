@@ -29,7 +29,7 @@ local function part(size: Vector3, at: CFrame, color: string, material: (Enum.Ma
 	p.Anchored, p.CanCollide = true, false
 	p.Size, p.CFrame, p.Color = size, at, Color3.fromHex(color)
 	if typeof(material) == "EnumItem" then
-		p.Material = material
+		Surface.raw(p, material)
 	else
 		Surface.put(p, (material :: string?) or "plain")
 	end

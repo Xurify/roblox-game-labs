@@ -239,6 +239,16 @@ return function(t)
 		t.ok(seen > 50, "the search finds nothing")
 	end)
 
+	t.test("nobody sets a material by hand: under a skin it would not show", function()
+		local seen = 0
+		files("src/client", function(path, text)
+			seen += 1
+			local line = string.match(text, "\n%s*([%w_.]+%.Material = [^\n]*)")
+			t.ok(not line, `{path}: {line}`)
+		end)
+		t.ok(seen > 200, "the search finds nothing")
+	end)
+
 	t.test("every name that is asked for exists", function()
 		local seen = 0
 		files("src/client", function(path, text)

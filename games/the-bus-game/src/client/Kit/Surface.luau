@@ -192,7 +192,8 @@ end
 -- whoever bakes a shape waits here until the skins are there or are given up
 function Surface.start()
 	if started then
-		while not ready do
+		local since = os.clock()
+		while not ready and os.clock() - since < 6 do -- the first one may have been stopped in the middle
 			task.wait()
 		end
 		return

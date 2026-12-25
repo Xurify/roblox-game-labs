@@ -19,6 +19,7 @@ local sin, cos, pi, abs, exp, clamp, min, max =
 	math.sin, math.cos, math.pi, math.abs, math.exp, math.clamp, math.min, math.max
 
 local Arms = require(ReplicatedStorage.Shared.Sim.Arms)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 return function(Folk: any)
 	local T = Folk.tools
@@ -1950,7 +1951,7 @@ return function(Folk: any)
 			local p = Instance.new("Part")
 			p.Shape = Enum.PartType.Ball
 			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
-			p.Material = Enum.Material.Glass
+			Surface.put(p, "glass")
 			p.Color = Color3.fromHex("CFE9FF")
 			p.Transparency, p.Reflectance = 0.45, 0.12
 			p.Parent = self.model

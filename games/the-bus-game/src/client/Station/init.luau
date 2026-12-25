@@ -230,7 +230,7 @@ function Station.new(kit: TripTypes.Kit): any
 		still(b)
 		b.CastShadow = false
 		b.Size = Vector3.one * 0.62
-		b.Material = Enum.Material.Neon
+		Surface.put(b, "glow")
 		b.Color = Shapes.AMBER
 		b.CFrame = GROUND * at
 		b.Parent = m

@@ -14,6 +14,7 @@ local client = script.Parent.Parent.Parent
 local Mesh = require(client.Kit.Mesh)
 local Carve = require(client.Road.Kit.Carve)
 local Art = require(script.Parent.Art)
+local Surface = require(script.Parent.Parent.Parent.Kit.Surface)
 
 local Rack = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
@@ -564,7 +565,7 @@ function Rack.build(model: Model): Rack
 		p.Name = "Drip"
 		p.Size = v3(0.12, 0.22, 0.12)
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
-		p.Material = Enum.Material.Neon
+		Surface.put(p, "glow")
 		p.Color = Color3.fromRGB(152, 214, 255)
 		p.Transparency = 0.18
 		p.CFrame = FAR

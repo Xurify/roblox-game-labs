@@ -227,7 +227,7 @@ function Carve.part(
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	if typeof(material) == "EnumItem" then
-		p.Material = material
+		Surface.raw(p, material)
 	else
 		Surface.put(p, (material :: string?) or "plain")
 	end

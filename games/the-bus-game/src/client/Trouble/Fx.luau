@@ -130,7 +130,7 @@ function Fx.part(parent: Instance, size: Vector3, at: CFrame, color: Color3, mat
 	local p = Instance.new("Part")
 	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 	if typeof(material) == "EnumItem" then
-		p.Material = material
+		Surface.raw(p, material)
 	else
 		Surface.put(p, (material :: string?) or "plain")
 	end
@@ -226,7 +226,7 @@ function Fx.fling(parent: Instance, o: Bits)
 		local p =
 			Fx.shape(o.shape or "puff", size, cf(o.at + off) * turn, o.color[rng:NextInteger(1, #o.color)], parent)
 		if o.material then
-			p.Material = o.material
+			Surface.raw(p, o.material)
 		end
 		if o.clear then
 			p.Transparency = o.clear

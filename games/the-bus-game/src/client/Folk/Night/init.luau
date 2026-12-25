@@ -33,6 +33,7 @@ local Things = require(script.Parent.Things)
 local Carve = require(script.Parent.Carve)
 local Sounds = require(script.Parent.Sounds)
 local Patch = require(script.Parent.Parent.Ui.Patch)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Folk = {}
 Folk.__index = Folk
@@ -1503,7 +1504,7 @@ function Folk.shine(self: any, since: number, honest: boolean)
 			part.Color = COLD:Lerp(WARM, clamp(k, 0, 1))
 			local m = if k < 0.12 then Enum.Material.Glass else Enum.Material.Neon
 			if part.Material ~= m then
-				part.Material = m
+				Surface.raw(part, m)
 			end
 		end
 	end)

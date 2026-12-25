@@ -684,7 +684,7 @@ land = {
 			local shine = eye:Clone()
 			shine.Size = Vector3.one * 1.3
 			shine.Color = c(255, 250, 240)
-			shine.Material = Enum.Material.Neon
+			Surface.put(shine, "glow")
 			shine.Parent = model
 			big.eye, big.shine = eye, shine
 			return big

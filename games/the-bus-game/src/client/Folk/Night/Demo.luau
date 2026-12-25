@@ -25,7 +25,7 @@ local function part(
 	p.Size, p.CFrame = size, at
 	p.Color = Color3.fromHex(color)
 	if typeof(material) == "EnumItem" then
-		p.Material = material
+		Surface.raw(p, material)
 	else
 		Surface.put(p, (material :: string?) or "plain")
 	end

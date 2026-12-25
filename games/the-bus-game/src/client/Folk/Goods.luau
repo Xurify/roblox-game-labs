@@ -610,7 +610,7 @@ local function buildExtinguisherExtras(model: Model, body: BasePart)
 
 	local fill = Instance.new("Part")
 	fill.Name = "ChargeFill"
-	fill.Material = Enum.Material.Neon
+	Surface.put(fill, "glow")
 	fill.Color = Color3.fromRGB(142, 232, 202)
 	fill.Size = v3(0.082, 0.58, 0.034)
 	fill.Anchored, fill.CanCollide, fill.CanTouch, fill.CanQuery, fill.CastShadow = true, false, false, false, false
@@ -619,7 +619,7 @@ local function buildExtinguisherExtras(model: Model, body: BasePart)
 
 	local glass = Instance.new("Part")
 	glass.Name = "ChargeGlass"
-	glass.Material = Enum.Material.Glass
+	Surface.put(glass, "glass")
 	glass.Color = Color3.fromRGB(224, 246, 250)
 	glass.Transparency = 0.62
 	glass.Size = v3(0.095, 0.6, 0.018)

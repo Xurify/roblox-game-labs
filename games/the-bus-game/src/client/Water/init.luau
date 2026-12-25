@@ -159,7 +159,7 @@ function Water.plan(self: any, plan: any, n: number)
 				}
 			do
 				local p = flat(self.folder, "Plate" .. i, q[1])
-				p.Material = Enum.Material.Neon
+				Surface.put(p, "glow")
 				p.Transparency = 1
 				local under = Carve.tiles(p, Enum.NormalId.Bottom, lace, 46, c(236, 255, 250))
 				local over = Carve.tiles(p, Enum.NormalId.Top, lace, LACE, c(236, 244, 246))
