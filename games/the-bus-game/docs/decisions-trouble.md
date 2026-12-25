@@ -125,4 +125,4 @@ The owner: "I say we do all of it." The aim: losing feels like "our fault, again
 
 **What the bots do not show:** they find most fakes before the second step (`scripts/bolder`). Only a crew that never looks for fakes meets the walk to the front regularly: alone about once in three trips of the first stage and 1.7 times a trip from trip 11 on.
 
-**One spec stands on the edge:** `sky.spec`, "careful crews of 2 to 4". With eight sets of seeds the version before all this fails it in six, by trips a little over 560 s or 14.x floating kids. It was not changed. Of equally good numbers here one was taken with which its own seeds pass (5 s instead of 6 s after a wrong guess).
+**One spec stands on the edge:** `sky.spec`, "careful crews of 2 to 4". With eight sets of seeds, its own included, the version before all this fails it in six, by trips a little over 560 s or 14.x floating kids. It was not changed. Of equally good numbers here one was taken with which its own seeds pass (5 s instead of 6 s after a wrong guess).
