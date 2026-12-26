@@ -454,9 +454,17 @@ Everything about it, with the measurements and links: [`look.md`](look.md), "One
 | Every surface comes from one table, in four versions, with a switch in Studio | Three guesses about the material were wrong. The next one has to be one word to change | the owner's brief | one more thing to know when you build a shape |
 | Default: a see-through skin of our own (C), and `Cardboard` when the engine refuses it | [Overlay shows the part's own colour where the map is see-through](https://create.roblox.com/docs/art/modeling/surface-appearance#overlay), and [the vertex colours tint that](https://devforum.roblox.com/t/surfaceappearence-colormap-does-not-respect-baked-vertex-colors/985602) | documentation and two forum threads; about 75 % | a roughness map alone gave white spots here, nobody knows why |
 | `Cardboard` and not `Rubber` for B | Fewest spread of colour and rougher; measured in Roblox's own pictures | measured | its picture is darker than plaster |
-| No knit, threads, brush strokes, hairs | "coats and hats have none", and the mock-up has none | the owner's brief | tartans went as well |
+| No knit, threads, brush strokes, hairs | "coats and hats have none", and the mock-up has none | the owner's brief | tartans went as well (back since 26 December, next table) |
 | More light in the shadow, weaker lamps, half the contrast | Dark mahogany was black, yellow burnt out | arithmetic on one real picture | **Guess** until photographed |
 | Mirror and portraits show things without the skin | [Painted colours do not always show in a ViewportFrame](https://devforum.roblox.com/t/viewport-issues-with-vertex-color/4433191) | one report | in the mirror a coat is a trace less matt |
 | Trees in three soft tones instead of a picture of leaves | From the road the picture was noise that shone at the edges | seen in our own drawings | close up a crown is plainer |
 
 **Dropped:** `TintMask` (it does not take the colour of the part), a `MaterialVariant` (its pictures cannot be set by a script while the game runs, so it would need uploads).
+
+## The second round on the look (2026-12-26)
+The owner's brief: [`briefs/cloud-beauty-two.md`](briefs/cloud-beauty-two.md). Drawn outside Roblox by our own code, nobody has seen it in Roblox yet.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Tartans and stripes are back, as flat ink in the colour map of their own matt skin | They belong to a character, the grain does not. A shape can wear only one `SurfaceAppearance`, so the ink has to lie in the skin | the owner's brief; [somebody showed vertex colours through a half see-through map](https://devforum.roblox.com/t/vertex-coloring-support-for-surfaceappearance/3981469) | 1 MB of pictures |
+| Not in the vertex colours | Six bands with sharp edges around a coat need some 4,000 triangles for each kid, a picture needs none | counted | needs memory for a picture; without it the coat is plain |

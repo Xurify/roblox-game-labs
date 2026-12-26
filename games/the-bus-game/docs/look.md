@@ -170,9 +170,17 @@ The owner, 25 December 2026: the game shall look like the mock-ups. Pictures: [`
 | Fabric | 6.9 % | 0.7 % | 0.89 | 27 |
 | Wood | 11.9 % | 2.1 % | 0.63 | 17 |
 
-**What it costs.** The number of drawn parts is the same in all versions. C: four pictures of 16 x 16 for the whole game, 4 KB, and one small object in every mesh that wears it. B and D: nothing. All three save about 3.3 MB of pictures that are no longer painted at the start (brush strokes 1 MB, knit, fur, waxed cloth, threads, leaves).
+**What it costs.** The number of drawn parts is the same in all versions. C: six small pictures of 16 x 16 for the whole game, 6 KB, the tartan and the stripes (1 MB, in every version), and one small object in every mesh that wears it. B and D: nothing. All three save about 3.3 MB of pictures that are no longer painted at the start (brush strokes 1 MB, knit, fur, waxed cloth, threads, leaves).
 
-**Keep a pattern:** floorboards, cobbles, slabs, brick, the grass beside the road, painted pictures (quilt, runner, curtains, drawings). **Lost theirs:** walls, ceilings, counters, coats, hats, fur, seats, tree tops, the white and yellow of the bus. With the knit the woven tartans of Arthur's dressing gown and Marge's skirt went as well; stripes that are painted into the shape stay.
+**Keep a pattern:** floorboards, cobbles, slabs, brick, the grass beside the road, painted pictures (quilt, runner, curtains, drawings). **Lost theirs:** walls, ceilings, counters, coats, hats, fur, seats, tree tops, the white and yellow of the bus.
+
+**Tartans and stripes are no grain** (26 December 2026). `Surface.woven()` guarded both, so the plaid coats of the kids, Marge's skirt and Arthur's dressing gown had gone plain. All places that ask it, and what they are now:
+
+| Off: grain | On: designed for somebody |
+|---|---|
+| `Art.weave`, `Paints.weave`, `Weave.cloth`, `DepotThings` (threads), `Paints.brush` (strokes), `Animals` (hair), `Coat` (wax), `Carve.dress` (felt, enamel), `Weave.leaves`, `Held` (knit), `Shape.cloth`: knit, cord, leather, fur | `Shape.cloth`: `plaid` and `stripe` |
+
+They are kinds of their own now, `tartan` and `striped`. In C the dark ink lies in the colour map of their own matt skin, see-through between the lines, so one picture does for every coat and nothing wears two skins. That is the half see-through case somebody has shown to work, so it is surer than the rest of C. In B and D, and in the mirror and the portraits, the same drawing is a nearly white picture on the shape. Two drawings, each twice, 256 x 256: 1 MB. `tests/tartan.spec.luau` builds every figure and holds it.
 
 ## Light like the mock-up
 `src/shared/Sim/SoftLight.luau`, on by default. Dark brown was black for three reasons: violet light in the shadow, contrast added twice (landscape and `Moments/Mood`), and few strong lamps.

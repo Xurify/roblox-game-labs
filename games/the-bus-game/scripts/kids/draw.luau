@@ -126,6 +126,8 @@ local function obj(class)
 		end,
 	})
 end
+local Surfaces = luau.load(fs.readFile(SRC .. "/shared/Sim/Surfaces.luau"), { debugName = "Surfaces" })()
+local drawn = {}
 local function built(b, o)
 	if #b.f == 0 then
 		return nil
@@ -141,6 +143,20 @@ local function built(b, o)
 	P.shiny = o.of == "sweet" or (o.reflectance or 0) > 0 or o.material == R.Enum.Material.Glass
 	P.neon = o.material == R.Enum.Material.Neon or o.of == "glow"
 	P.Color = o.color or P.Color
+	local ink = process.args[4] ~= "woven" and Surfaces.DRAWINGS[o.of]
+	if ink then
+		drawn[o.of] = drawn[o.of]
+			or {
+				w = 256,
+				h = 256,
+				fn = function(x, y)
+					local k = ink((x + 0.5) / 256, (y + 0.5) / 256)
+					local c = Surfaces.INK
+					return 1 + (c[1] / 255 - 1) * k, 1 + (c[2] / 255 - 1) * k, 1 + (c[3] / 255 - 1) * k
+				end,
+			}
+		P.TextureContent = drawn[o.of]
+	end
 	P:SetAttribute("Offset", P.geo.mid)
 	return P
 end
@@ -568,18 +584,15 @@ for _, scene in serde.decode("json", fs.readFile(SCENES)) do
 		local head = f.J.head
 		scene.who[i].head = { head.X, head.Y, head.Z }
 	end
-	table.insert(
-		out,
-		{
-			name = scene.name,
-			parts = list,
-			shots = scene.shots,
-			wide = scene.wide,
-			high = scene.high,
-			who = scene.who,
-			tris = tris,
-		}
-	)
+	table.insert(out, {
+		name = scene.name,
+		parts = list,
+		shots = scene.shots,
+		wide = scene.wide,
+		high = scene.high,
+		who = scene.who,
+		tris = tris,
+	})
 	print(scene.name, #list .. " parts", table.concat(tris, " "))
 	for _, f in made do
 		f:destroy()
