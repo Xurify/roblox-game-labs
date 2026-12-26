@@ -133,7 +133,8 @@ function Far.bell(): (B, B, B, B)
 				if i % 3 == 0 then lit else dusk,
 				cf(x, height(x, z) + 1, z) * ang(0, pi / 2 - a + rng:NextNumber(-0.35, 0.35), 0),
 				k,
-				i * 3
+				i * 3,
+				0.3
 			)
 		end
 	end

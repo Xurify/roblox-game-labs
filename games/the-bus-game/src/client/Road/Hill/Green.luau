@@ -154,6 +154,7 @@ function Green.field(seed: number, flowers: { Color3 }): B
 			b:tri(q, p, tip)
 		end
 	end
+	Green.nook(b, cf(rng:NextNumber(-9, 9), 0.05, rng:NextNumber(-8, 8)), seed + 20)
 	-- a drift of flowers
 	local dx, dz = rng:NextNumber(-6, 6), rng:NextNumber(-6, 6)
 	for i = 1, 26 do
@@ -272,6 +273,53 @@ function Green.tuft(seed: number, flowers: { Color3 }): B
 	return b
 end
 
+-- a corner where nobody mows: stones with moss, a fern, mushrooms, one tall flower. About 3 studs wide
+function Green.nook(b: B, at: CFrame, seed: number)
+	local rng = Random.new(seed)
+	for i = 1, 3 do
+		local a, s = i * 2.1 + seed, 1.5 - i * 0.32
+		local p = v3(cos(a) * (i - 1) * 0.75, s * 0.2, sin(a) * (i - 1) * 0.8)
+		b:blob(
+			v3(s * 1.2, s * 0.85, s),
+			1,
+			at * cf(p) * ang(0, a, 0),
+			tone(STONE, 0.84 + i * 0.06),
+			Mesh.rough(0.1, 1.5, seed + i)
+		)
+		if i < 3 then
+			b:blob(v3(s * 0.9, s * 0.3, s * 0.76), 1, at * cf(p + v3(0, s * 0.35, 0)) * ang(0, a, 0), c(128, 150, 70))
+		end
+	end
+	for i = 0, 6 do
+		local a = i / 7 * pi * 2 + seed
+		local out, side = v3(cos(a), 0, sin(a)), v3(-sin(a), 0, cos(a))
+		local long, last = rng:NextNumber(1.3, 1.9), nil :: { number }?
+		for k = 0, 3 do
+			local t = k / 3
+			local mid = v3(-0.9, 0.1, 0.8) + out * long * t + v3(0, sin(t * 2.3) * 0.95, 0)
+			local wide = side * 0.3 * (1 - t) ^ 0.7 * (0.5 + t)
+			local col = tone(c(112, 146, 72), 0.72 + t * 0.42)
+			local pair = { b:vert(at * (mid - wide), col), b:vert(at * (mid + wide), col) }
+			if last then
+				b:quad(last[1], last[2], pair[2], pair[1])
+				b:quad(last[2], last[1], pair[1], pair[2])
+			end
+			last = pair
+		end
+	end
+	for i = 0, 2 do
+		local tall = 0.4 + i * 0.16
+		local p = at * cf(0.95 + i * 0.34, 0, 0.5 - (i % 2) * 0.42) * ang(0.08 * (i - 1), 0, 0.1)
+		b:lathe({ v2(0.1, -0.2), v2(0.08, tall) }, 5, p, c(250, 236, 212))
+		b:lathe(
+			{ v2(0.1, tall - 0.04), v2(0.34, tall), v2(0.24, tall + 0.18), v2(0, tall + 0.28) },
+			7,
+			p,
+			c(206, 104, 74)
+		)
+	end
+end
+
 local BLOOMS = {
 	{ c(226, 82, 62), c(250, 236, 214) },
 	{ c(250, 190, 70), c(196, 120, 170) },
@@ -305,6 +353,9 @@ function Green.verge(seed: number, open: boolean): B
 			)
 		end
 	end
+	-- in two places, and nothing between them
+	Green.nook(b, cf(2, 0.1, -7.4) * ang(0, seed, 0), seed)
+	Green.nook(b, cf(-2.5, 0, 6.6) * ang(0, seed * 2, 0), seed + 5)
 	for i = 1, 11 do
 		local z = -11 + i * 2 + rng:NextNumber(-0.8, 0.8)
 		local x = if i % 3 == 0 then -rng:NextNumber(2, 9) else rng:NextNumber(1.2, 2.7)
@@ -335,6 +386,8 @@ function Green.border(seed: number, kind: string): B
 			b:add(Green.fence(seed + s, if kind == "white" then c(250, 236, 208) else c(196, 134, 92)), cf(0, 0, s * 6))
 		end
 	end
+	Green.nook(b, cf(2.4, -0.4, -5) * ang(0, seed, 0), seed + 2)
+	Green.nook(b, cf(2.2, -0.4, 8.6) * ang(0, seed * 2, 0), seed + 9)
 	for i = 1, 8 do
 		b:add(
 			Green.tuft(seed * 30 + i, if i % 2 == 0 then BLOOMS[(seed + i) % 3 + 1] else {}),
@@ -371,14 +424,24 @@ function Green.sheep(seed: number): B
 	return b
 end
 
--- a small house far away: a few boxes, a steep roof, windows that glow
+-- a small house far away. Five shapes, so that one tells them apart before one sees a colour: a gable, a tall one under a tent
+-- roof, a long low farm, one with a wing, one with a round tower. haze: how much of the evening air lies before it, 0 to 1
 local WALLS = { c(244, 218, 178), c(232, 176, 140), c(206, 208, 190), c(240, 200, 118), c(220, 170, 176) }
 local ROOFS = { c(178, 80, 62), c(120, 78, 112), c(206, 112, 62), c(86, 104, 134) }
-function Green.cottage(b: B, g: B, at: CFrame, k: number, seed: number)
-	local wall, roof = WALLS[seed % 5 + 1], ROOFS[(seed * 3) % 4 + 1]
-	local w, h, d = 8 * k, (6.5 + seed % 3 * 1.4) * k, 7 * k
+Green.HAZE = c(216, 184, 202)
+local function gable(
+	b: B,
+	at: CFrame,
+	w: number,
+	h: number,
+	d: number,
+	up: number,
+	k: number,
+	wall: Color3,
+	roof: Color3
+)
 	b:box(v3(w, h + 6 * k, d), 0.03, at * cf(0, h / 2 - 3 * k, 0), wall)
-	local up, over = (5.4 + seed % 2) * k, 1.1 * k
+	local over = 1.1 * k
 	local z = d / 2 + over
 	for _, s in { -1, 1 } do
 		local p, m, q = v3(s * (w / 2 + over), h - 0.7 * k, 0), v3(s * w * 0.24, h + up * 0.42, 0), v3(0, h + up, 0)
@@ -389,10 +452,10 @@ function Green.cottage(b: B, g: B, at: CFrame, k: number, seed: number)
 			for _, y in { 0, -0.5 * k } do
 				Carve.face(
 					b,
-					b:vert(at * (e + v3(0, y, z)), col),
-					b:vert(at * (e + v3(0, y, -z)), col),
-					b:vert(at * (f + v3(0, y, -z)), col),
-					b:vert(at * (f + v3(0, y, z)), col),
+					b:vert(at * (e + v3(0, y, z)), tone(col, 0.88)),
+					b:vert(at * (e + v3(0, y, -z)), tone(col, 0.88)),
+					b:vert(at * (f + v3(0, y, -z)), tone(col, 1.08)),
+					b:vert(at * (f + v3(0, y, z)), tone(col, 1.08)),
 					if y == 0 then out else -out
 				)
 			end
@@ -409,30 +472,92 @@ function Green.cottage(b: B, g: B, at: CFrame, k: number, seed: number)
 			b,
 			b:vert(at * v3(-w / 2, h, s * d / 2), wall),
 			b:vert(at * v3(w / 2, h, s * d / 2), wall),
-			b:vert(at * v3(0, h + up * 0.86, s * d / 2), wall),
+			b:vert(at * v3(0, h + up * 0.86, s * d / 2), tone(wall, 1.08)),
 			at:VectorToWorldSpace(v3(0, 0, s))
 		)
 	end
-	for i = 1, 3 do -- painted boards
-		b:box(v3(w + 0.08 * k, 0.14 * k, d + 0.08 * k), 0.02, at * cf(0, h * i / 4, 0), tone(wall, 0.86))
+end
+function Green.cottage(b: B, g: B, at: CFrame, k: number, seed: number, haze: number?)
+	local from = #b.p + 1
+	local shape = (seed * 2 + seed // 5) % 5
+	local wall, roof = WALLS[seed % 5 + 1], ROOFS[(seed * 3) % 4 + 1]
+	local w = ({ 8, 6.4, 13, 8.4, 8 })[shape + 1] * k
+	local h = ({ 7.5, 13, 5, 7, 8 })[shape + 1] * (0.94 + seed % 3 * 0.08) * k
+	local d = ({ 7, 6.4, 6.4, 6, 7 })[shape + 1] * k
+	local up = ({ 6, 8.4, 4.6, 5.6, 7.4 })[shape + 1] * k
+	local function chimney(x: number, z: number, y: number)
+		b:box(v3(1.3 * k, up, 1.3 * k), 0.03, at * cf(x, y, z), c(176, 104, 84))
+		b:box(v3(1.7 * k, 0.5 * k, 1.7 * k), 0.03, at * cf(x, y + up / 2, z), c(206, 134, 108))
 	end
-	for _, s in { -1, 1 } do -- and a row of tiles on either side that catches the light
-		b:box(
-			v3(0.6 * k, 0.16 * k, z * 2),
-			0.02,
-			at * cf(s * w * 0.38, h + up * 0.2, 0) * ang(0, 0, -s * 0.9),
-			tone(roof, 1.2)
-		)
-	end
-	b:box(v3(1.3, up, 1.3) * k, 0.03, at * cf(w * 0.24, h + up * 0.62, -d * 0.2), c(176, 104, 84))
-	b:box(v3(1.9, 3.8, 0.3) * k, 0.02, at * cf(-w * 0.24, 1.9 * k, d / 2), tone(roof, 0.8))
-	for i = 0, 1 do
-		local p = at * cf(w * (if i == 0 then 0.2 else -0.05), (if i == 0 then 3.2 else h / k + 1) * k, d / 2 + 0.03)
-		b:box(v3(2.5, 2.5, 0.2) * k, 0.02, p, c(250, 236, 208))
-		if (seed + i) % 3 ~= 0 then
-			g:box(v3(1.8, 1.8, 0.34) * k, 0.02, p, WHITE)
+	local function pane(p: CFrame, wide: number, high: number, lit: boolean)
+		b:box(v3(wide + 0.7, high + 0.7, 0.2) * k, 0.02, p, c(250, 236, 208))
+		if lit then
+			g:box(v3(wide, high, 0.34) * k, 0.02, p, WHITE)
 		else
-			b:box(v3(1.8, 1.8, 0.34) * k, 0.02, p, c(84, 88, 128))
+			b:box(v3(wide, high, 0.34) * k, 0.02, p, c(84, 88, 128))
+		end
+	end
+	if shape == 1 then
+		b:box(v3(w, h + 6 * k, d), 0.03, at * cf(0, h / 2 - 3 * k, 0), wall)
+		b:lathe(
+			{ v2(w * 0.86, -0.6 * k), v2(w * 0.5, up * 0.36), v2(0, up) },
+			4,
+			at * cf(0, h, 0) * ang(0, pi / 4, 0),
+			{ tone(roof, 0.84), roof, tone(roof, 1.14) }
+		)
+		b:box(v3(w + 0.5 * k, 0.5 * k, d + 0.5 * k), 0.03, at * cf(0, h * 0.52, 0), tone(roof, 0.9))
+	else
+		gable(b, at, w, h, d, up, k, wall, roof)
+		if shape == 3 then
+			gable(
+				b,
+				at * cf(-w * 0.2, 0, d * 0.62),
+				w * 0.5,
+				h * 0.82,
+				d * 0.7,
+				up * 0.8,
+				k * 0.8,
+				tone(wall, 1.06),
+				roof
+			)
+		elseif shape == 4 then
+			local p = at * cf(w * 0.52, 0, d * 0.32)
+			b:lathe({ v2(2.3, -6) * k, v2(2.3, 11) * k, v2(0, 11) * k }, 8, p, tone(wall, 0.96))
+			b:lathe(
+				{ v2(3.1, 10.6) * k, v2(1.7, 14) * k, v2(0, 19) * k },
+				8,
+				p,
+				{ tone(roof, 0.84), roof, tone(roof, 1.14) }
+			)
+		elseif shape == 2 then
+			-- a lean-to at one end, and a second chimney
+			b:box(v3(4.4, 9, 5) * k, 0.03, at * cf(w / 2 + 1.8 * k, -1.2 * k, 0), tone(wall, 0.86))
+			b:box(v3(5.4, 0.5, 6.2) * k, 0.03, at * cf(w / 2 + 2 * k, 3.5 * k, 0) * ang(0, 0, -0.3), tone(roof, 0.9))
+			chimney(-w * 0.36, 0, h + up * 0.5)
+		end
+	end
+	if shape ~= 1 then
+		chimney(w * 0.26, -d * 0.2, h + up * 0.62)
+	end
+	local front = if shape == 3 then d * 0.97 else d / 2
+	local door = if shape == 3 then -w * 0.2 elseif shape == 1 then 0 else -w * 0.24
+	b:box(v3(1.9, 3.8, 0.3) * k, 0.02, at * cf(door, 1.9 * k, front), tone(roof, 0.8))
+	b:box(v3(2.6, 0.5, 1.2) * k, 0.02, at * cf(door, 0.1 * k, front + 0.3 * k), c(196, 178, 170))
+	pane(
+		at * cf(w * (if shape == 1 then 0 else 0.22), h * (if shape == 1 then 0.74 else 0.52), d / 2 + 0.03),
+		1.8,
+		2,
+		seed % 3 ~= 0
+	)
+	pane(
+		at * cf(if shape == 3 then door else 0, h + (if shape == 1 then -h * 0.62 + 1.6 * k else 1 * k), front + 0.03),
+		if shape == 1 then 1.2 else 1.5,
+		1.6,
+		(seed + 1) % 3 ~= 0
+	)
+	if haze then
+		for i = from, #b.p do
+			b.c[i] = b.c[i]:Lerp(Green.HAZE, haze)
 		end
 	end
 end
@@ -552,7 +677,7 @@ function Green.knoll(o: Knoll): (B, B)
 	end
 	for i, p in yards do
 		-- the doors look down to the road, which is towards -x
-		Green.cottage(b, g, cf(p) * ang(0, -pi / 2 + rng:NextNumber(-0.35, 0.35), 0), 1.35, i * 3 + o.seed)
+		Green.cottage(b, g, cf(p) * ang(0, -pi / 2 + rng:NextNumber(-0.35, 0.35), 0), 1.35, i * 3 + o.seed, 0.06)
 	end
 	for i = 1, o.trees do
 		local p = spot(0.15, 0.9, 13)
@@ -620,7 +745,9 @@ function Green.knoll(o: Knoll): (B, B)
 		end
 	end
 	b:paint(function(p, col)
-		return tone(col, 0.8 + 0.24 * clamp(p.Y / o.h, 0, 1))
+		-- paler and cooler than the garden in front of it, warm where the sun gets
+		local up = clamp(p.Y / o.h, 0, 1)
+		return tone(col, 0.82 + 0.24 * up):Lerp(Green.HAZE, 0.16 - 0.06 * up)
 	end)
 	return b, g
 end
