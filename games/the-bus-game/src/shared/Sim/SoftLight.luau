@@ -5,6 +5,7 @@ burns out, an evening stays an evening. No Roblox globals.
   SoftLight.shadow(r, g, b, k) -> r, g, b                   the light where no sky is seen, 0 to 255
   SoftLight.sun(power, r, g, b, k) -> power, r, g, b        the light of the sun
   SoftLight.sky(r, g, b, k) -> r, g, b                      the light on the side away from it
+  SoftLight.gale(sky, shadow, g) -> { r, g, b }, { r, g, b } the light of the storm on things, under the sky and inside
   SoftLight.colour(x, k)                                    how far the colours are pushed up
   SoftLight.contrast(x, k), SoftLight.bloom(x, k) ]]
 local SoftLight = {}
@@ -21,6 +22,10 @@ SoftLight.CREAM = { 255, 238, 214 }
 -- what the sky gives to the side away from the sun: violet and weak, it left faces dark
 SoftLight.SKY = { color = { 168, 152, 158 }, lean = 0.8 }
 SoftLight.COLOUR = 1 -- the landscapes push their colours up: how much of that is taken back, 0 to 1
+
+-- The storm. Contrast takes the same amount off every colour, and dark wood had nothing left: trunks were (9, 6, 5) of 255. So
+-- the storm is dark because it has little light and few colours, not because the picture is made harder
+SoftLight.STORM = { contrast = 0.01, sky = { 132, 124, 144 }, lean = 0.9, shadow = { 78, 76, 88 }, sun = 1 }
 
 local function mix(a: number, b: number, k: number): number
 	return a + (b - a) * k
@@ -45,6 +50,17 @@ end
 function SoftLight.sky(r: number, g: number, b: number, k: number): (number, number, number)
 	local lean, to = SoftLight.SKY.lean * k, SoftLight.SKY.color
 	return math.max(r, mix(r, to[1], lean)), math.max(g, mix(g, to[2], lean)), math.max(b, mix(b, to[3], lean))
+end
+
+-- g: how much of the storm counts, 0 to 1. The light of the sky gets a plum tone and carries the shade, the sun gives way
+function SoftLight.gale(sky: { number }, shadow: { number }, g: number): ({ number }, { number })
+	local to = SoftLight.STORM
+	local a, b = {}, {}
+	for i = 1, 3 do
+		a[i] = math.max(sky[i], mix(sky[i], to.sky[i], to.lean * g))
+		b[i] = math.max(shadow[i], mix(shadow[i], to.shadow[i], g))
+	end
+	return a, b
 end
 
 function SoftLight.colour(x: number, k: number): number

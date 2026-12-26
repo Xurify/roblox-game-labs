@@ -109,6 +109,9 @@ if KIND ~= "NONE" then
 	end
 end
 local stormy = process.env.LIGHT == "storm"
+if process.env.LIGHT and KIND == "NONE" then
+	fake.req("client/Road/Look").apply(fake.req("client/Road/Hill").light, 0) -- without a landscape: the light of the hill
+end
 if stormy then
 	fake.req("client/Road/Look").storm(1)
 end
@@ -388,4 +391,11 @@ local most = 0
 for _, s in shapes do
 	most = math.max(most, #s.f // 3)
 end
+local leaves = 0
+for _, p in list do
+	if p.k == "leaf" and p.g then
+		leaves = math.max(leaves, #shapes[p.g].f // 3)
+	end
+end
+print("largest mesh of leaves " .. leaves .. " (the engine takes 9,000)")
 print("largest shape " .. most .. ", " .. #list .. " parts, " .. #shapes .. " shapes, " .. triangles .. " triangles")

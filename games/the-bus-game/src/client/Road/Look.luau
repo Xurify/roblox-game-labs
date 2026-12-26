@@ -158,6 +158,19 @@ local function soften(l: Light): Light
 	out.saturation = SoftLight.colour(l.saturation, k)
 	out.contrast = SoftLight.contrast(l.contrast, k)
 	out.bloom = SoftLight.bloom(l.bloom or 0.32, k)
+	local gale = gloom * (1 - Look.wet) * (1 - murk) * (1 - hall)
+	if gale > 0 then
+		local s, i = out.outdoor, out.ambient
+		local sky, shadow = SoftLight.gale(
+			{ s.R * 255, s.G * 255, s.B * 255 },
+			{ i.R * 255, i.G * 255, i.B * 255 },
+			gale
+		)
+		out.outdoor = Color3.fromRGB(sky[1], sky[2], sky[3])
+		out.ambient = Color3.fromRGB(shadow[1], shadow[2], shadow[3])
+		out.contrast += (SoftLight.STORM.contrast - out.contrast) * gale
+		out.moon *= 1 + (SoftLight.STORM.sun - 1) * gale
+	end
 	return out
 end
 -- the water while the Lantern Fish is near (Sim/Ink says why the air stays as it is)

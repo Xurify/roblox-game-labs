@@ -295,3 +295,21 @@ So there is nothing left that could arrive on one side first. That holds without
 | lantern of the fish | 1.25 | up to 1.9 times that, so it stays the brightest |
 
 **Guess:** the curve of the engine is left out of the arithmetic. If it is too dark or too light, turn `Ink.TO.exposure`, never the air. The lamps of the bus are about half as bright in the picture while the fish is there.
+
+## The storm has colours in its shade (26 December 2026)
+**Nobody has seen this in Roblox yet.** [Before and after](pictures/look-95/drawn/storm-trees.jpg), drawn.
+
+The trunks in the [photograph](pictures/look-95/2-storm-trees.jpg) measure 9, 6, 5 of 255. The wood was not the cause: grass beside them is 86, 99, 44.
+
+| What darkens in the storm | What it did | Now (`SoftLight.STORM`, `SoftLight.gale`) |
+|---|---|---|
+| contrast 0.126 | takes 16 of 255 off every dark colour. Dark wood had no more than that | 0.01 |
+| light of the sky, 104, 118, 116 | greenish, and brown wood has little green to give back | up to 128, 122, 140: a plum shade |
+| light inside, 66, 73, 77 | faces dark | at least 78, 76, 88 |
+| sun, exposure, saturation, fog, painted sky | make it a storm | as they were |
+| `Moments/Mood` 0.05 to 0.08 contrast for some seconds in a scene | short | as it was |
+| `Storm`: `Look.dark` when it grabs for the bus | wanted | as it was |
+
+It counts in all four landscapes and not under water, in the fog or in the hall. In the drawn avenue nearly black fell from 20.3 % of the picture to 0.1 %, and the middle brightness rose from 70 to 83 of 255; the same street in the evening has 142.
+
+**The drawing tool has the real light now.** `LIGHT=evening` or `LIGHT=storm` before `scripts/outside/world` takes sun, sky, exposure, contrast and saturation from the real `Road/Look`. Two factors (0.6 for the sky, 1 for the sun) were fitted to grass and trunks of the photographs; the black posts come out as black as in Roblox. Fog and sky are only two colours picked from the photographs. Pale things in the evening sun are too bright in it.
