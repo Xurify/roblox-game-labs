@@ -119,8 +119,11 @@ local function world(o)
 		end
 		return modules[path]
 	end
-	-- a script knows its neighbours only by name: enough for the four modules here
+	-- a script knows its neighbours only by name: enough for the modules here
 	local names = {
+		Cursor = function()
+			return load("client/Cursor")
+		end,
 		Hands = function()
 			return Hands
 		end,
@@ -176,6 +179,7 @@ local function world(o)
 		},
 	}
 	w.rig, w.panel, w.lean = load("client/Moments/Rig"), load("client/Panel/init"), load("client/Panel/Lean")
+	load("client/Cursor").need("start", false) -- whoever stands at the panel has walked: Hands does this in the game
 	w.state = {
 		phase = "road",
 		crew = {},
