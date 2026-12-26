@@ -156,6 +156,12 @@ The owner, 25 December 2026: the game shall look like the mock-ups. Pictures: [`
 - **Against it:** the roughness map alone gave white spots here, and we do not know why. C brings all three maps, as the tiles and slabs of `Road/Skins` do. That a wholly see-through map behaves like a half see-through one is not shown anywhere.
 - In a ViewportFrame painted colours do not always show ([forum, 2026](https://devforum.roblox.com/t/viewport-issues-with-vertex-color/4433191)), so mirror and portraits take the skin off (`Surface.bare`).
 
+**Read again as a stranger, against the documentation of 26 December 2026: C stays, still about 75 %.**
+- For it: Roblox staff call it "cheap to tint the underlying body color by vertex color" ([forum, 2021](https://devforum.roblox.com/t/surfaceappearence-colormap-does-not-respect-baked-vertex-colors/985602)); that is what C relies on. `CreateSurfaceAppearanceAsync` takes the maps we give it, and a map that is left out is simply "not applied" ([reference](https://create.roblox.com/docs/reference/engine/classes/AssetService)), so nothing becomes metal. White in a roughness map is the roughest.
+- Against it, and unchanged: nobody shows a wholly see-through map, and one [feature request](https://devforum.roblox.com/t/vertex-coloring-support-for-surfaceappearance/3981469) says vertex colours have "no effect" on a `SurfaceAppearance`; the same person found later that they do come through where the map is see-through.
+- [One bug makes Overlay white](https://devforum.roblox.com/t/surfaceappearance-with-local-rbxasset-textures-renders-transparentwhite-when-resamplemode-is-pixelated/5003914): `rbxasset://` pictures with `ResampleMode = Pixelated`. We use neither.
+- Read in the diff of pull request 74: every call that can fail lies in a `pcall`, no wait is without a limit (4 s and 6 s), nothing is built in every frame.
+
 **If C is wrong, take B**, then D. B has no pattern one sees, but it is a little less matt and, by its picture, about a quarter darker than plaster.
 
 **The built-in materials, measured** in Roblox's own pictures ([list of their maps](https://create.roblox.com/docs/parts/materials#base-materials)), 420 pixels each:
@@ -228,6 +234,7 @@ Each place was drawn from where a player really stands, before and after: `docs/
 | bus with floats, submarine parts, balloon, upgrades | the red and cream beads, periscope, horns and spare wheel are clear from far and near | left as they are | |
 | Hitchhiker and Tapper ([picture](pictures/look-target/two-strangers.jpg)) | human faces, white in the eyes, a moustache, a finger like a bone | an old llama aunt and a greyhound gentleman with bead eyes, in the same coats and hats, with the same manners | 8 % more triangles in these two |
 | crew, Lana and her family, Nikita, Lou, Marge, Benno, Arthur Cole; paws and things in the hand; copycat, roof, sunny day | nothing that disturbs | left as they are, only tartans and stripes came back | |
+| dock, deep water, storm, its bear and the inside of it, Lantern Fish | dock and what swims in the deep hold up. Storm, bear and fish are painted pictures, which this drawing tool cannot show | left as they are; judged only by older photographs in `docs/pictures/storm` and `dive` | |
 
 ## How we judge
 Pictures from real play, not from arranged corners. Transitions as a sheet of 12 frames. Somebody who knows nothing of the game looks at them next to these:
