@@ -71,6 +71,7 @@ local AWAY = CFrame.new(0, 9000, 0)
 local LANDS = { "HILL" }
 -- these come with a tunnel or an arch of their own (Moments/Portal), the others change in a bank of mist
 local GATES = { SEA = true, PAPER = true, WIRES = true, TOWN = true }
+local RISE, DEEP = 1.1, 60 -- seconds and studs in which a place comes up that was called too late
 local STOP = { x0 = 10, x1 = 230, z0 = -130, z1 = 90 } -- free ground beside a standing bus, as in BusPlan
 
 -- where a leg makes the bus stand on the way, in studs
@@ -102,7 +103,7 @@ type Place = {
 	frames: { CFrame },
 	path: Path.Path?, -- nil: its landscape waits behind the mist
 	s: number,
-	late: number,
+	late: number, -- 1: still under the ground, 0: there
 	still: boolean,
 	owner: Instance?, -- gets the attribute "Still"
 	floor: boolean?, -- goes down with the town
@@ -1249,8 +1250,9 @@ function Road.arrive(self: Road, what: Instance | { [string]: any })
 		frames = table.create(#parts, AWAY),
 		path = if self.waiting then nil else scene.path,
 		s = self.length + (if self.waiting then 0 else self.from),
-		-- called too late: it comes from further away and catches up
-		late = if left > 1 and left < 380 then 380 - left else 0,
+		-- called too late: it comes up out of the ground, at the one spot where the road is level for it. It used to slide along
+		-- the road, and its lawn is one flat plate: on a hill that stood 8 studs over the pavement and waved
+		late = if left > 1 and left < 380 then 1 else 0,
 		still = false,
 		owner = place,
 	}
@@ -1488,7 +1490,7 @@ function Road.ride(self: Road, place: Place, here: boolean, d: number, dt: numbe
 	local scene = self.scene
 	local at
 	if scene and here and s - d < 1500 and d - s < 1200 then
-		place.late = if place.late > 0.5 then place.late * math.exp(-dt * 1.5) else 0
+		place.late = math.max(0, place.late - dt / RISE)
 		if math.abs(s - d) < 0.02 and place.late == 0 and self.speed == 0 then
 			at = CFrame.identity
 		else
@@ -1496,7 +1498,7 @@ function Road.ride(self: Road, place: Place, here: boolean, d: number, dt: numbe
 			local down = if place.floor
 				then math.max(self.sink, place.lowest or -math.huge)
 				else self.sink - self.sinkTo
-			at = CFrame.new(0, down, 0) * self.frame * scene.path:pose(s + place.late)
+			at = CFrame.new(0, down - DEEP * place.late ^ 2, 0) * self.frame * scene.path:pose(s)
 		end
 	else
 		at = AWAY

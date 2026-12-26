@@ -7,6 +7,7 @@ local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local Homes = require(Kit.Homes)
 local Green = require(script.Parent.Green)
+local Tree = require(script.Parent.Parent.Parent.Kit.Tree)
 
 local Valley = {}
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
@@ -87,12 +88,10 @@ function Valley.quilt(seed: number, x0: number, x1: number, cols: number, houses
 					local x = xb - 3
 					local z = za + 5 + q * 7.5
 					local r = rng:NextNumber(2.4, 3.6)
-					b:blob(
-						v3(r * 2, r * 2.2, r * 2),
-						2,
-						cf(x, floor(x, z) + r + 1, z),
-						Green.LEAVES[(q + i) % 4 + 1],
-						Mesh.rough(0.06, 2, q)
+					Tree.crown(
+						b,
+						{ { at = v3(x, floor(x, z) + r + 1, z), size = v3(r * 2, r * 2.2, r * 2) } },
+						{ col = Green.LEAVES[(q + i) % 4 + 1], seed = q, leaf = r * 0.82 }
 					)
 				end
 			end

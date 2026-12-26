@@ -10,7 +10,7 @@ local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local Brush = require(script.Parent.Parent.Kit.Brush)
 local Homes = require(Kit.Homes)
-local Stones = require(Kit.Stones)
+local Lane = require(Kit.Lane)
 local Weave = require(Kit.Weave)
 local Types = require(script.Parent.Types)
 local Green = require(script.Parent.Hill.Green)
@@ -56,19 +56,19 @@ local NEON: Mesh.BuildOptions = { material = Enum.Material.Neon, color = GLOW }
 local LEAF: Mesh.BuildOptions = { smooth = 60, of = "leaf", uv = 8 }
 local SOFT: Mesh.BuildOptions = { smooth = 180, of = "paint" }
 
--- the same cobbles as in the town. Closed at the sides: one sees them from beside and below
+-- the same road as in the town. Closed at the sides: one sees them from beside and below
 local ROAD: { { any } } = {
 	{ -15.7, -2.9, c(140, 112, 104) },
 	{ -14.6, -1.95, c(166, 146, 124) },
-	{ -12.6, -1.86, c(150, 130, 132) },
-	{ -10.4, -1.7, c(202, 176, 176) },
-	{ -7, -1.6, c(236, 210, 202) },
-	{ -3, -1.54, c(212, 186, 180) },
-	{ 0, -1.5, c(202, 176, 170) },
-	{ 3, -1.54, c(212, 186, 180) },
-	{ 7, -1.6, c(236, 210, 202) },
-	{ 10.4, -1.7, c(202, 176, 176) },
-	{ 12.6, -1.86, c(150, 130, 132) },
+	{ -12.6, -1.86, c(222, 206, 206) },
+	{ -10.4, -1.7, c(222, 206, 206) },
+	{ -7, -1.6, c(222, 206, 206) },
+	{ -3, -1.54, c(222, 206, 206) },
+	{ 0, -1.5, c(222, 206, 206) },
+	{ 3, -1.54, c(222, 206, 206) },
+	{ 7, -1.6, c(222, 206, 206) },
+	{ 10.4, -1.7, c(222, 206, 206) },
+	{ 12.6, -1.86, c(222, 206, 206) },
 	{ 14.6, -1.95, c(166, 146, 124) },
 	{ 15.7, -2.9, c(140, 112, 104) },
 }
@@ -177,15 +177,9 @@ land = {
 		local function job(f: () -> ())
 			table.insert(jobs, f)
 		end
-		local cobbles, felt, leaf = Stones.street(), Weave.felt(), Weave.leaves()
+		local felt, leaf = Weave.felt(), Weave.leaves()
 		job(function()
-			local b = Mesh.new()
-			local poses = {}
-			for i = 0, 3 do
-				poses[i + 1] = cf(0, 0, (0.5 - i / 3) * (TILE + 0.4))
-			end
-			Carve.ribbon(b, poses, ROAD, 0.08)
-			Carve.dress(finish("street", b, { smooth = 80, uv = TILE, of = "matt", reflectance = 0.03 }), cobbles)
+			Lane.pieces(finish, ROAD, 0.4, { smooth = 80, of = "matt", reflectance = 0.03 })
 		end)
 		for i = 1, 3 do
 			job(function()
@@ -318,7 +312,7 @@ land = {
 				local kind, inside = at(t.path, t.s)
 				local o: Types.Options = { ground = true }
 				if kind == "solid" then
-					t.put(kit.street, CFrame.identity, nil, nil, o)
+					t.put(kit[Lane.name(t.i)], CFrame.identity, nil, nil, o)
 					t.put(kit["kerb" .. (t.i % 2 + 1)], CFrame.identity, nil, nil, o)
 					t.put(kit["under" .. (t.i % 3 + 1)], CFrame.identity, nil, nil, o)
 					if inside < TILE then
@@ -769,7 +763,7 @@ function land.raise(road: any, piece: any, dist: number, put: (MeshPart?, number
 	for i = 1, n do
 		local s = new.from + (i - 0.5) * long / n
 		local o: Types.Options = { ground = true, move = up(s - dist) }
-		put(kit.street, s, CFrame.identity, nil, o)
+		put(kit[Lane.name(i)], s, CFrame.identity, nil, o)
 		put(kit["kerb" .. (i % 2 + 1)], s, CFrame.identity, nil, o)
 		put(kit["under" .. (i % 3 + 1)], s, CFrame.identity, nil, o)
 		if i == 1 or i == n then

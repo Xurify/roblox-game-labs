@@ -14,8 +14,8 @@ local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
 local Mesh = require(Client.Kit.Mesh)
 local Pace = require(Client.Kit.Pace)
 local Carve = require(Client.Road.Kit.Carve)
+local Weave = require(Client.Road.Kit.Weave)
 local Brush = require(Client.Kit.Brush)
-local Green = require(Client.Stops.ShelterGreen)
 
 local Craft = {}
 Craft.__index = Craft
@@ -48,7 +48,7 @@ local MATS: { [string]: Mesh.BuildOptions } = {
 	plaster = { of = "matt", uv = 10, smooth = 34 },
 	metal = { of = "metal", uv = 6, smooth = 40 },
 	leaf = { of = "leaf", smooth = 70 },
-	turf = { of = "leaf", smooth = 70, uv = 15 },
+	turf = { of = "leaf", smooth = 70, uv = Weave.FIELD },
 	glow = { material = Mat.Neon, smooth = 40 },
 	inner = { material = Mat.Neon, smooth = 40 },
 	glass = { of = "sweet", smooth = 20, reflectance = 0.12 },
@@ -352,7 +352,7 @@ function Craft.build(self: Set, name: string): Made
 				part.CFrame = CFrame.new(part:GetAttribute("Offset") :: Vector3)
 				out.triangles += #b.f / 3
 				if key == "turf" then
-					Carve.dress(part, Green.turf())
+					Carve.dress(part, Weave.meadow())
 				elseif key == "glass" then
 					part.Transparency = 0.8
 					part.CastShadow = false

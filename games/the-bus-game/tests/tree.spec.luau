@@ -22,6 +22,34 @@ return function(t)
 		return c.R * 0.3 + c.G * 0.59 + c.B * 0.11
 	end
 
+	t.test(
+		"a hill: its trees are a mesh the engine takes, and its ground lies in the picture without a stretch",
+		function()
+			for i, o in
+				{
+					{ rx = 80, rz = 84, h = 54, seed = 8, homes = 10, trees = 22 },
+					{ rx = 125, rz = 95, h = 96, seed = 11, homes = 0, trees = 21 },
+				}
+			do
+				local b, _, wood = Green.knoll(o)
+				t.ok(#wood.f // 3 <= LIMIT and #wood.f // 3 > 1500, `hill {i}: trees of {#wood.f // 3}`)
+				t.ok(#b.f // 3 < 14000, `hill {i}: {#b.f // 3}`)
+				local seen, bad = 0, 0
+				for k = 1, #b.f, 3 do
+					local x, y = b.f[k], b.f[k + 1]
+					if b.u[x] and b.u[y] then
+						local long, drawn = (b.p[x] - b.p[y]).Magnitude, (b.u[x] - b.u[y]).Magnitude * 80
+						if long > 1 then
+							seen += 1
+							bad += if drawn < long * 0.5 or drawn > long * 2 then 1 else 0
+						end
+					end
+				end
+				t.ok(seen > 1000, `only {seen} edges lie in the picture`)
+				t.ok(bad < seen * 0.03, `hill {i}: {bad} of {seen} edges are pulled`)
+			end
+		end
+	)
 	t.test("every tree of the hill is a mesh the engine takes", function()
 		for name, b in all do
 			t.ok(#b.f // 3 <= LIMIT, name .. " has " .. #b.f // 3)
