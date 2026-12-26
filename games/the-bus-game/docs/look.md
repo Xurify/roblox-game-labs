@@ -274,3 +274,24 @@ The same moment was photographed in four strengths. All numbers are in `Sim/Soft
 **The ground** (`Sim/Ground`, baked by `Road/Kit/Weave`): grass was a smear of noise, blurred beside crisp kids. Now it is 15,600 blades in tufts, dark at the root and light at the tip, painted once in about a quarter of a second for all lands. Its big patches are weak on purpose: strong ones show how the picture repeats. Slabs have soft worn patches and no pattern.
 
 **The ceiling of the storm** only comes when the storm grabs for the bus. Its edge was hidden by 26 lumps that were black, then flat; without them it is a jagged shelf. The painted wall is enough until then.
+
+## Dark water without a band (26 December 2026)
+**Nobody has seen this in Roblox yet.** Before: [the band](pictures/look-95/1-water-band-outside.jpg), [then black](pictures/look-95/1-water-black.jpg).
+
+**Cause.** The sky was never swapped when the Lantern Fish came: it is the same painted sky before and after. But `INK` turned the colour of the air from turquoise to nearly black, and `Look` did that within the first twentieth of the dark. The engine works such a change into its far fog side by side, so for some moments the horizon was black and the rest was not.
+
+**Now.** `Sim/Ink` changes nothing the engine bakes into that fog: not the sky, the colour, density or haze of the air, the sun or its strength. The dark comes only from what counts for the whole picture in the same frame:
+- `Lighting.ExposureCompensation` 0.2 to -0.7. It is applied to "the exposure level of the scene prior to the tonemap step" ([Lighting](https://create.roblox.com/docs/reference/engine/classes/Lighting));
+- one tint, 120, 156, 163. It is a plain factor for the "RGB channels of pixel colors" ([ColorCorrectionEffect](https://create.roblox.com/docs/reference/engine/classes/ColorCorrectionEffect)). As blue as `PLUNGE` and no bluer, so the crew is not green;
+- less light on things and no contrast, because contrast pushes a dark picture to black.
+
+So there is nothing left that could arrive on one side first. That holds without knowing how the engine does it; the [guide to the atmosphere](https://create.roblox.com/docs/environment/atmosphere) does not say where the fog takes its colour from.
+
+| | before | now, calculated |
+|---|---|---|
+| turquoise of the far water, 0, 122, 146 in the photograph | 0, 0, 0 | about 0, 56, 70 |
+| air, sky, sun | changed at once | the same in every one of 100 steps (`tests/ink.spec.luau` runs the real `Look`) |
+| inside, lamps off | 20, 26, 42 | about 21, 32, 40 |
+| lantern of the fish | 1.25 | up to 1.9 times that, so it stays the brightest |
+
+**Guess:** the curve of the engine is left out of the arithmetic. If it is too dark or too light, turn `Ink.TO.exposure`, never the air. The lamps of the bus are about half as bright in the picture while the fish is there.

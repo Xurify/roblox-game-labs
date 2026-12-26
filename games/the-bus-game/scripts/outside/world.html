@@ -2,8 +2,10 @@
 // The light of the mock-ups (bus.html), turned to where the landscape has its sun. Colours are the painted ones; nothing shines
 const T=THREE,W=WORLD,L=W.light,R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(1280,760);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;document.body.append(R.domElement);
 const S=new T.Scene();S.background=new T.Color(L.sky);S.fog=new T.Fog(L.sky,260,1500);
-S.add(new T.HemisphereLight('#ffe9d8','#8a7462',1.7));
-const sun=new T.DirectionalLight('#ffd9a0',2.3);const dir=new T.Vector3(...L.sun).normalize();if(dir.y<.35){dir.y=.35;dir.normalize()}
+// "real": the light, the grading and the haze of the game's own Road/Look instead. 0.6 and 1 were fitted to grass and trunks measured in docs/pictures/look-95 (docs/look.md)
+if(L.real){R.toneMapping=T.LinearToneMapping;R.toneMappingExposure=2**L.exposure;S.add(new T.AmbientLight(L.outdoor,.6));S.fog=new T.Fog(L.fog,120,L.storm?1100:1700);S.background=new T.Color(L.back);R.domElement.style.filter=`contrast(${1+L.contrast}) saturate(${1+L.saturation})`}
+else S.add(new T.HemisphereLight('#ffe9d8','#8a7462',1.7));
+const sun=new T.DirectionalLight(L.real?L.sunColor:'#ffd9a0',L.real?L.power:2.3);const dir=new T.Vector3(...L.sun).normalize();if(dir.y<.35){dir.y=.35;dir.normalize()}
 sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0006;sun.shadow.normalBias=.08;S.add(sun,sun.target);
 function geo(e){const p=e.p,f=e.f,c=e.c,n=f.length/3,N=[],key=[],m=new Map(),co=Math.cos((e.s??35)*Math.PI/180);
 for(let i=0;i<p.length/3;i++)key[i]=Math.round(p[i*3]/2)+','+Math.round(p[i*3+1]/2)+','+Math.round(p[i*3+2]/2);

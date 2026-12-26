@@ -58,3 +58,9 @@ Sources read: `docs/story.md` (the run), `docs/worlds.md` 6 (the city under wate
 | Trip 15: one more kid, and the storm reaches down. Every ten seconds a flash comes through the water, then a wave bends all the kelp and pushes the bus | The big storm has to be felt where there is no rain | Guess | no new object for it |
 | Between the roofs the covered bridge floats at lake height, and nothing else reaches over the road: no viaduct arch, no crowns | The town is 24 lower there. Beams of the bridge hung at seat height inside the bus | seen in playtests of trips 13 and 15 (`lever-dive`) | the viaduct has a gap where we pass |
 | `Water.set` with 0 seconds now really sets the water | It never did, so a player who joined during a boat trip saw no lake | seen in `d01-boat` before and after | none |
+
+## The dark of the Lantern Fish (26 December 2026)
+| Choice | Why | Source or strength | Against it |
+|---|---|---|---|
+| The water gets dark by exposure and one tint, and the air keeps its colour | A new colour of the air arrived in parts: a black band stood in turquoise water | [photograph](pictures/look-95/1-water-band-outside.jpg), numbers and links in `look.md` | the lamps of the bus get darker, too. Nobody has seen it in Roblox |
+| Deep blue-green, never black | The owner: hill, plants and bus have to keep an outline | owner's brief | a little less frightening |

@@ -1,9 +1,10 @@
 --!strict
 --!native
---[[ The Lantern Fish: larger than the bus, and it likes light. The water turns black, a small pale lamp comes swimming, and
+--[[ The Lantern Fish: larger than the bus, and it likes light. The water turns dark, a small pale lamp comes swimming, and
 behind the lamp there is somebody. Every light off, until it has passed.
   right: it looks in at the windows, sees nothing to eat, yawns, and swims on.
   wrong: it presses its nose against the glass, one lamp goes out with a gulp, and it leaves with a hiccup of bubbles. ]]
+local Ink = require(game:GetService("ReplicatedStorage").Shared.Sim.Ink)
 local Fx = require(script.Parent.Parent.Trouble.Fx)
 local Look = require(script.Parent.Parent.Road.Look)
 local Pictures = require(script.Parent.Parent.Water.Pictures)
@@ -15,7 +16,7 @@ local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local c = Color3.fromRGB
 local sin, clamp = math.sin, math.clamp
 local WARM, LIGHT = c(255, 164, 92), c(255, 214, 184)
-local LAMP = 1.25
+local LAMP, FACE = 1.25, 1.15
 local ROOT, HANG, HINGE = Body.ROOT, Body.HANG, Body.HINGE
 
 local function smooth(x: number): number
@@ -104,9 +105,9 @@ function It.sign(self: any)
 		glow.Anchored, glow.CanCollide, glow.CanQuery, glow.CanTouch, glow.CastShadow = true, false, false, false, false
 		glow.Parent = self.box
 		local g = Instance.new("PointLight")
-		g.Color, g.Range, g.Brightness = LIGHT, 38, 1.15
+		g.Color, g.Range, g.Brightness = LIGHT, 38, FACE
 		g.Parent = glow
-		self.glow = glow
+		self.glow, self.face = glow, g
 		local gui = Instance.new("BillboardGui")
 		gui.Size, gui.LightInfluence, gui.Brightness = UDim2.fromScale(11, 11), 0, 1
 		gui.MaxDistance = 600
@@ -119,7 +120,7 @@ function It.sign(self: any)
 		end
 		halo.Parent = gui
 		gui.Parent = lure
-		self.lure, self.light = lure, l
+		self.lure, self.light, self.halo = lure, l, halo
 	end)
 end
 function It.here(self: any)
@@ -138,7 +139,7 @@ function It.step(self: any, dt: number): boolean
 	self.t += dt
 	local t, now = self.t, os.clock()
 	local mode = self.mode
-	-- where it wants to be, how black the water is, how far its eyes are shut
+	-- where it wants to be, how dark the water is, how far its eyes are shut
 	local to, dark, shut, turn = v3(-46, 20, -190), 0.8, 0.45, 0.12
 	if mode == "here" then
 		-- it stops beside the bus and looks in at the windows, its lamp almost at the glass
@@ -216,14 +217,17 @@ function It.step(self: any, dt: number): boolean
 		if self.bulb then
 			self.bulb.CFrame = lamp
 		end
-		self.light.Brightness = LAMP + sin(now * 2.3) * 0.15
+		local burn = Ink.lamp(self.ink)
+		self.light.Brightness = (LAMP + sin(now * 2.3) * 0.15) * burn
+		self.face.Brightness = FACE * burn
+		self.halo.ImageTransparency = 0.5 - 0.25 * self.ink
 		self.glow.CFrame = base * cf(0, 5, -36)
 	end
 	return (mode == "right" or mode == "wrong") and t > 7
 end
 function It.destroy(self: any)
 	self.gone = true
-	-- whatever happens, the water does not stay black
+	-- whatever happens, the water does not stay dark
 	local from = self.ink
 	self.ink = 0
 	Fx.run(function(dt)
