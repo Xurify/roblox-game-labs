@@ -13,17 +13,6 @@ local clamp, noise = math.clamp, math.noise
 local WHITE = Color3.new(1, 1, 1)
 type B = Carve.Builder
 
--- one heap that stands out of the skin: light from the evening on top, night below
-local function heap(b: B, at: Vector3, size: number, dark: Color3, light: Color3, seed: number)
-	local from = #b.p + 1
-	b:blob(v3(size * 2.1, size * 1.7, size * 1.9), 2, CFrame.new(at), WHITE, Mesh.rough(0.05, 1.5, seed))
-	for i = from, #b.p do
-		local d = (b.p[i] - at) / size
-		local k = clamp(0.34 + d.Y * 0.62 - d.Z * 0.16, 0, 1)
-		b.c[i] = dark:Lerp(light, k * k * (3 - 2 * k))
-	end
-end
-
 -- The ceiling: a sheet of hanging pouches, as before the worst storms. Its front edge is at z = 0, it reaches back to z = 900
 function Clouds.lid(): B
 	local b = Mesh.new()
@@ -57,11 +46,11 @@ function Clouds.lid(): B
 			local k = clamp(p * 0.9 + noise(x * 0.02, z * 0.02, 3) * 0.3, 0, 1)
 			-- the last light of the evening comes in low from the front and warms its lip from below
 			-- it shines by itself, so these are the colours one sees: nothing in here may be brighter than the strip of evening
-			local dark = c(78, 72, 96):Lerp(c(52, 52, 72), clamp(t * 6, 0, 1)):Lerp(c(34, 36, 52), t)
-			local light = c(150, 130, 142)
-				:Lerp(c(120, 108, 130), clamp(t * 11, 0, 1))
-				:Lerp(c(88, 84, 108), clamp(t * 5 - 0.35, 0, 1))
-				:Lerp(c(58, 60, 80), clamp(t * 1.7 - 0.3, 0, 1))
+			local dark = c(80, 68, 86):Lerp(c(56, 50, 66), clamp(t * 6, 0, 1)):Lerp(c(36, 35, 48), t)
+			local light = c(146, 122, 132)
+				:Lerp(c(118, 100, 116), clamp(t * 11, 0, 1))
+				:Lerp(c(88, 78, 96), clamp(t * 5 - 0.35, 0, 1))
+				:Lerp(c(60, 56, 72), clamp(t * 1.7 - 0.3, 0, 1))
 			rows[i][j] = b:vert(v3(x, y, z), dark:Lerp(light, k))
 		end
 	end
@@ -69,22 +58,6 @@ function Clouds.lid(): B
 		for j = 0, nx - 1 do
 			Carve.face(b, rows[i][j], rows[i][j + 1], rows[i + 1][j + 1], rows[i + 1][j], -Vector3.yAxis)
 		end
-	end
-	local rng = Random.new(4)
-	for i = 0, 25 do
-		local u = i / 12.5 - 1 + rng:NextNumber(-0.04, 0.04)
-		local x = u * W * 0.42
-		local z = 46 * noise(x * 0.011, 7.7) + 30 * noise(x * 0.03, 2.2) + 130 * u * u
-		local size = 18 + 44 * rng:NextNumber() ^ 2
-		heap(
-			b,
-			v3(x, 206 - size * 0.4 - 26 * u * u, z + size * 0.7 + rng:NextNumber(-22, 14)),
-			size,
-			-- one looks at them from below: darker than the lip they hang on, they were black holes in the sky
-			c(104, 92, 118),
-			c(156, 124, 136),
-			i
-		)
 	end
 	return b
 end

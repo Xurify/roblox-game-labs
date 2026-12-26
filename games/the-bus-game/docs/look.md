@@ -268,3 +268,9 @@ The same moment was photographed in four strengths. All numbers are in `Sim/Soft
 **Beams of light.** A `Beam` lays the x of its picture across itself, not along (measured with one red beam alone). Drawn the other way round, one side ends in a hard line and the light looks like a pane of glass. So the picture is only soft at both sides, and `Transparency` decides how it fades along. Every beam needs a picture: without one it is a pane as well (the workshop was). Under water they stay 34 studs or more beside the road, so that hardly any falls through the bus.
 
 **Pink fog after the dive.** Roblox colours far fog with the painted sky and works a new sky in side by side over many frames; our own colour of the air was right all the time. `Look.PLUNGE` lays a thin sea colour over the picture for 80 frames. Stronger than (166, 222, 228) makes the crew green.
+
+**The storm wall** (25 December 2026, late): its shade was a strong violet (66, 57, 114) and its picture small and blurred twice, so close by it was a wall of dark blotches. Now the shade is a greyed mauve (112, 90, 136), the light side rosy (226, 170, 178) as in `pictures/storm/both.jpg`, and `banks.py` builds it of balls that swell out of each other and melt. One surface with bumps on it looked like cliffs, twice. While the bear shows itself the wall goes 42 % towards its shade, so that the bear stands out.
+
+**The ground** (`Sim/Ground`, baked by `Road/Kit/Weave`): grass was a smear of noise, blurred beside crisp kids. Now it is 15,600 blades in tufts, dark at the root and light at the tip, painted once in about a quarter of a second for all lands. Its big patches are weak on purpose: strong ones show how the picture repeats. Slabs have soft worn patches and no pattern.
+
+**The ceiling of the storm** only comes when the storm grabs for the bus. Its edge was hidden by 26 lumps that were black, then flat; without them it is a jagged shelf. The painted wall is enough until then.

@@ -1081,7 +1081,7 @@ local land: Types.Land = {
 		end
 		job(function()
 			Carve.dress(finish("street", street(), { smooth = 80, uv = TILE, of = "matt" }), cobbles)
-			finish("walk1", walk(3))
+			Carve.dress(finish("walk1", walk(3), { smooth = 30, uv = 15 }), Weave.stone())
 			Carve.dress(finish("garden", garden(), { smooth = 60, of = "matt", uv = 26 }, 240), felt)
 			Carve.dress(finish("banks", banks(), { smooth = 60, of = "matt", uv = 26 }, 240), felt)
 			Carve.dress(finish("meadow", meadow(), { smooth = 60, of = "matt", uv = 26 }, 420), felt)
