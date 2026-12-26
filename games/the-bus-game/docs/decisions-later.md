@@ -42,6 +42,7 @@ Built on 2026-12-25 on Linux, from [`briefs/cloud-copycat.md`](briefs/cloud-copy
 | What | Why | How strong | Against it |
 |---|---|---|---|
 | It is trip 13 for whoever began a run on 13 or before, else trip 23 | The owner: once, from trip 6 on, with nothing new. 13 is the first such trip, and the depot board already called it a calm one | **Owner** for the rule, spec | the first trip that is deep all the way is now 14, and what trip 13 used to tell comes on 14, too |
+| Ira, Mrs. Park and Rory may have a small moment on that day, the story of the storm rests | It would cost them an evening | spec | `stories.spec` now gives a career 30 trips instead of 25, as on `feat/bus-more-dangers`: with 25 it hung on luck, before this branch 2 of 48 careers missed the end of a small story, now 4 |
 | Sun, dry streets, houses, all windows open, doves. The storm is not drawn at all | "One sees it on leaving the garage": the sky is blue before the first stop | **Owner**, picture | |
 | Large puddles, now left, now right, one every six seconds. They splash if one steers into them faster than 20 studs a second | There has to be something to do at the wheel, and it can only be won | the brief for the puddles, spec | |
 | The splash is one thin sheet of water beside each wheel and a few drops | Drops alone looked like soap bubbles | picture, three tries | |
@@ -56,11 +57,18 @@ Built on 2026-12-25 on Linux, from [`briefs/cloud-copycat.md`](briefs/cloud-copy
 ## Loose things on the roof (`Sim/Roof`, `client/Later/Roof`)
 | What | Why | How strong | Against it |
 |---|---|---|---|
-| A suitcase, a parcel or the ladder. From trip 7 on, on 6 of 10 trips that have a road for it | The owner: "loose things on the roof, jobs for two". Rare like a danger, so it stands beside the table of one new thing a trip, as the round hatch does | **Owner** for the thing, a Guess for the numbers | trips 16 to 20 never have it, and many deep ones neither |
+| A suitcase, a parcel or the ladder. From trip 7 on, on 3 of 4 trips that have a road for it, and only while somebody has a free paw | The owner: "loose things on the roof, jobs for two". Rare like a danger, so it stands beside the table of one new thing a trip, as the round hatch does | **Owner** for the thing, a Guess for the numbers | trips 16 to 20 never have it, and many deep ones neither |
 | Never on a trip with the balloon, before a dive, on the sunny day, or on a road with a danger, a storm, a lever or a story | The rolled-up balloon lies where the hatch opens. Everything else would be two things at once | **Owner**, spec | |
 | 8 seconds for one, 4 for two, a third does not help | "Alone it takes twice as long", and `Sim/Both` as everywhere | **Owner**, spec | |
 | It falls after 22 seconds of driving. While somebody holds it or the bus stands it does not slide | Enough for one player who first has to leave the wheel | measured: simulated crews get there almost always | maybe too easy |
+| Tying it down wins back 5 seconds of lead (8 for a crew of two, 4 for more), and it does not count as urgent work | Without that trips 6 to 10 got harder: 66 of 100 careful crews finished them before, 61 with the roof. Two feel it most: one of them drives. Now two finish 57 of 100, before 58 | measured, 640 runs each for two | luck alone moves these numbers by 2 to 3 |
 | It comes back at the next stop, wet, beside the door, with a line from whoever found it | "Somebody gets it back, wet and a little offended; nothing is lost" | **Owner**, spec | |
 | Until then its owner misses 0.1 of its mood | A reason to go up. It gets all of it back | Guess, spec | |
 | One hears it knock twice, more often towards the end. A strap swings past the window of row 4, through the hatch one sees it lean over the hole | The owner: "one hears it, sees it through the hatch or a window" | **Owner**, picture, three rounds | the knock is an old cue (`gate_knock`), in Studio it may sound like somebody at the door |
 | Others see you climb the ladder until your head is outside. Your own eyes stay below | Moving the camera through the ceiling could let go of the job one is holding, and that cannot be tried here | we | going up yourself would be nicer |
+
+## For all four
+| What | Why | How strong | Against it |
+|---|---|---|---|
+| Every new line has the voice of whoever says it: radio, kid, family or fake (`Shared/Voice`) | Before, the first word of a line chose the sound, and the new ones would have been silent. Nothing new has to be measured | spec (`soundCatalog`) | |
+| A candy wrapper falls after the quiet stretch, not in it | Found on the way: "nothing begins in the quiet" | spec (`cosy`) | |

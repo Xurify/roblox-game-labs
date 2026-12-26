@@ -562,10 +562,12 @@ function Stories.asks(self: any): boolean
 	local ready = not self.stories or (self.stories.trainee or 0) >= Stories.VISITS or trip >= Stories.ASKS
 	return self.trainee == nil and trip >= self.tune.TRAINEE_FROM and trip < Stories.LAST and ready
 end
+-- the day in the sun (Sim/Sunny): no visitor in a raincoat and nothing in the sky, only the calm ones
+local SUNNY: { [string]: boolean } = { ira = true, park = true, rory = true }
 -- May this step come now? What the picture before it needs, beside its trip
 local function ready(self: any, id: string, n: number, step: Step): boolean
 	local trip = self.plan.trip
-	if trip < (step.from or 1) then
+	if trip < (step.from or 1) or self.plan.sunny and not SUNNY[id] then
 		return false
 	elseif id == "benno" then
 		return trip > Stories.LAST

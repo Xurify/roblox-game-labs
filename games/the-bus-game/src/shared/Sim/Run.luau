@@ -361,8 +361,8 @@ local function plan_(self: Run, dice: number)
 		-- a sighting of the last trip can still be told to Marge
 		saw = if old and old.finished then (old :: any).saw else nil,
 		lastly = if old and old.finished then (old :: any).lastly else nil,
-		told = self.told == self.number or plan.sunny == true, -- on that day nothing is told, it comes on the next one
-		-- and nobody false calls on that day either
+		told = self.told == self.number,
+		-- nobody false calls on the day in the sun
 		caller = if plan.sunny == true then nil else Caller.who(self.seed, self.number, self.had, self.tune),
 		gift = self.gift,
 		keep = keeps(self),
