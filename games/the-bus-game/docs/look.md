@@ -117,7 +117,7 @@ Rule: a new place is not finished before its picture lies beside its mock-up, fr
 
 Now: `Road/Hill` density 0.19, haze 0.55, and the hour after the low streets 0.22 and 0.7; `Road/Sky` 0.19 and 0.75. `Moments/Mood` takes no colour back any more, because that faded the land behind the windows too. Low keeps its fog, the fog is its character.
 
-**Plaster, not plastic** (25 December 2026, the owner: "I wanted to fix the look plastic/glossy light feeling on the models"). In the drawings nothing shines and the light is cream. In the game every shape without a material of its own was `SmoothPlastic`: a hard white spot under every lamp. The same moment was photographed in four materials and two lights (`lab/out/cloth`, `lab/out/soft`):
+**Plaster, not plastic** (replaced the same evening by "One place for every surface" below; what was tried here still counts) (25 December 2026, the owner: "I wanted to fix the look plastic/glossy light feeling on the models"). In the drawings nothing shines and the light is cream. In the game every shape without a material of its own was `SmoothPlastic`: a hard white spot under every lamp. The same moment was photographed in four materials and two lights (`lab/out/cloth`, `lab/out/soft`):
 
 | Tried | What one sees |
 |---|---|
@@ -135,6 +135,75 @@ Now: `Road/Hill` density 0.19, haze 0.55, and the hour after the low streets 0.2
 The sky stage has been photographed from outside and from the seat (`photos/blimp.luau`), the drowned town from above (`photos/dive.luau`). Still without a fair pair: the submarine under water and the balloon in the air.
 
 **Films for the trailer** (25 December 2026). Roblox records them itself (`CaptureService:StartVideoCaptureAsync`, `P.film` in `scripts/play/photos.luau`): 1920x1024, about 15 pictures a second in a hidden window, smoothed to 30. Copying the window gave empty pictures, single screenshots only 3 a second. Routes in `scripts/play/films`, cut and words in `marketing/cutlist.py`, then `python make_trailer.py`.
+
+## One place for every surface
+The owner, 25 December 2026: the game shall look like the mock-ups. Pictures: [`pictures/look-target`](pictures/look-target), `-target` is the goal, `-game` the game before, `-now` and `-before-now` are drawn outside Roblox by our own code. **Nobody has seen any of this in Roblox yet.**
+
+`src/shared/Sim/Surfaces.luau` says what every kind of thing is made of, `src/client/Kit/Surface.luau` puts it on. Shapes ask by name: `b:build({ of = "wood" })`, `Surface.put(part, "cloth")`. `tests/surface.spec.luau` fails when a file names `Plaster`, `Fabric`, `Wood` or another patterned material by itself. Exceptions: `Plain/` (stand-ins that are built only when a real part is missing) and `Sounds/Night` (listens to what the engine calls the floor).
+
+| Version | What | Mark |
+|---|---|---|
+| A | the plaster of 25 December | reference, never the default |
+| B | the calmest built-in materials: `Cardboard`, for brass and tin `Rubber` | takes over by itself when C cannot be made |
+| **C** | our own even skin: a see-through colour picture, a level relief, roughness 1 (brass 0.62) | **default** |
+| D | `SmoothPlastic`, nothing of the sky given back, no lamp with shadows inside | |
+
+**Change it:** one word, `Surfaces.DEFAULT`. In Studio also the attribute `SurfaceVersion` (A to D) of ReplicatedStorage, while the game runs. `LightVersion` is `soft` or `old`. Players never get another version than the default.
+
+**Why C, and how sure** (about 75 %):
+- The try that made everything white had a picture that was *not* see-through. With `AlphaMode.Overlay`, the default, a see-through colour map shows the colour of the part itself ([PBR textures, "Overlay"](https://create.roblox.com/docs/art/modeling/surface-appearance#overlay)). Roblox staff say that this colour underneath is tinted by the vertex colours, and only the picture is not ([forum, 2021](https://devforum.roblox.com/t/surfaceappearence-colormap-does-not-respect-baked-vertex-colors/985602)); in February 2026 somebody showed vertex colours coming through a half see-through map ([forum](https://devforum.roblox.com/t/vertex-coloring-support-for-surfaceappearance/3981469)).
+- `TintMask` is no way: it is "not affected by `MeshPart.Color`" (same page).
+- **Against it:** the roughness map alone gave white spots here, and we do not know why. C brings all three maps, as the tiles and slabs of `Road/Skins` do. That a wholly see-through map behaves like a half see-through one is not shown anywhere.
+- In a ViewportFrame painted colours do not always show ([forum, 2026](https://devforum.roblox.com/t/viewport-issues-with-vertex-color/4433191)), so mirror and portraits take the skin off (`Surface.bare`).
+
+**If C is wrong, take B**, then D. B has no pattern one sees, but it is a little less matt and, by its picture, about a quarter darker than plaster.
+
+**The built-in materials, measured** in Roblox's own pictures ([list of their maps](https://create.roblox.com/docs/parts/materials#base-materials)), 420 pixels each:
+
+| Material | colour spread | stains | roughness | relief |
+|---|---|---|---|---|
+| Cardboard | 2.1 % | 0.8 % | 0.67 | 6 |
+| Plaster | 2.5 % | 1.3 % | 0.95 | 18 |
+| Concrete | 2.7 % | 1.4 % | 0.71 | 7 |
+| Rubber | 3.0 % | 0.6 % | 0.58 | 2 |
+| Leather | 4.0 % | 1.5 % | 0.46 | 22 |
+| Fabric | 6.9 % | 0.7 % | 0.89 | 27 |
+| Wood | 11.9 % | 2.1 % | 0.63 | 17 |
+
+**What it costs.** The number of drawn parts is the same in all versions. C: four pictures of 16 x 16 for the whole game, 4 KB, and one small object in every mesh that wears it. B and D: nothing. All three save about 3.3 MB of pictures that are no longer painted at the start (brush strokes 1 MB, knit, fur, waxed cloth, threads, leaves).
+
+**Keep a pattern:** floorboards, cobbles, slabs, brick, the grass beside the road, painted pictures (quilt, runner, curtains, drawings). **Lost theirs:** walls, ceilings, counters, coats, hats, fur, seats, tree tops, the white and yellow of the bus. With the knit the woven tartans of Arthur's dressing gown and Marge's skirt went as well; stripes that are painted into the shape stay.
+
+## Light like the mock-up
+`src/shared/Sim/SoftLight.luau`, on by default. Dark brown was black for three reasons: violet light in the shadow, contrast added twice (landscape and `Moments/Mood`), and few strong lamps.
+
+| | before | now |
+|---|---|---|
+| light in the shadow, hill | 96, 86, 116 | 124, 108, 111 |
+| contrast, landscape and picture | 0.09 and 0.06 | 0.045 and 0 |
+| lamps over the seats | 0.54, 15 studs | 0.44, 18 studs |
+| lamp of the driver | orange | cream |
+| lamps of places, station, depot | | 18 % weaker, a third closer to cream |
+| bloom | 0.34 | 0.2 |
+
+Storm keeps four fifths of its dark, dive and fog all of it. **Guess for the picture `corner-game`** (`scripts/look_guess.py` takes the old contrast off and lifts the shadows as far): nearly black 12.7 % to 6.0 %, blown out 3.5 % to 0 %. It is arithmetic on a picture, not a photograph.
+
+## Colours and shapes, the same evening
+Drawn with our own code, at least three rounds each. What was weakest, and what it is now:
+
+| Place | Weakest | Now |
+|---|---|---|
+| driver's corner | grey slabs of doors, green counter, yellow veneer | mahogany doors with a thin frame and a round knob, caramel top. Honey is a step darker, because no grain takes light away any more |
+| aisle | seat backs, wall panels and folded benches nearly black and empty | a step lighter, a lighter rail, one thin gold frame as on the walls |
+| trees | single light leaves like crumbs on a dark ball | three soft tones: sun on top, own colour, cool shade (`Kit/Leaf`) |
+| far houses and hills | one flat colour each | lines of boards, rows of tiles, window frames, a door; slopes get paler with distance and warmer on top. At most 3 % more triangles in a scene (Shelter), most below 1 % |
+| low streets | doors and bricks black | the darkest keep a plum or a brown. The fog stays |
+| workshop | grey floor, heavy roof | warm planks, lighter roof boards |
+| yard of the depot | a brown bar for a wall | a darker foot and stones that look out |
+
+**Left on purpose:** the title picture and the pictures of the stage screen: they are mock-ups already. Shapes of kids, grown-ups, paws, balloon, storm bear and Lantern Fish: beside the mock-ups only their surface was different.
+
+**Decide it:** `bash scripts/photos.sh looktarget 230 scripts/play/photos/looktarget.luau`, some four minutes: five spots in every version at the same moment. Then `lookall` for one picture of every place.
 
 ## How we judge
 Pictures from real play, not from arranged corners. Transitions as a sheet of 12 frames. Somebody who knows nothing of the game looks at them next to these:

@@ -12,6 +12,7 @@
 A landscape that has its own water (Road/River) says with land.surface(road) where it stands and how much the bus swims. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
+local Surface = require(script.Parent.Kit.Surface)
 local Road = script.Parent.Road
 local Carve = require(Road.Kit.Carve)
 local Look = require(Road.Look)
@@ -36,7 +37,7 @@ local LACE = 74
 export type Water = any
 
 local function flat(parent: Instance, name: string, size: Vector3): Part
-	local p = Carve.part(parent, size, cf(0, DOWN, 0), DEEP)
+	local p = Carve.part(parent, size, cf(0, DOWN, 0), DEEP, "sweet")
 	p.Name = name
 	p.CastShadow = false
 	return p
@@ -90,7 +91,7 @@ function Water.new(kit: any, bus: any, road: any): any
 			local h = height(x, z)
 			return h * edge + 0.04, Color3.new(1, 1, 1)
 		end)
-		local near = b:build({ smooth = 180, uv = TILE / 4, name = "Near" })
+		local near = b:build({ smooth = 180, uv = TILE / 4, name = "Near", of = "sweet" })
 		if near then
 			near.CastShadow = false
 			near.Color = DEEP
@@ -158,7 +159,7 @@ function Water.plan(self: any, plan: any, n: number)
 				}
 			do
 				local p = flat(self.folder, "Plate" .. i, q[1])
-				p.Material = Enum.Material.Neon
+				Surface.put(p, "glow")
 				p.Transparency = 1
 				local under = Carve.tiles(p, Enum.NormalId.Bottom, lace, 46, c(236, 255, 250))
 				local over = Carve.tiles(p, Enum.NormalId.Top, lace, LACE, c(236, 244, 246))
@@ -247,7 +248,7 @@ function Water.under(self: any, dt: number, y: number, look: Vector3, here: Vect
 			local p: Part = q.part
 			local show = up and (i < 5 or y > BusPlan.HEIGHT + 1.4)
 			p.Transparency = if not show then 1 elseif k > 0.5 then 0.12 else 0.04
-			p.Material = if k > 0.5 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			Surface.put(p, if k > 0.5 then "glow" else "plain")
 			p.Reflectance = if k > 0.5 then 0 else 0.3
 			p.Color = tone
 			p.CFrame = cf(q.at + v3(0, y + swell, 0))

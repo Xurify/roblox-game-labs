@@ -611,7 +611,7 @@ function Blimp.build(s: Skin.Skin, model: Model): Blimp
 		q.name = name
 		local part = b:build(q)
 		if part then
-			if not q.material then
+			if q.of ~= "metal" then
 				Carve.dress(part, weave)
 			end
 			part.Name = name
@@ -654,7 +654,7 @@ function Blimp.build(s: Skin.Skin, model: Model): Blimp
 			for _, off in { -2.6, 2.6 } do
 				local foot = v3(x * 7.2, s:roof(7.2), z + off)
 				table.insert(feet, foot)
-				local line = Carve.part(folder, v3(1, 0.2, 0.2), CFrame.identity, ROPE, Enum.Material.Fabric)
+				local line = Carve.part(folder, v3(1, 0.2, 0.2), CFrame.identity, ROPE, "cloth")
 				line.Name = "Rope"
 				line.Shape = Enum.PartType.Cylinder
 				line.CastShadow = false
@@ -687,8 +687,8 @@ function Blimp.build(s: Skin.Skin, model: Model): Blimp
 		end
 	end
 
-	local PLAIN: Mesh.BuildOptions = { smooth = 45, material = Enum.Material.Plaster }
-	local METAL: Mesh.BuildOptions = { smooth = 45, material = Enum.Material.Metal }
+	local PLAIN: Mesh.BuildOptions = { smooth = 45, of = "paint" }
+	local METAL: Mesh.BuildOptions = { smooth = 45, of = "metal" }
 	local NEON: Mesh.BuildOptions = { smooth = 60, material = Enum.Material.Neon }
 	local function plain(o: Mesh.BuildOptions): Mesh.BuildOptions
 		return table.clone(o :: any) :: any

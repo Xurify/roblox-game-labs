@@ -13,6 +13,7 @@ local Shape = require(Folk.Shape)
 local Dress = require(Folk.Dress)
 local Big = require(Folk.Big)
 local Puff = require(Folk.Puff)
+local Surface = require(script.Parent.Parent.Parent.Kit.Surface)
 local hex, v2, v3, cf, ang = Shape.hex, Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, pi, clamp, abs, max, min = math.sin, math.cos, math.pi, math.clamp, math.abs, math.max, math.min
 local WHITE, BLACK = Shape.WHITE, Shape.BLACK
@@ -747,7 +748,8 @@ do
 			local fog = Instance.new("Part")
 			fog.Anchored, fog.CanCollide, fog.CanTouch, fog.CanQuery, fog.CastShadow = true, false, false, false, false
 			fog.Size, fog.Transparency = Vector3.one * 0.05, 1
-			fog.Color, fog.Material = hex("EEF4FF"), Enum.Material.SmoothPlastic
+			fog.Color = hex("EEF4FF")
+			Surface.put(fog, "plain")
 			local round = Instance.new("SpecialMesh")
 			round.MeshType = Enum.MeshType.Sphere
 			round.Parent = fog

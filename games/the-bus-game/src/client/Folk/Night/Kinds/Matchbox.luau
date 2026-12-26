@@ -132,7 +132,7 @@ function Matchbox.jobs(c: any): { [string]: () -> MeshPart? }
 			)
 		end
 		b:shade({ low = 0.85, high = 1.05, grain = 0.03 })
-		return b:build({ smooth = 60, material = Enum.Material.Sand, name = if s < 0 then "MateL" else "MateR", uv = 3 })
+		return b:build({ smooth = 60, of = "sand", name = if s < 0 then "MateL" else "MateR", uv = 3 })
 	end
 	return {
 		torso = function()
@@ -177,7 +177,7 @@ function Matchbox.jobs(c: any): { [string]: () -> MeshPart? }
 			return Carve.wear(
 				b:build({
 					smooth = 30,
-					material = if c.tin then Enum.Material.Metal else Enum.Material.SmoothPlastic,
+					of = if c.tin then "metal" else "plain",
 					name = "Box",
 					reflectance = if c.tin then 0.12 else 0,
 				}),
@@ -286,7 +286,7 @@ function Matchbox.jobs(c: any): { [string]: () -> MeshPart? }
 			b:shade({ low = 0.75, high = 1.05, grain = 0.03, under = 0.1 })
 			return b:build({
 				smooth = 30,
-				material = if c.tin then Enum.Material.Metal else Enum.Material.SmoothPlastic,
+				of = if c.tin then "metal" else "plain",
 				name = "Tray",
 			})
 		end,
@@ -342,7 +342,7 @@ function Matchbox.jobs(c: any): { [string]: () -> MeshPart? }
 			b:shade({ low = 0.85, high = 1.06, grain = 0.03, under = 0.2 })
 			return b:build({
 				smooth = 60,
-				material = if c.tin then Enum.Material.SmoothPlastic else Enum.Material.Sand,
+				of = if c.tin then "plain" else "sand",
 				name = "MatchHead",
 				uv = 3,
 				reflectance = if c.tin then 0.1 else 0,
@@ -380,7 +380,7 @@ function Matchbox.jobs(c: any): { [string]: () -> MeshPart? }
 				b:lathe({ v2(0.325, 0.05), v2(0.34, 0.07), v2(0.34, 0.13), v2(0.32, 0.15) }, 22, at, c.mark)
 			end
 			b:shade({ low = 0.8, high = 1.15, grain = 0.05 })
-			return b:build({ smooth = 45, material = Enum.Material.Fabric, name = "SmallHat", uv = 1 })
+			return b:build({ smooth = 45, of = "cloth", name = "SmallHat", uv = 1 })
 		end,
 		eyes = function()
 			return Carve.eyes(0.17, EYE, Carve.INK, 0.25)
@@ -391,26 +391,26 @@ function Matchbox.jobs(c: any): { [string]: () -> MeshPart? }
 		armA = function()
 			local b = Mesh.new()
 			Carve.limb(b, 0.6, 0.12, 0.1, 0.1, c.sleeve)
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Arm", uv = 1 })
+			return b:build({ smooth = 70, of = "cloth", name = "Arm", uv = 1 })
 		end,
 		armB = function()
 			local b = Mesh.new()
 			Carve.limb(b, 0.4, 0.1, 0.1, 0.13, c.sleeve)
 			b:lathe({ v2(0.1, -0.48), v2(0.14, -0.47), v2(0.14, -0.4), v2(0.1, -0.39) }, 10, nil, c.glove)
 			Carve.mitt(b, -0.46, 0.12, c.glove)
-			return b:build({ smooth = 60, material = Enum.Material.Fabric, name = "Glove", uv = 1 })
+			return b:build({ smooth = 60, of = "cloth", name = "Glove", uv = 1 })
 		end,
 		legA = function()
 			local b = Mesh.new()
 			Carve.limb(b, 0.44, 0.13, 0.11, 0.11, c.sleeve)
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Leg", uv = 1 })
+			return b:build({ smooth = 70, of = "cloth", name = "Leg", uv = 1 })
 		end,
 		legB = function()
 			local b = Mesh.new()
 			Carve.limb(b, 0.24, 0.11, 0.1, 0.11, c.sleeve)
 			b:lathe({ v2(0.13, -0.32), v2(0.15, -0.28), v2(0.12, -0.14) }, 10, nil, c.glove)
 			b:blob(v3(0.25, 0.17, 0.46), 2, cf(0, -0.29, -0.1), c.hat:Lerp(Carve.INK, 0.8))
-			return b:build({ smooth = 60, material = Enum.Material.Fabric, name = "Shoe", uv = 1 })
+			return b:build({ smooth = 60, of = "cloth", name = "Shoe", uv = 1 })
 		end,
 		bag = function() -- half a walnut with a handle
 			local b = Mesh.new()
@@ -426,7 +426,7 @@ function Matchbox.jobs(c: any): { [string]: () -> MeshPart? }
 			)
 			b:blob(Vector3.one * 0.1, 1, cf(0, 0.1, -0.21), hex("E8BC55"))
 			b:shade({ low = 0.7, high = 1.15, grain = 0.12 })
-			return b:build({ smooth = 60, material = Enum.Material.Wood, name = "Walnut", uv = 1 })
+			return b:build({ smooth = 60, of = "wood", name = "Walnut", uv = 1 })
 		end,
 	}
 end

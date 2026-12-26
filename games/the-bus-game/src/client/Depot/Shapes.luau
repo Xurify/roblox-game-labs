@@ -10,6 +10,7 @@ local Homes = require(Client.Road.Kit.Homes)
 local Weave = require(Client.Road.Kit.Weave)
 local Mesh = require(Client.Kit.Mesh)
 local DepotPlan = require(ReplicatedStorage.Shared.DepotPlan)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Shapes = {}
 export type Pair = { body: MeshPart?, glow: MeshPart? }
@@ -36,6 +37,17 @@ local function wall(b: Mesh.Builder)
 		local frame = CFrame.lookAt(from, to) * ang(0, pi / 2, 0) -- x runs along the wall
 		b:box(v3(long, 5.4, 1.6), 0.1, frame * cf(long / 2, 2.7, 0), STONE)
 		b:box(v3(long + 0.6, 0.5, 2.3), 0.14, frame * cf(long / 2, 5.6, 0), CAP)
+		-- a darker foot, and stones that look out of the plaster: 60 studs of one colour were a brown bar
+		b:box(v3(long, 1, 1.9), 0.08, frame * cf(long / 2, 0.5, 0), rock)
+		for i = 1, math.floor(long / 3.4) do
+			local k = math.noise(i * 1.7, long, 2)
+			b:box(
+				v3(1.2 + k, 0.5, 1.72),
+				0.05,
+				frame * cf(i * 3.4 + k * 2, 2 + (i * 7 % 5) * 0.62, 0),
+				if i % 3 == 0 then CAP else rock:Lerp(STONE, 0.4)
+			)
+		end
 		-- pillars, so that it is a wall and not a bar
 		for i = 0, math.floor(long / 13) do
 			local x = 1.4 + i * (long - 2.8) / math.floor(long / 13)
@@ -206,10 +218,10 @@ function Shapes.build(): { house: { Pair }, lamp: Pair, yard: Pair, green: Pair,
 	left += 1
 	task.spawn(function()
 		local tree = Green.tree(2, Green.LEAVES[2], false)
-			:build({ name = "YardTree", smooth = 60, material = Enum.Material.Concrete, uv = 8 })
+			:build({ name = "YardTree", smooth = 60, of = "leaf", uv = 8 })
 		local leaves = Weave.leaves()
-		if tree and leaves then
-			(tree :: any).TextureContent = leaves
+		if tree then
+			Surface.picture(tree, leaves)
 		end
 		out.tree.body = tree
 		left -= 1

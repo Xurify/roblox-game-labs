@@ -4,6 +4,7 @@
   wrong: something scrapes along the floor of the bus. ]]
 local Fx = require(script.Parent.Parent.Trouble.Fx)
 local Pieces = require(script.Parent.Pieces)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local It = {}
 It.__index = It
@@ -39,7 +40,7 @@ function It.sign(self: any)
 		self.bulbs = {}
 		for i = 1, 2 do
 			local b = Fx.shape("drop", v3(1.9, 2.3, 1.9), cf(0, -400, 0), WARM, self.box)
-			b.Material = Enum.Material.Neon
+			Surface.put(b, "glow")
 			local l = Instance.new("PointLight")
 			l.Color, l.Range, l.Brightness = WARM, 40, 2
 			l.Parent = b

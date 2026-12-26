@@ -163,7 +163,6 @@ local function sheet(s: Skin.Skin, name: string, color: Color3): MeshPart?
 	local part = Carve.set(b, nil, CFrame.identity, { smooth = 70, name = name })
 	if part then
 		Carve.dress(part, Paints.brush())
-		part.Reflectance = 0.03
 	end
 	return part
 end
@@ -687,7 +686,7 @@ local function glass(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
 		for _, side in { "L", "R" } do
 			local home = cf(if side == "L" then -8.86 else 8.86, HEAD - 0.15, z)
 				* ang(0, if side == "L" then pi else 0, 0)
-			local p = Carve.part(model, v3(0.05, high - 0.2, wide - 0.2), home * cf(0, -high / 2, 0), TINT)
+			local p = Carve.part(model, v3(0.05, high - 0.2, wide - 0.2), home * cf(0, -high / 2, 0), TINT, "sweet")
 			p.Name = "Glass"
 			p.Transparency = 0.93
 			p.CastShadow = false
@@ -761,7 +760,7 @@ local function glass(s: Skin.Skin, holes: { [string]: Skin.Hole }, model: Model)
 				Carve.face(m, rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1], out)
 			end
 		end
-		local pane = Carve.set(m, model, CFrame.identity, { smooth = 80, name = "Glass" })
+		local pane = Carve.set(m, model, CFrame.identity, { smooth = 80, name = "Glass", of = "sweet" })
 		if pane then
 			pane.Transparency = 0.94
 			pane.Color = TINT
@@ -805,7 +804,7 @@ local function door(model: Model): ({ Moving }, { BasePart })
 		for i = 1, 2 do
 			local home = cf(8.98, 0, DOOR_Z - NARROW / 2 + 0.03 + (i - 1) * (wide + 0.03))
 			local part = Mesh.place(template, home, model)
-			local pane = Carve.part(part, v3(0.05, 4.7, wide - 0.5), home * cf(0, 6.2, mid), TINT)
+			local pane = Carve.part(part, v3(0.05, 4.7, wide - 0.5), home * cf(0, 6.2, mid), TINT, "sweet")
 			pane.Transparency = 0.92
 			pane.CastShadow = false
 			pane.Name = "Pane"
@@ -908,7 +907,7 @@ local function hatch(model: Model): (Moving?, Moving?)
 	if wheel then
 		wheel.CastShadow = false
 	end
-	local pane = Carve.part(part, v3(0.06, 1.6, 1.6), home * cf(mid) * ang(0, pi / 2, 0), TINT)
+	local pane = Carve.part(part, v3(0.06, 1.6, 1.6), home * cf(mid) * ang(0, pi / 2, 0), TINT, "sweet")
 	pane.Shape = Enum.PartType.Cylinder
 	pane.Transparency = 0.9
 	pane.CastShadow = false

@@ -19,6 +19,8 @@ local Heaven = require(script.Parent.Heaven)
 local Pools = require(script.Parent.Pools)
 local Things = require(script.Parent.DepotThings)
 
+local Surface = require(script.Parent.Parent.Kit.Surface)
+
 local Life = {}
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local c = Color3.fromRGB
@@ -67,6 +69,7 @@ function Life.start(model: Model, doors: { [string]: { BasePart } }, moving: Thi
 		p.Transparency = 1
 		p.Name = "HallLight"
 		local l = Instance.new(class :: any) :: any
+		power, color = Surface.lamp(power, color)
 		l.Color, l.Range, l.Brightness = color, range, power
 		l.Shadows = false
 		for k, v in o or {} do
@@ -256,8 +259,7 @@ function Life.start(model: Model, doors: { [string]: { BasePart } }, moving: Thi
 		p.Shape = Enum.PartType.Cylinder
 		signal[i] = p
 	end
-	local box =
-		Carve.part(model, v3(2.4, 4.8, 0.8), cf(14.6, 6.6, Hall.FRONT + 1.1), c(40, 44, 62), Enum.Material.Metal)
+	local box = Carve.part(model, v3(2.4, 4.8, 0.8), cf(14.6, 6.6, Hall.FRONT + 1.1), c(40, 44, 62), "metal")
 	box.Name = "Signal"
 	local G = Hall.GATE
 	for i = 0, 18 do

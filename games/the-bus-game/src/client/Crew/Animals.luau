@@ -11,6 +11,7 @@ local Mesh = require(client.Kit.Mesh)
 local Carve = require(client.Road.Kit.Carve)
 local Paint = require(client.Road.Kit.Paint)
 local Art = require(client.Bus.Inside.Art)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Animals = {}
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
@@ -154,6 +155,9 @@ local ROSE = c(232, 142, 128)
 
 -- short hair, painted with a fine brush downwards. Nearly white: the colours of the mesh show through
 local function fur(): Content?
+	if not Surface.woven() then
+		return nil -- threads and hairs belong to the old look (docs/look.md)
+	end
 	return Art.once("fur", function()
 		return Paint.image(192, 192, function(px: number, py: number)
 			local bend = math.noise(px * 0.02, py * 0.02, 5) * 9
@@ -667,7 +671,7 @@ function Animals.get(name: string): Set
 			smooth = 70,
 			name = "Paw",
 			uv = 1.1,
-			material = if name == "toad" then nil else Enum.Material.Fabric,
+			of = if name == "toad" then nil else "wool",
 		}))
 	end
 	local jobs: { [string]: () -> MeshPart? } = {

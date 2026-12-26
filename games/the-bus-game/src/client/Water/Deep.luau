@@ -16,6 +16,7 @@ local Paints = require(script.Parent.Parent.Bus.Paints)
 local Stations = require(game:GetService("ReplicatedStorage").Shared.Sim.Stations)
 local Tune = require(game:GetService("ReplicatedStorage").Shared.Sim.Tune)
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Deep = {}
 Deep.__index = Deep
@@ -216,7 +217,7 @@ function Deep.new(parent: Instance, road: any): Deep
 		local p = Instance.new("Part")
 		p.Name = "Bubble"
 		p.Shape = Enum.PartType.Ball
-		p.Material = Enum.Material.Glass
+		Surface.put(p, "glass")
 		p.Color = c(206, 244, 246)
 		p.Transparency, p.Reflectance = 0.45, 0.25
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
@@ -296,7 +297,7 @@ local function pocket(self: any, dist: number, shapes: { { any } }, key: string)
 		local p = Instance.new("Part")
 		p.Name = "Pocket"
 		p.Shape = Enum.PartType.Ball
-		p.Material = Enum.Material.ForceField
+		Surface.raw(p, Enum.Material.ForceField)
 		p.Color = c(186, 246, 246)
 		p.Transparency = -0.1
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false

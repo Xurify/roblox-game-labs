@@ -717,6 +717,7 @@ The owner wants 240 frames a second and never less beauty for it. Lines marked *
 | Triangles in the picture * | 1.2 million; a kid 10,000, a crew animal 14,000, a house 25,000, the bus 180,000 |
 | Figures at once | 12 kids + 4 crew + 6 others. The mirror draws the kids a second time |
 | Lights with shadows | 3 in all: two in the bus, one outside. No light in a figure except the glow of a lantern |
+| What a thing is made of | `of = "wood"` in `Mesh.build`, `Surface.put(part, "wood")` for the rest: names in `Shared/Sim/Surfaces`. Never a patterned `Enum.Material` in a file of your own; `Neon` and `Glass` are free. A lamp that goes on is `"glow"` |
 | Open EditableMeshes | 6 in the whole game, in one queue: always `src/client/Kit/Mesh`, never a copy. `build` may return nil: show the stand-in |
 | New pictures (EditableImage) | 256 x 256 as a rule, 12 for each part *, closed after use |
 | Ready to play | bus, workshop, first shelter, hare, snow fox and duckling. The rest is made on the first roads |

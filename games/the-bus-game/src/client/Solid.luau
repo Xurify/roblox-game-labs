@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
+local Surface = require(script.Parent.Kit.Surface)
 
 local Solid = {}
 local v3, cf = Vector3.new, CFrame.new
@@ -246,7 +247,7 @@ local function putCones(r: Rect?)
 					then Enum.PartType.Block
 					elseif n == 5 then Enum.PartType.Ball
 					else Enum.PartType.Cylinder
-				p.Material = if n == 5 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+				Surface.put(p, if n == 5 then "glow" else "plain")
 				p.Color = c[3]
 				p.Size = if n == 1 or n == 5 then c[1] else v3(c[1].Y, c[1].X, c[1].Z)
 				p.CFrame = cf(x, y + c[2], z)

@@ -11,6 +11,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Glide = require(ReplicatedStorage.Shared.Sim.Glide)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Mood = {}
 
@@ -50,6 +51,11 @@ local LIGHT = { "Ambient", "OutdoorAmbient", "Brightness", "EnvironmentSpecularS
 local base: { [string]: any } = {}
 local mine: { [string]: any } = {}
 local BLACK = Color3.new()
+
+-- the picture is hardly made harder any more: that turned dark mahogany into black (docs/look.md)
+local function hard(outside: number): number
+	return if Surface.light == "soft" then 0.01 * outside else 0.06 - 0.02 * outside
+end
 
 function Mood.step(dt: number)
 	local moving = false
@@ -93,11 +99,14 @@ function Mood.step(dt: number)
 		effect.TintColor = Color3.new(c.R * t, c.G * t, c.B * t)
 		effect.Brightness = all.bright.x
 		effect.Saturation = all.saturation.x
-		effect.Contrast = all.contrast.x + 0.06 - 0.02 * o
+		effect.Contrast = all.contrast.x + hard(o)
 	end
 end
 effect.TintColor = IN
 effect.Saturation = 0
-effect.Contrast = 0.06
+effect.Contrast = hard(0)
+Surface.onChange(function()
+	effect.Contrast = all.contrast.x + hard(all.outside.x)
+end)
 
 return Mood

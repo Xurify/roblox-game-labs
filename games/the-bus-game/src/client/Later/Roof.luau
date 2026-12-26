@@ -168,7 +168,7 @@ function Roof.new(o: any): any
 end
 
 local function put(self: any, b: any, name: string, smooth: number?): MeshPart?
-	local part = b:build({ smooth = smooth or 45, name = name, material = Enum.Material.SmoothPlastic })
+	local part = b:build({ smooth = smooth or 45, name = name, of = "plain" })
 	if part then
 		part.CastShadow = false
 		part.Parent = self.folder

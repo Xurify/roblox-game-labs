@@ -20,6 +20,7 @@ local Goods = require(client.Folk.Goods)
 local Animals = require(script.Parent.Animals)
 local Badge = require(script.Parent.Badge)
 local Coat = require(script.Parent.Coat)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Figure = {}
 Figure.__index = Figure
@@ -410,7 +411,7 @@ function Figure.shine(b: BasePart, i: number, k: number, top: number, flicker: n
 	local on = clamp((k - (i - 1) * step) / step, 0, 1)
 	local dead = i * step > top + 0.01
 	b.Color = if dead then DEAD else DIM:Lerp(LIT, on * flicker)
-	b.Material = Enum.Material.SmoothPlastic
+	Surface.put(b, "plain")
 end
 function Figure.glow(self: any, k: number, top: number)
 	self.brave, self.top = k, top

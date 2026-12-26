@@ -5,6 +5,8 @@ swallows while petrol runs through it. All points are in the frame of the statio
   Rope.new(parent, frame, n, radius, colour) -> rope      n pieces
   rope:lay(a, b, long)                 hangs still between a and b
   rope:step(dt, a, b, long, flow)      rope:draw(base) ]]
+local Surface = require(script.Parent.Parent.Kit.Surface)
+
 local Rope = {}
 Rope.__index = Rope
 local v3 = Vector3.new
@@ -17,7 +19,7 @@ function Rope.new(parent: Instance, _: CFrame, n: number, r: number, col: Color3
 		p.Shape = shape
 		p.Size = size
 		p.Color = col
-		p.Material = Enum.Material.SmoothPlastic
+		Surface.put(p, "plain")
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
 		p.CastShadow = shape == Enum.PartType.Cylinder
 		p.Parent = parent

@@ -35,7 +35,6 @@ local WALK = -1.44 -- everybody steps on -1.5
 local LOW = -2.1
 local RAIL = Scenes.DECK
 local SUN = v3(-0.88, 0.27, -0.46).Unit
-local MATT = Enum.Material.Concrete -- under a painted picture it only takes the shine away
 
 local kit: { [string]: MeshPart } = {}
 local cobbles: Content?, cloth: Content?, felt: Content?, leaf: Content? = nil, nil, nil, nil
@@ -114,7 +113,7 @@ local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, beh
 end
 local NEON: Mesh.BuildOptions = { material = Enum.Material.Neon, color = GLOW }
 
-local LEAF: Mesh.BuildOptions = { smooth = 60, material = MATT, uv = 8 }
+local LEAF: Mesh.BuildOptions = { smooth = 60, of = "leaf", uv = 8 }
 local FLOWERS = {
 	{ c(250, 240, 220), c(250, 214, 120) },
 	{ c(214, 88, 74), c(240, 150, 96) },
@@ -1081,14 +1080,11 @@ local land: Types.Land = {
 			table.insert(jobs, f)
 		end
 		job(function()
-			Carve.dress(
-				finish("street", street(), { smooth = 80, uv = TILE, material = Enum.Material.Concrete }),
-				cobbles
-			)
+			Carve.dress(finish("street", street(), { smooth = 80, uv = TILE, of = "matt" }), cobbles)
 			finish("walk1", walk(3))
-			Carve.dress(finish("garden", garden(), { smooth = 60, material = MATT, uv = 26 }, 240), felt)
-			Carve.dress(finish("banks", banks(), { smooth = 60, material = MATT, uv = 26 }, 240), felt)
-			Carve.dress(finish("meadow", meadow(), { smooth = 60, material = MATT, uv = 26 }, 420), felt)
+			Carve.dress(finish("garden", garden(), { smooth = 60, of = "matt", uv = 26 }, 240), felt)
+			Carve.dress(finish("banks", banks(), { smooth = 60, of = "matt", uv = 26 }, 240), felt)
+			Carve.dress(finish("meadow", meadow(), { smooth = 60, of = "matt", uv = 26 }, 420), felt)
 		end)
 		for i = 1, math.min(2, #Street.ALL) do
 			local make = Street.ALL[i]
@@ -1140,7 +1136,7 @@ local land: Types.Land = {
 		for i, o in KNOLLS do
 			job(function()
 				local b, g = Green.knoll(o)
-				Carve.dress(finish("knoll" .. i, b, { smooth = 50, material = MATT, uv = 20 }, 330), cloth)
+				Carve.dress(finish("knoll" .. i, b, { smooth = 50, of = "matt", uv = 20 }, 330), cloth)
 				finish("knoll" .. i .. "Lit", g, NEON, 330)
 			end)
 		end
@@ -1170,7 +1166,7 @@ local land: Types.Land = {
 				end
 			end
 			Carve.dress(
-				finish("land", ground, { smooth = 180, uv = LAND, material = Enum.Material.Grass }),
+				finish("land", ground, { smooth = 180, uv = LAND, of = "turf" }),
 				Weave.land(Valley.CLOTH, c(96, 112, 62))
 			)
 		end)
@@ -1274,7 +1270,7 @@ local land: Types.Land = {
 		for i = 1, 5 do
 			job(function()
 				local b, g = Valley.quilt(i * 11, -CELL / 2, CELL / 2, 3, 1 + i % 2)
-				Carve.dress(finish("quilt" .. i, b, { smooth = 60, material = MATT, uv = 20 }, 520), cloth)
+				Carve.dress(finish("quilt" .. i, b, { smooth = 60, of = "matt", uv = 20 }, 520), cloth)
 				finish("quilt" .. i .. "Lit", g, NEON, 520)
 			end)
 		end

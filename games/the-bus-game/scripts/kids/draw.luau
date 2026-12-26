@@ -138,8 +138,8 @@ local function built(b, o)
 	P.geo =
 		{ p = b.p, c = b.c, f = b.f, u = b.u, mid = (lo + hi) / 2, full = hi - lo, smooth = o.smooth, uv = o.uv or 4 }
 	P.Size, P.CFrame, P.Name = hi - lo, R.CFrame.new(), o.name or "Mesh"
-	P.shiny = o.material ~= R.Enum.Material.Fabric
-	P.neon = o.material == R.Enum.Material.Neon
+	P.shiny = o.of == "sweet" or (o.reflectance or 0) > 0 or o.material == R.Enum.Material.Glass
+	P.neon = o.material == R.Enum.Material.Neon or o.of == "glow"
 	P.Color = o.color or P.Color
 	P:SetAttribute("Offset", P.geo.mid)
 	return P
@@ -179,8 +179,9 @@ local function req(n)
 			return { w = w, h = h, fn = fn }
 		end
 	elseif string.find(p, "Folk/Shape$") then
+		-- a knit only where the game draws one: process.args[4] = "woven" shows the old look
 		r.cloth = function(what)
-			return what
+			return if process.args[4] == "woven" then what else nil
 		end
 	elseif string.find(p, "Folk/Carve$") then
 		r.dress = function() end
@@ -205,7 +206,15 @@ function load_(p)
 	local file = if fs.isFile(p .. ".luau") then p .. ".luau" else p .. "/init.luau"
 	local env = {
 		script = node(p),
-		require = req,
+		-- the Sim modules ask for each other by "./Name"
+		require = function(n)
+			if type(n) == "string" then
+				local dir = string.match(p, "^(.*)/[^/]+$")
+				local up, name = string.match(n, "^(%.+)/(.+)$")
+				return req(node((if up == ".." then string.match(dir, "^(.*)/[^/]+$") else dir) .. "/" .. name))
+			end
+			return req(n)
+		end,
 		game = game_,
 		workspace = {
 			CurrentCamera = camera,

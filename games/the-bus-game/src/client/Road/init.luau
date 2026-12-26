@@ -59,6 +59,7 @@ local Stations = require(Shared.Sim.Stations)
 local Tune = require(Shared.Sim.Tune)
 local SkyWay = require(Shared.Sim.SkyWay)
 local Standing = require(Shared.Sim.Standing)
+local Surface = require(script.Parent.Kit.Surface)
 
 local Road = {}
 Road.__index = Road
@@ -1553,7 +1554,8 @@ local function lamps(self: Road, scene: Scene, d: number, dt: number)
 			for _, l in self.lights do
 				if not l.item then
 					l.item = item
-					l.light.Color = item.lampColor or Color3.fromRGB(255, 186, 110)
+					local _, color = Surface.lamp(1, item.lampColor or Color3.fromRGB(255, 186, 110))
+					l.light.Color = color
 					break
 				end
 			end
@@ -1564,7 +1566,7 @@ local function lamps(self: Road, scene: Scene, d: number, dt: number)
 		if item and item.lamp then
 			l.part.CFrame = self.frame * item.base * CFrame.new(item.lamp)
 			local far = math.abs(item.s - d - 6)
-			l.light.Brightness = (scene.land.lampLight or 0.8)
+			l.light.Brightness = Surface.lamp(scene.land.lampLight or 0.8, l.light.Color)
 				* math.clamp((110 - far) / 60, 0, 1)
 				* (if item.glow then item.shown else 1)
 		elseif l.light.Brightness > 0 then

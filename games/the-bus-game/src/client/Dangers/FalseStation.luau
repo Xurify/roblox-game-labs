@@ -4,6 +4,7 @@
   wrong: the hose comes over and licks the windscreen. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Words = require(ReplicatedStorage.Shared.Words) :: any
+local Surface = require(script.Parent.Parent.Kit.Surface)
 local Station = (require :: any)(script.Parent.Parent.Station)
 local Fx = require(script.Parent.Parent.Trouble.Fx)
 
@@ -116,7 +117,8 @@ function It.step(self: any, dt: number): boolean?
 		if x:IsA("PointLight") then
 			x.Brightness = 0
 		else
-			x.Material, x.Color = Enum.Material.SmoothPlastic, OFF
+			x.Color = OFF
+			Surface.put(x, "plain")
 		end
 	end
 	if mode == "lick" then

@@ -596,18 +596,18 @@ end
 
 type Recipe = { make: () -> Mesh.Builder, o: Mesh.BuildOptions, dress: boolean?, turf: boolean? }
 Make.RECIPES = {
-	walls = { make = Make.walls, o = { smooth = 35, material = Mat.WoodPlanks, uv = 6 } },
-	bench = { make = Make.bench, o = { smooth = 55, material = Mat.SmoothPlastic } },
-	roof = { make = Make.roof, o = { smooth = 55, material = Mat.Metal, uv = 6 } },
-	barrel = { make = Make.barrel, o = { smooth = 40, material = Mat.Wood, uv = 4 } },
-	lamp = { make = Make.lamp, o = { smooth = 60, material = Mat.SmoothPlastic } },
-	pole = { make = Make.pole, o = { smooth = 50, material = Mat.SmoothPlastic } },
-	plate = { make = Make.plate, o = { smooth = 40, material = Mat.SmoothPlastic } },
-	tree = { make = Make.tree, o = { smooth = 50, material = Mat.SmoothPlastic } },
-	rock = { make = Make.rock, o = { smooth = 45, material = Mat.Slate, uv = 6 } },
-	lantern = { make = Make.lantern, o = { smooth = 50, material = Mat.Metal } },
-	box = { make = Make.box, o = { smooth = 35, material = Mat.Wood, uv = 6 } },
-	wide = { make = Make.wide, o = { smooth = 80, material = Mat.SmoothPlastic, uv = 18 }, turf = true },
+	walls = { make = Make.walls, o = { smooth = 35, of = "boards", uv = 6 } },
+	bench = { make = Make.bench, o = { smooth = 55, of = "plain" } },
+	roof = { make = Make.roof, o = { smooth = 55, of = "metal", uv = 6 } },
+	barrel = { make = Make.barrel, o = { smooth = 40, of = "wood", uv = 4 } },
+	lamp = { make = Make.lamp, o = { smooth = 60, of = "plain" } },
+	pole = { make = Make.pole, o = { smooth = 50, of = "plain" } },
+	plate = { make = Make.plate, o = { smooth = 40, of = "plain" } },
+	tree = { make = Make.tree, o = { smooth = 50, of = "plain" } },
+	rock = { make = Make.rock, o = { smooth = 45, of = "stone", uv = 6 } },
+	lantern = { make = Make.lantern, o = { smooth = 50, of = "metal" } },
+	box = { make = Make.box, o = { smooth = 35, of = "wood", uv = 6 } },
+	wide = { make = Make.wide, o = { smooth = 80, of = "plain", uv = 18 }, turf = true },
 	cloud = { make = Green.cloud, o = { smooth = 80, material = Mat.Neon, name = "Cloud" } },
 } :: { [string]: Recipe }
 for i = 1, 3 do
@@ -615,25 +615,25 @@ for i = 1, 3 do
 		make = function()
 			return Green.high(i)
 		end,
-		o = { smooth = 180, material = Mat.SmoothPlastic },
+		o = { smooth = 180, of = "plain" },
 	}
 	Make.RECIPES["mat" .. i] = {
 		make = function()
 			return Green.mat(i)
 		end,
-		o = { smooth = 0, material = Mat.SmoothPlastic },
+		o = { smooth = 0, of = "plain" },
 	}
 	Make.RECIPES["pebbles" .. i] = {
 		make = function()
 			return Green.pebbles(i)
 		end,
-		o = { smooth = 40, material = Mat.Slate, uv = 3 },
+		o = { smooth = 40, of = "stone", uv = 3 },
 	}
 	Make.RECIPES["stone" .. i] = {
 		make = function()
 			return Make.stone(i)
 		end,
-		o = { smooth = 50, material = Mat.Slate, uv = 5 },
+		o = { smooth = 50, of = "stone", uv = 5 },
 	}
 end
 -- these are also needed upside down, for the water

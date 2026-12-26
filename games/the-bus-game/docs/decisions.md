@@ -445,3 +445,18 @@ The owner wants 240 pictures a second and a world that is as pretty as before. L
 Pictures, before on the left: `docs/pictures/speed/frame-*.jpg`. Count again with `scripts/bench_speed/census.sh <place> <out> tour` and `pairs.py`.
 
 **240 pictures a second is not reached or proven.** The hidden Studio stops at 60 and does not tell how long the graphics card takes. On the quiet PC the main thread needed 5.7 ms for a middle frame of trip 1 and 10.6 ms of trip 6, half of it background building that takes more when frames are long; 240 leaves 4.17 ms.
+
+## The look of the mock-ups (2026-12-25)
+Everything about it, with the measurements and links: [`look.md`](look.md), "One place for every surface", "Light like the mock-up", "Colours and shapes". Nobody has seen it in Roblox yet.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Every surface comes from one table, in four versions, with a switch in Studio | Three guesses about the material were wrong. The next one has to be one word to change | the owner's brief | one more thing to know when you build a shape |
+| Default: a see-through skin of our own (C), and `Cardboard` when the engine refuses it | [Overlay shows the part's own colour where the map is see-through](https://create.roblox.com/docs/art/modeling/surface-appearance#overlay), and [the vertex colours tint that](https://devforum.roblox.com/t/surfaceappearence-colormap-does-not-respect-baked-vertex-colors/985602) | documentation and two forum threads; about 75 % | a roughness map alone gave white spots here, nobody knows why |
+| `Cardboard` and not `Rubber` for B | Fewest spread of colour and rougher; measured in Roblox's own pictures | measured | its picture is darker than plaster |
+| No knit, threads, brush strokes, hairs | "coats and hats have none", and the mock-up has none | the owner's brief | tartans went as well |
+| More light in the shadow, weaker lamps, half the contrast | Dark mahogany was black, yellow burnt out | arithmetic on one real picture | **Guess** until photographed |
+| Mirror and portraits show things without the skin | [Painted colours do not always show in a ViewportFrame](https://devforum.roblox.com/t/viewport-issues-with-vertex-color/4433191) | one report | in the mirror a coat is a trace less matt |
+| Trees in three soft tones instead of a picture of leaves | From the road the picture was noise that shone at the edges | seen in our own drawings | close up a crown is plainer |
+
+**Dropped:** `TintMask` (it does not take the colour of the part), a `MaterialVariant` (its pictures cannot be set by a script while the game runs, so it would need uploads).

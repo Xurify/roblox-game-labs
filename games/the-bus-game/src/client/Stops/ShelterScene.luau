@@ -22,6 +22,7 @@ local Scene = {}
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, noise = math.sin, math.cos, math.noise
 local c = Color3.fromRGB
+local Surface = require(script.Parent.Parent.Kit.Surface)
 local Mat = Enum.Material
 local G, HOME = BusPlan.GROUND, Make.HOME
 local WARM = c(255, 184, 104)
@@ -120,7 +121,7 @@ export type Scene = {
 
 local function light(p: BasePart, class: string, range: number, power: number, color: Color3?): any
 	local l = Instance.new(class :: any) :: any
-	l.Color = color or WARM
+	power, l.Color = Surface.lamp(power, color or WARM)
 	l.Range = range
 	l.Brightness = power
 	l.Shadows = false

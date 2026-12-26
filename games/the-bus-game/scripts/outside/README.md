@@ -16,6 +16,17 @@ A third word shows one thing more: `cloth`, `dry`, `boat`, `dive` (the lever), `
 
 Copy `bus.html` beside `bus.js`, replace the word DATA in it with `bus.js`, open it in a headless browser, wait for `window.ready`, call `shot([x, y, z], [look at x, y, z], angle)` and take a screenshot. Carpet, floor and curtain colours are copied by hand from `Inside/Art.luau`, because pictures cannot be painted outside Roblox. New things on the bus appear by themselves if `Inside.new` or `Shell.build` builds them.
 
+Or all views of `docs/pictures/look-target` at once, about 10 s:
+
+    node scripts/outside/bus.mjs bus.js <folder with three.min.js> <folder for the pictures> [corner aisle bus ...]
+
+## A whole landscape, a stop, the workshop
+
+    lune run scripts/outside/world hill.js HILL 480 School    # HILL LOW RIVER SKY or NONE; the stop is optional
+    node scripts/outside/world.mjs hill.js <folder with three.min.js> <folder for the pictures> hill- '{"seat":[[-3,7,-16],[0,6,-90],70]}'
+
+The real `Road` lays the landscape 480 studs into a leg, the real `Places` carve the stop: a file of `Places/Spots`, a family (`fam_03`), `Workshop`, `Station`, `Hall` or `Yard`. It prints the triangles of the largest shape: the engine refused 17,000.
+
 ## Every kid, painted and real
 
     lune run scripts/outside/faces "$PWD" faces.json who.js [kid_56 ...]    # about 3 s a kid

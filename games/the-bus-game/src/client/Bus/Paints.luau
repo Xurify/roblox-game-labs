@@ -3,6 +3,7 @@
 -- Paints: the painted surfaces of the bus. Each picture is made once, in the background, and shared.
 local Road = script.Parent.Parent.Road
 local Paint = require(Road.Kit.Paint)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Paints = {}
 
@@ -81,6 +82,9 @@ Paints.coats = {
 
 -- Paint that was put on by hand, long ago: long strokes, thin places, scratches. One tile is 8 studs
 function Paints.brush(): Content?
+	if not Surface.woven() then
+		return nil -- streaks and threads belong to the old look (docs/look.md)
+	end
 	return once("brush", function()
 		local n = 512
 		local tau = math.pi * 2
@@ -216,6 +220,9 @@ end
 
 -- Plain weave, nearly white, so that the colours of a mesh show through it.
 function Paints.weave(): Content?
+	if not Surface.woven() then
+		return nil -- streaks and threads belong to the old look (docs/look.md)
+	end
 	return once("weave", function()
 		local n = 192
 		return Paint.image(n, n, function(px: number, py: number)

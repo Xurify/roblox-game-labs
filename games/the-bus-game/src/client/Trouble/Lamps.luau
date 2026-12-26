@@ -9,6 +9,7 @@ local Fx = require(script.Parent.Fx)
 local Props = require(script.Parent.Props)
 local Tools = require(script.Parent.Tools)
 local Hurt = require(script.Parent.Hurt)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Lamps = {}
 Lamps.__index = Lamps
@@ -239,6 +240,7 @@ function Lamps.build(self: any)
 		e.bowl = p:add(kit.bowl, at, true)
 		e.ring = p:add(kit.ring, e.hinge, true)
 		e.pane = p:add(kit.pane, e.hinge, true)
+		Surface.put(e.pane.part, "sweet")
 		e.pane.part.Transparency = 0.7
 		e.pane.part.CastShadow = false
 		e.oldFoot, e.oldBall = p:add(kit.oldFoot, at, true), p:add(kit.oldBall, at, true)
@@ -403,7 +405,7 @@ local function one(self: any, e: any, q: number, dt: number, i: number)
 	local neon = e.glow > 0.3
 	if neon ~= e.neon then
 		e.neon = neon
-		e.newBall.part.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		Surface.put(e.newBall.part, if neon then "glow" else "plain")
 	end
 	e.newBall.part.Color = if neon then c(120, 104, 92):Lerp(c(214, 170, 112), e.glow) else c(250, 246, 240)
 	e.light.Brightness = e.glow * (if self.left then 0 else 1.6)

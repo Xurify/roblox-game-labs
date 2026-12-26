@@ -1,6 +1,9 @@
 --!strict
 -- Look: light, air and colour of a landscape, and the mist that hides the change from one to the next.
 local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoftLight = require(ReplicatedStorage.Shared.Sim.SoftLight)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Look = {}
 
@@ -142,7 +145,22 @@ Look.black = 0 -- read it: how black the water is
 Look.surge = 0 -- a wave of the big storm goes through the street under water: 0 to 1 (Water/Deep)
 local yaw = 0 -- how far the bus has turned, degrees
 Look.gloom = 0 -- read it: 0 golden evening, 1 the storm has eaten all colour
-local function mixed(l: Light): Light
+local function soften(l: Light): Light
+	if Surface.light ~= "soft" then
+		return l
+	end
+	local k = SoftLight.calm({ gloom = gloom, wet = Look.wet, murk = murk, hall = hall })
+	if k <= 0 then
+		return l
+	end
+	local out = table.clone(l)
+	local a = l.ambient
+	out.ambient = Color3.fromRGB(SoftLight.shadow(a.R * 255, a.G * 255, a.B * 255, k))
+	out.contrast = SoftLight.contrast(l.contrast, k)
+	out.bloom = SoftLight.bloom(l.bloom or 0.32, k)
+	return out
+end
+local function blended(l: Light): Light
 	l = crossed(l)
 	local storm = l.storm
 	if storm and gloom > 0 then
@@ -201,6 +219,9 @@ local function mixed(l: Light): Light
 		out[name] = if typeof(there) == "Color3" then here:Lerp(there, hall) else here + (there - here) * hall
 	end
 	return out :: any
+end
+local function mixed(l: Light): Light
+	return soften(blended(l))
 end
 -- under a bridge: 0 to 1, how much of the light of the sky is gone. Lamps stay as they are
 local shade = 0
@@ -345,7 +366,8 @@ function Look.apply(l: Light, veil: number)
 	light(l)
 	Lighting.ColorShift_Top = l.moonColor
 	Lighting.EnvironmentDiffuseScale = 0
-	Lighting.EnvironmentSpecularScale = l.shine or 0.35
+	-- in D everything is smooth plastic: what it gives back of the sky would be a shine on all of it
+	Lighting.EnvironmentSpecularScale = if Surface.version == "D" then 0 else l.shine or 0.35
 	bloom.Intensity = l.bloom or 0.32
 	bloom.Size = 28
 	bloom.Threshold = 1.3
@@ -411,5 +433,11 @@ function Look.veil(l: Light, veil: number)
 	air.Color = l.air:Lerp(l.mist, veil)
 	air.Decay = l.decay:Lerp(l.mist, veil)
 end
+
+Surface.onChange(function()
+	if last then
+		Look.apply(last, lastVeil)
+	end
+end)
 
 return Look

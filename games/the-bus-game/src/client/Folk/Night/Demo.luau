@@ -7,17 +7,28 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Folk = require(script.Parent)
+local Surface = require(script.Parent.Parent.Parent.Kit.Surface)
 
 local Demo = {}
 Demo.folk = {} :: { any }
 local v3, cf = Vector3.new, CFrame.new
 
-local function part(parent: Instance, size: Vector3, at: CFrame, color: string, material: Enum.Material?): Part
+local function part(
+	parent: Instance,
+	size: Vector3,
+	at: CFrame,
+	color: string,
+	material: (Enum.Material | string)?
+): Part
 	local p = Instance.new("Part")
 	p.Anchored, p.CanCollide, p.CanQuery = true, false, false
 	p.Size, p.CFrame = size, at
 	p.Color = Color3.fromHex(color)
-	p.Material = material or Enum.Material.SmoothPlastic
+	if typeof(material) == "EnumItem" then
+		Surface.raw(p, material)
+	else
+		Surface.put(p, (material :: string?) or "plain")
+	end
 	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 	p.Parent = parent
 	return p
@@ -49,7 +60,7 @@ end
 function Demo.bus(parent: Instance): Folder
 	local f = Instance.new("Folder")
 	f.Name = "FolkDemoBus"
-	part(f, v3(BusPlan.WIDTH, 0.4, BusPlan.LENGTH), cf(0, -0.2, 0), "7A4B34", Enum.Material.WoodPlanks)
+	part(f, v3(BusPlan.WIDTH, 0.4, BusPlan.LENGTH), cf(0, -0.2, 0), "7A4B34", "floorboards")
 	part(f, v3(BusPlan.WIDTH, 0.3, BusPlan.LENGTH), cf(0, BusPlan.HEIGHT, 0), "EAD9B4")
 	for x = -1, 1, 2 do
 		local w = BusPlan.WIDTH / 2
@@ -65,8 +76,8 @@ function Demo.bus(parent: Instance): Folder
 		end
 		for row = 1, BusPlan.ROWS do
 			local s = BusPlan.seat(row, if x < 0 then "L" else "R")
-			part(f, v3(3.4, 0.7, 2.9), s * cf(0, -0.35, -0.05), "F0977A", Enum.Material.Fabric)
-			part(f, v3(3.4, 2.5, 0.5), s * cf(0, 0.95, 1.5), "F0977A", Enum.Material.Fabric)
+			part(f, v3(3.4, 0.7, 2.9), s * cf(0, -0.35, -0.05), "F0977A", "cloth")
+			part(f, v3(3.4, 2.5, 0.5), s * cf(0, 0.95, 1.5), "F0977A", "cloth")
 			part(f, v3(0.4, 1.5, 2.2), s * cf(-1.2, -1.4, 0), "3B3340")
 			part(f, v3(0.4, 1.5, 2.2), s * cf(1.2, -1.4, 0), "3B3340")
 		end

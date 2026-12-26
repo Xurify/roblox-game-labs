@@ -119,7 +119,7 @@ function Walkie.part(nika: boolean): BasePart?
 	local b = Mesh.new()
 	Walkie.carve(b, nika)
 	b:shade({ low = 0.92, high = 1.04, grain = 0.02, under = 0.12 })
-	return Shape.bake(b, { smooth = 50, material = Enum.Material.SmoothPlastic, reflectance = 0.02, name = "Walkie" })
+	return Shape.bake(b, { smooth = 50, of = "plain", reflectance = 0.02, name = "Walkie" })
 end
 
 -- ---------------------------------------------------------------- what it says

@@ -28,6 +28,14 @@ export type Ridge = {
 	cloth: number?,
 }
 
+-- light on the crest, its own colour, and mist at the foot. A high hill catches more of the light than a low one
+local SUNNY = c(255, 222, 176)
+local function shade(q: Ridge, y: number, h: number): Color3
+	local high = clamp((h - q.base) / q.wave, 0, 1)
+	local top = q.top:Lerp(SUNNY, (0.16 + 0.16 * high) * clamp(1 - y / 0.2, 0, 1))
+	return top:Lerp(q.foot, clamp(y * 1.5, 0, 1))
+end
+
 -- one sixth of the ring. Every row of hills is dark at its edge and lost in mist at its foot
 function Far.ring(sector: number, rows: { Ridge }): B
 	local b = Mesh.new()
@@ -51,8 +59,7 @@ function Far.ring(sector: number, rows: { Ridge }): B
 				local low = -160 + (h + 160) * (1 - y)
 				local back = if k == 1 then 60 else 0
 				local patch = 1 + noise(x * 21, z * 21, k * 3 + n) * (q.cloth or 0)
-				ids[i][k] =
-					b:vert(out + v3(x * back, low, z * back), tone(q.top:Lerp(q.foot, clamp(y * 1.5, 0, 1)), patch))
+				ids[i][k] = b:vert(out + v3(x * back, low, z * back), tone(shade(q, y, h), patch))
 			end
 			if q.trees and i % 2 == 0 and noise(x * 9, z * 9, n) > 0 then
 				b:lathe(

@@ -24,7 +24,6 @@ local c = Color3.fromRGB
 local pi, sin, clamp = math.pi, math.sin, math.clamp
 local tone = Homes.tone
 local GLOW = c(168, 116, 62)
-local MATT = Enum.Material.Concrete
 local TILE = 16
 local WATER = Shore.WATER
 local BRIDGE = -74 -- so far to the left
@@ -53,7 +52,7 @@ local function finish(name: string, b: Carve.Builder?, o: Mesh.BuildOptions?, be
 	return part
 end
 local NEON: Mesh.BuildOptions = { material = Enum.Material.Neon, color = GLOW }
-local LEAF: Mesh.BuildOptions = { smooth = 60, material = MATT, uv = 8 }
+local LEAF: Mesh.BuildOptions = { smooth = 60, of = "leaf", uv = 8 }
 local LEAVES = { c(196, 168, 92), c(150, 156, 92), c(206, 140, 84) }
 
 -- wet stones, dark in the gutters, no kerb: the river takes a little of it every year
@@ -156,7 +155,7 @@ land = {
 				poses[i + 1] = cf(0, 0, (0.5 - i / 3) * (TILE + 1.2))
 			end
 			Carve.ribbon(b, poses, ROAD, 0.08)
-			Carve.dress(finish("street", b, { smooth = 80, uv = TILE, material = MATT, reflectance = 0.05 }), cobbles)
+			Carve.dress(finish("street", b, { smooth = 80, uv = TILE, of = "matt", reflectance = 0.05 }), cobbles)
 			for i = 1, 2 do
 				local k = Mesh.new()
 				local rng = Random.new(i * 5)
@@ -184,12 +183,7 @@ land = {
 		for i = -4, L // Things.LONG + 9 do
 			job(function()
 				Carve.dress(
-					finish(
-						"land" .. i,
-						Things.ground(i * Things.LONG, L),
-						{ smooth = 70, material = MATT, uv = 26 },
-						300
-					),
+					finish("land" .. i, Things.ground(i * Things.LONG, L), { smooth = 70, of = "matt", uv = 26 }, 300),
 					felt
 				)
 			end)
@@ -243,7 +237,7 @@ land = {
 		do
 			job(function()
 				local b, g = Green.knoll(o)
-				Carve.dress(finish("knoll" .. i, b, { smooth = 50, material = MATT, uv = 20 }, 420), cloth)
+				Carve.dress(finish("knoll" .. i, b, { smooth = 50, of = "matt", uv = 20 }, 420), cloth)
 				finish("knoll" .. i .. "Lit", g, NEON, 420)
 			end)
 		end

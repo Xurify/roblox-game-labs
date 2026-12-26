@@ -3,6 +3,7 @@
 -- Carve: the shapes and painted cloth all passengers are made of. Everything faces -Z, sizes in studs.
 local Mesh = require(script.Parent.Kit.Mesh)
 local Paint = require(script.Parent.Kit.Paint)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Carve = {}
 local v2, v3, cf = Vector2.new, Vector3.new, CFrame.new
@@ -248,7 +249,7 @@ function Carve.lids(x: number, size: Vector3, c: Color3, lash: Color3?): MeshPar
 		end
 		b:tube(line, math.max(0.018, size.Y * 0.055), 5, c:Lerp(BLACK, 0.78))
 	end
-	return b:build({ smooth = 60, material = Enum.Material.Fabric, name = "Lids", uv = 1.5 })
+	return b:build({ smooth = 60, of = "cloth", name = "Lids", uv = 1.5 })
 end
 
 function Carve.smile(b: Mesh.Builder, at: CFrame, w: number, deep: number, r: number, c: Color3)
@@ -426,7 +427,7 @@ end
 
 function Carve.wear(part: MeshPart?, picture: Content?): MeshPart?
 	if part and picture then
-		part.TextureContent = picture
+		Surface.picture(part, picture)
 		part:SetAttribute("Dressed", true)
 	end
 	return part
@@ -457,10 +458,10 @@ local function neutral(what: string): Content?
 	return plain[what]
 end
 function Carve.dress(part: MeshPart)
-	if part:GetAttribute("Dressed") then
+	if part:GetAttribute("Dressed") or not Surface.woven() then
 		return
 	end
-	if part.Material == Enum.Material.Fabric then
+	if Surface.is(part, "cloth", "wool") then
 		part.TextureContent = neutral("felt") :: Content
 	elseif part.Name == "LampIron" or part.Name == "Suitcase" or part.Name == "Boot" then
 		part.TextureContent = neutral("enamel") :: Content

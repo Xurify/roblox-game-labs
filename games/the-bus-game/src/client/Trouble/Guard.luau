@@ -61,7 +61,7 @@ function Guard.load()
 	end
 	b:tube(loop, 0.04, 5, IRON)
 	b:shade({ low = 0.8, high = 1.08, grain = 0.05 })
-	wood = b:build({ smooth = 30, name = "Trestle", material = Enum.Material.Wood })
+	wood = b:build({ smooth = 30, name = "Trestle", of = "wood" })
 	local g = Mesh.new()
 	g:lathe({ v2(0, -0.42), v2(0.36, -0.42), v2(0.44, 0), v2(0.34, 0.5), v2(0, 0.5) }, 16, at)
 	glass = g:build({ smooth = 80, name = "Flame", material = Enum.Material.Neon, color = c(150, 106, 62) })

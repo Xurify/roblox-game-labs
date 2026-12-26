@@ -1,6 +1,7 @@
 --!strict
 -- Puff: soft round clouds, drops and little stars that burst out and shrink away. No smoke pictures, only felt balls.
 local RunService = game:GetService("RunService")
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Puff = {}
 type Bit = {
@@ -29,7 +30,7 @@ local function take(what: string): BasePart
 			(q :: Part).Shape = Enum.PartType.Ball
 		end
 		q.Anchored, q.CanCollide, q.CanTouch, q.CanQuery, q.CastShadow = true, false, false, false, false
-		q.Material = Enum.Material.SmoothPlastic
+		Surface.put(q, "plain")
 		p = q
 	end
 	return p :: BasePart

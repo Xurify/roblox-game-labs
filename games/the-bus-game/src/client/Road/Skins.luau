@@ -7,6 +7,7 @@ planks. Every picture repeats at its edges and lies on a mesh by its box project
 The engine wants live pictures for these maps, so they count against the 80 MB of this client: small maps only. ]]
 local AssetService = game:GetService("AssetService")
 local Pace = require(script.Parent.Parent.Kit.Pace)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Skins = {}
 
@@ -255,7 +256,7 @@ function Skins.wear(part: MeshPart?, name: string, tint: Color3?): MeshPart?
 	if part and skin then
 		local own = skin:Clone();
 		(own :: any).Color = tint or Color3.new(1, 1, 1)
-		own.Parent = part
+		Surface.own(part, own)
 	end
 	return part
 end

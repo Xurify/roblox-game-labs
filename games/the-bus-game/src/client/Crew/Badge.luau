@@ -148,7 +148,7 @@ local function cut(n: number, bent: boolean): MeshPart?
 		b.p[i] = q
 	end
 	-- felt takes no shine
-	return b:build({ smooth = 48, name = "Badge" .. n, material = Enum.Material.Fabric, uv = 3 })
+	return b:build({ smooth = 48, name = "Badge" .. n, of = "cloth", uv = 3 })
 end
 
 local made: { [string]: MeshPart | boolean } = {}

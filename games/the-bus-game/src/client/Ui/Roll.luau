@@ -154,7 +154,7 @@ local function case(): MeshPart?
 		)
 	end
 	b:shade({ low = 0.84, high = 1.08, under = 0.25, grain = 0.04 })
-	return b:build({ smooth = 45, name = "Board", material = Enum.Material.SmoothPlastic, reflectance = 0.04 })
+	return b:build({ smooth = 45, name = "Board", of = "plain", reflectance = 0.04 })
 end
 
 -- small warm bulbs around it. Every second one is a part of its own, so that they can take turns

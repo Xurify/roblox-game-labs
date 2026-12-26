@@ -12,6 +12,7 @@ local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
 local Mesh = require(Client.Kit.Mesh)
 local Craft = require(script.Parent.Craft)
 local House = require(script.Parent.House)
+local Surface = require(script.Parent.Parent.Parent.Kit.Surface)
 
 local Live = {}
 Live.__index = Live
@@ -141,7 +142,7 @@ local function dot(self: Live, at: Vector3): Part
 end
 function Live.light(self: Live, at: Vector3, range: number, power: number, shadows: boolean?, col: Color3?): PointLight
 	local l = Instance.new("PointLight")
-	l.Color = col or WARM
+	power, l.Color = Surface.lamp(power, col or WARM)
 	l.Range = range
 	l.Brightness = power
 	l.Shadows = shadows == true
@@ -342,7 +343,7 @@ function Live.evening(self: Live, panes: { { any } })
 	local p = Instance.new("Part")
 	p.Name = "Evening"
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-	p.Material = Enum.Material.SmoothPlastic
+	Surface.put(p, "plain")
 	p.Color = Color3.fromRGB(38, 40, 66)
 	p.Transparency = 0.25
 	p.Size = v3(best[2] - 0.1, best[3] - 0.1, 0.04)
@@ -464,7 +465,7 @@ function Live.step(self: Live, dt: number)
 		e.k = math.min(1, e.k + dt / 0.7)
 		local k = e.k * e.k * (3 - 2 * e.k)
 		e.part.Color = Color3.fromRGB(38, 40, 66):Lerp(Color3.fromRGB(255, 196, 112), k)
-		e.part.Material = if k > 0.4 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		Surface.put(e.part, if k > 0.4 then "glow" else "plain")
 		e.light.Brightness = 1.7 * k
 	end
 	local d = self.door

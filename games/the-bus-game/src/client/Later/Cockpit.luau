@@ -89,7 +89,7 @@ local function smear(skin: any, layer: number): MeshPart?
 			b:extrude(tear(r, if i % 2 == 0 then rng:NextNumber(0.3, 1.1) else r * 0.6), 0.012, 0.004, face, col)
 		end
 	end
-	return b:build({ smooth = 70, name = "Smear" .. layer, material = Enum.Material.SmoothPlastic })
+	return b:build({ smooth = 70, name = "Smear" .. layer, of = "plain" })
 end
 local function blade(): MeshPart?
 	local b = Mesh.new()

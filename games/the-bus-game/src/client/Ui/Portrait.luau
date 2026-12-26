@@ -10,6 +10,7 @@ A ViewportFrame shows nothing in a SurfaceGui that lies in the world: there the 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Town = require(ReplicatedStorage.Shared.Town)
 local Look = require(script.Parent.Look)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Portrait = {}
 Portrait.folk = nil :: any
@@ -103,6 +104,7 @@ function Portrait.put(parent: Instance, who: Who, x: number, y: number, w: numbe
 	-- with a wall of its own it may stand there before the one who is photographed comes
 	f.Visible = false
 	local world = Instance.new("WorldModel")
+	Surface.bare(world)
 	world.Parent = f
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 24

@@ -115,7 +115,7 @@ function Spot.tree(s: Set)
 			1
 		)
 	end
-	b:shade({ low = 0.66, high = 1.1, under = 0.3, grain = 0.08, tint = c(74, 84, 62) })
+	b:shade({ low = 0.82, high = 1.1, under = 0.14, grain = 0.05 })
 	s:lay("leaf", b)
 	s:put("plain", function(f)
 		for i = 1, 30 do

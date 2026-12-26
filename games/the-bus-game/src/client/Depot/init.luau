@@ -18,6 +18,7 @@ local Words = require(ReplicatedStorage.Shared.Words)
 local Carve = require(script.Parent.Road.Kit.Carve)
 local Stones = require(script.Parent.Road.Kit.Stones)
 local Hands = require(script.Parent.Hands)
+local Surface = require(script.Parent.Kit.Surface)
 local Pictures = require(script.Parent.Ui.Pictures)
 local Stages = require(script.Parent.Ui.Stages)
 local Shapes = require(script.Shapes)
@@ -118,7 +119,8 @@ local function light(parent: Instance, at: CFrame, range: number, power: number)
 	p.Transparency = 1
 	p.CastShadow = false
 	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness, l.Shadows = WARM, range, power, false
+	l.Brightness, l.Color = Surface.lamp(power, WARM)
+	l.Range, l.Shadows = range, false
 	l.Parent = p
 end
 local function put(parent: Instance, pair: Shapes.Pair, at: CFrame)
@@ -163,7 +165,7 @@ function Depot.build(self: Depot)
 			v3(X * 2 + 60, 2, Z1 - Z0 + 60),
 			ground * cf(0, -1, (Z0 + Z1) / 2),
 			Color3.fromRGB(150, 124, 128),
-			Enum.Material.Concrete
+			"matt"
 		)
 		floor.CastShadow = false
 		Carve.tiles(floor, Enum.NormalId.Top, Stones.street(), 16, Color3.fromRGB(240, 222, 222))

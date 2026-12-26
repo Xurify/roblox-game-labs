@@ -14,6 +14,7 @@ local DemoBear = require(script.Parent.DemoBear)
 local Audit = require(script.Parent.Audit)
 local Belts = require(script.Parent.Parent.Bus.Belts)
 local Folk = require(script.Parent) :: any
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Demo = {}
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
@@ -23,11 +24,15 @@ local props: Folder = Instance.new("Folder")
 local held = false -- while a film is taken
 local also: { (number) -> () } = {} -- what else moves
 
-local function part(size: Vector3, at: CFrame, color: string, material: Enum.Material?): Part
+local function part(size: Vector3, at: CFrame, color: string, material: (Enum.Material | string)?): Part
 	local p = Instance.new("Part")
 	p.Anchored, p.CanCollide = true, false
 	p.Size, p.CFrame, p.Color = size, at, Color3.fromHex(color)
-	p.Material = material or Enum.Material.SmoothPlastic
+	if typeof(material) == "EnumItem" then
+		Surface.raw(p, material)
+	else
+		Surface.put(p, (material :: string?) or "plain")
+	end
 	p.Parent = props
 	return p
 end
@@ -84,7 +89,7 @@ local SHOW: { [string]: () -> () } = {}
 local function studio(wall: string?)
 	Lighting.ClockTime, Lighting.GeographicLatitude = 9.2, 20
 	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromHex("948890"), Color3.fromHex("B2A49C")
-	part(v3(160, 1, 120), cf(0, 39.5, 0), "9C7A5C", Enum.Material.WoodPlanks)
+	part(v3(160, 1, 120), cf(0, 39.5, 0), "9C7A5C", "floorboards")
 	part(v3(160, 60, 1), cf(0, 60, 11), wall or "7FA6A0")
 	part(v3(160, 1.1, 0.4), cf(0, 40.55, 10.4), "E9DCC0")
 end
@@ -381,8 +386,8 @@ function SHOW.box()
 	kit.look(v3(1.2, 43.3, -4.6), v3(0, 41.7, 0))
 	local at = cf(0, 40, 0) * ang(0, 0.1, 0)
 	for i = -1, 1, 2 do
-		part(v3(2.9, 1.7, 0.15), at * cf(0, 0.85, i * 1.075), "8A5733", Enum.Material.WoodPlanks)
-		part(v3(0.15, 1.7, 2.3), at * cf(i * 1.375, 0.85, 0), "7A4B2C", Enum.Material.WoodPlanks)
+		part(v3(2.9, 1.7, 0.15), at * cf(0, 0.85, i * 1.075), "8A5733", "floorboards")
+		part(v3(0.15, 1.7, 2.3), at * cf(i * 1.375, 0.85, 0), "7A4B2C", "floorboards")
 	end
 	part(v3(2.7, 0.1, 2.1), at * cf(0, 0.06, 0), "3A2A30")
 	local peek = Folk.peek(kit.parent, at * cf(0, 1.7, 0), 1)
@@ -528,7 +533,7 @@ end
 function SHOW.tricks()
 	Lighting.ClockTime = 18.6
 	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromHex("3A4058"), Color3.fromHex("4A5470")
-	part(v3(90, 1, 90), cf(0, 39.5, 0), "4A5264", Enum.Material.Cobblestone)
+	part(v3(90, 1, 90), cf(0, 39.5, 0), "4A5264", "cobble")
 	part(v3(90, 40, 1), cf(0, 55, 26), "39425A")
 	local lamp = part(v3(0.5, 0.5, 0.5), cf(-5, 50, -4), "FFD9A0", Enum.Material.Neon)
 	local light = Instance.new("PointLight")
@@ -541,7 +546,7 @@ function SHOW.tricks()
 	kit.look(v3(-1.4, 47.6, -1.6), v3(0, 48.2, 4))
 	shot("hitch-face", 1)
 	wipe()
-	part(v3(90, 1, 90), cf(0, 39.5, 0), "4A5264", Enum.Material.Cobblestone)
+	part(v3(90, 1, 90), cf(0, 39.5, 0), "4A5264", "cobble")
 	-- a window of the bus, from inside
 	part(v3(12, 5, 0.4), cf(0, 42.4, 0), "8A5A4A")
 	part(v3(12, 4, 0.4), cf(0, 52, 0), "8A5A4A")

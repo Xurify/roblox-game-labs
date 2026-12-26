@@ -20,7 +20,7 @@ local WALL: number = BusPlan.INNER_X
 local BAY = 3.25 -- from the middle of a window to the posts beside it
 local POST = 0.27 -- half a post
 local LOW, HIGH = 0.38, 3.8 -- between the skirting board and the rail under the windows
-local FIELD, FRAME = Color3.fromRGB(66, 44, 36), Color3.fromRGB(50, 34, 29)
+local FIELD, FRAME = Color3.fromRGB(110, 70, 51), Color3.fromRGB(88, 56, 43)
 local GOLD = Color3.fromRGB(226, 184, 104)
 -- where the wall turns into the ceiling, above everything that lies on the shelves
 local EDGE = v3(7.68, 11.02, 0)

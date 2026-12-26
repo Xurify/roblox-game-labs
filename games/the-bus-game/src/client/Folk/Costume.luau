@@ -333,7 +333,7 @@ local function carved(lit: boolean): BasePart?
 	end
 	return Shape.bake(b, {
 		smooth = 60,
-		material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+		of = if lit then "glow" else "sweet",
 		name = if lit then "Glow" else "Face",
 	})
 end

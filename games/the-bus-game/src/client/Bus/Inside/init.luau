@@ -30,6 +30,8 @@ Places: inside.wheel.home (CFrame of the wheel), inside.boxAt, inside.model. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Config = require(ReplicatedStorage.Shared.Config)
+local SoftLight = require(ReplicatedStorage.Shared.Sim.SoftLight)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local client = script.Parent.Parent
 local Carve = require(client.Road.Kit.Carve)
@@ -90,6 +92,7 @@ type Self = typeof(setmetatable(
 		bob: number,
 		bobV: number,
 		lit: boolean,
+		look: string?, -- the light and the surfaces its lamps are set for
 		bright: number,
 		snug: number, -- 0 to 1: a happy or a quiet bus, the light is a little warmer (Cosy)
 		needle: number,
@@ -108,6 +111,7 @@ type Self = typeof(setmetatable(
 ))
 
 local WARM = Color3.fromRGB(255, 236, 208)
+local CAB, CAB_OLD = Color3.fromRGB(255, 220, 180), Color3.fromRGB(255, 178, 104)
 local HONEY = Color3.fromRGB(255, 222, 180)
 local SNUG = Color3.fromRGB(176, 104, 44) -- the same on a glowing surface, which comes out brighter than its colour
 
@@ -197,8 +201,6 @@ function Inside.new(parent: Instance): Self
 		bulb.Name = "RowLight"
 		local l = Instance.new("PointLight")
 		l.Color = WARM
-		l.Range = 15
-		l.Shadows = row == 2 or row == 4 -- two of them reach the whole bus
 		l.Parent = bulb
 		lights[row] = l
 	end
@@ -206,8 +208,6 @@ function Inside.new(parent: Instance): Self
 	cab.Transparency = 1
 	cab.Name = "CabLight"
 	local cabLight = Instance.new("PointLight")
-	cabLight.Color = Color3.fromRGB(255, 178, 104)
-	cabLight.Range = 13
 	cabLight.Parent = cab
 	local hangs: { Fittings.Hang } = {}
 	for _, list in { got.straps or {}, got.cabin.bobs, got.kept.bobs } :: { { any } } do
@@ -482,20 +482,33 @@ function Inside.step(self: Self, dt: number)
 		if k ~= l.k and l.glass then
 			local col = C.out:Lerp(C.burn, k)
 			l.glass.Color = if self.bright > 1 then col:Lerp(Color3.fromRGB(186, 142, 92), k * 0.7) else col
-			l.glass.Material = if k > 0.06 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			Surface.put(l.glass, if k > 0.06 then "glow" else "plain")
 		end
 		l.k = k
+	end
+	local soft = Surface.light == "soft"
+	local rows = if soft then SoftLight.ROWS.power else 0.54
+	local look = Surface.light .. Surface.version
+	if look ~= self.look then
+		self.look = look
+		for row, light in self.lights do
+			light.Range = if soft then SoftLight.ROWS.range else 15
+			-- two of them reach the whole bus. In D no lamp may make a hard edge or a spot
+			light.Shadows = (row == 2 or row == 4) and Surface.version ~= "D"
+		end
+		self.cab.Color = if soft then CAB else CAB_OLD
+		self.cab.Range = if soft then 15 else 13
 	end
 	for row, light in self.lights do
 		local a, b = self:glow(row * 2 - 1), self:glow(row * 2)
 		local k = (a + b) / 2
-		light.Brightness = 0.54 * k * self.bright * (1 + 0.14 * self.snug)
+		light.Brightness = rows * k * self.bright * (1 + 0.14 * self.snug)
 		light.Color = WARM:Lerp(HONEY, self.snug)
 		light.Enabled = k > 0.02
 		-- the light leans to the side that still burns
 		(light.Parent :: BasePart).Position = v3((b - a) * 3, 6.8, BusPlan.ROW_Z[row])
 	end
-	self.cab.Brightness = if self.lit then 0.5 else 0.12
+	self.cab.Brightness = if self.lit then (if soft then 0.42 else 0.5) else 0.12
 	local fun = self.fun
 	if fun then
 		fun.t += dt
@@ -524,7 +537,8 @@ function Inside.step(self: Self, dt: number)
 		if l and l.glass then
 			local col = l.glass.Color:Lerp(SNUG, 0.6 * self.snug * l.k)
 			if e.Color ~= col then
-				e.Color, e.Material = col, l.glass.Material
+				e.Color = col
+				Surface.put(e, if l.k > 0.06 then "glow" else "plain")
 			end
 		end
 	end

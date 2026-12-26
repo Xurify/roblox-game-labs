@@ -251,10 +251,19 @@ return function(W, H, o)
 						local v = make("StringValue")
 						v.Name, v.Value = name, fs.readFile(t.path .. "/" .. f)
 						table.insert(out, v)
+					elseif o.world and string.find(f, "%.luau$") and f ~= "init.luau" then
+						table.insert(out, node(t.path .. "/" .. string.gsub(f, "%.luau$", "")))
 					end
 				end
 				return out
 			end
+		end
+		if o.world and k == "IsA" then
+			return function(_, class)
+				return class == "ModuleScript"
+			end
+		elseif o.world and k == "Name" then
+			return string.match(t.path, "([^/]+)$")
 		end
 		return node(t.path .. "/" .. k)
 	end

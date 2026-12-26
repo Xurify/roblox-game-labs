@@ -12,6 +12,7 @@ work yet is there already, paler and without its light. What sits where: Sim/Das
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Dash = require(ReplicatedStorage.Shared.Sim.Dash)
+local Surface = require(script.Parent.Parent.Parent.Kit.Surface)
 
 local client = script.Parent.Parent.Parent
 local Mesh = require(client.Kit.Mesh)
@@ -521,7 +522,7 @@ end
 
 local function lamp(p: BasePart, on: boolean, color: Color3)
 	p.Color = if on then color else C.out
-	p.Material = if on then Enum.Material.Neon else Enum.Material.SmoothPlastic
+	Surface.put(p, if on then "glow" else "plain")
 end
 local function light(c: Cap, on: boolean)
 	if c.lit ~= on and c.pilot then

@@ -574,14 +574,14 @@ function Tree.load(look_: number?)
 	local shade: Mesh.Shade = { low = 0.66, high = 1.1, grain = 0.05, tint = c(72, 44, 74) }
 	local b, g = rootHalf()
 	b:shade(shade)
-	kit.root = side(b):build({ smooth = 48, name = "Roots", material = Enum.Material.Concrete }) :: any
+	kit.root = side(b):build({ smooth = 48, name = "Roots", of = "bark" }) :: any
 	kit.lit = side(g):build({ material = Enum.Material.Neon, color = c(176, 122, 62), name = "Lit" }) :: any
 	local b2, tips = crownHalf()
 	b2:shade(shade)
-	kit.crown = side(b2):build({ smooth = 48, name = "Crown", material = Enum.Material.Concrete }) :: any
+	kit.crown = side(b2):build({ smooth = 48, name = "Crown", of = "bark" }) :: any
 	for n, handful in leaves(tips) do
 		kit["leaves" .. n] = Carve.dress(
-			side(handful):build({ smooth = 60, name = "Leaves", material = Enum.Material.Concrete, uv = 8 }),
+			side(handful):build({ smooth = 60, name = "Leaves", of = "leaf", uv = 8 }),
 			Weave.leaves()
 		) :: any
 	end

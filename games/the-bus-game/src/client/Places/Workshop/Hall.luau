@@ -116,7 +116,7 @@ function Hall.roof(s: Set)
 							v3(wide, 0.22, long - 0.06),
 							0.03,
 							frame * cf(0, 0.1, 0) * ang(0, 0, -0.05),
-							vary(PINE, 0.82 + hash(j + k * 5, e * 3) * 0.24)
+							vary(PINE, 0.94 + hash(j + k * 5, e * 3) * 0.16)
 						)
 						-- the painted outside: coral, a cream line, teal below
 						b:box(
@@ -302,7 +302,7 @@ function Hall.floor(s: Set)
 				for i, q in { v2(0.04, -0.97), v2(l - 0.04, -0.97), v2(l - 0.04, 0.97), v2(0.04, 0.97) } do
 					ids[i] = b:vert(
 						v3(x + q.X, F, z + q.Y),
-						vary(c(170, 138, 110):Lerp(c(150, 128, 116), hash(k, j)), 0.84 + t * 0.26)
+						vary(c(188, 140, 98):Lerp(c(166, 128, 102), hash(k, j)), 0.88 + t * 0.2)
 					)
 				end
 				Carve.face(b, ids[1], ids[2], ids[3], ids[4], Vector3.yAxis)

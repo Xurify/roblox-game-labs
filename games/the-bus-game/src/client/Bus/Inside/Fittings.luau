@@ -153,7 +153,7 @@ function Fittings.curtains(model: Model): ({ Curtain }, (boolean) -> ())
 			b:tube({ c.at * v3(s * 2.8, 0.02, 0), c.at * v3(s * 2.8, 0.02, 0.4) }, 0.06, 6, C.brass)
 		end
 	end
-	Art.set(b, model, "Rods", { smooth = 60, material = Enum.Material.Metal, reflectance = 0.1 })
+	Art.set(b, model, "Rods", { smooth = 60, of = "metal", reflectance = 0.1 })
 	-- the bought ones have the good cloth, and gold at the hem
 	local fine = false
 	return list,

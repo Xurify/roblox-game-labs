@@ -119,7 +119,7 @@ function Lantern.jobs(c: any): { [string]: () -> MeshPart? }
 			)
 			b:shade({ low = 0.78, high = 1.05, grain = 0.02 })
 			return Carve.wear(
-				b:build({ smooth = 65, material = Enum.Material.Fabric, name = "Overcoat" }),
+				b:build({ smooth = 65, of = "cloth", name = "Overcoat" }),
 				Carve.cloth({
 					base = c.coat,
 					second = c.second,
@@ -152,7 +152,7 @@ function Lantern.jobs(c: any): { [string]: () -> MeshPart? }
 				end
 			end
 			b:shade({ low = 0.75, high = 1.08, grain = 0.04 })
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Scarf", uv = 1 })
+			return b:build({ smooth = 70, of = "cloth", name = "Scarf", uv = 1 })
 		end,
 		tail = function()
 			local b = Mesh.new()
@@ -160,7 +160,7 @@ function Lantern.jobs(c: any): { [string]: () -> MeshPart? }
 				return v3((u - 0.5) * 0.4 + v * 0.1, 0.05 - v * 1.35, -0.1 - math.sin(v * 3) * 0.12)
 			end)
 			return Carve.wear(
-				b:build({ smooth = 80, material = Enum.Material.Fabric, name = "ScarfEnd" }),
+				b:build({ smooth = 80, of = "cloth", name = "ScarfEnd" }),
 				Carve.cloth({
 					base = c.scarf,
 					second = c.scarf2,
@@ -272,7 +272,7 @@ function Lantern.jobs(c: any): { [string]: () -> MeshPart? }
 				ring[i + 1] = v3(math.cos(a) * 0.27, (if c.jar then 0.1 else 0.27) + math.sin(a) * 0.27, 0)
 			end
 			b:tube(ring, 0.045, 7, c.brass)
-			return b:build({ smooth = 60, material = Enum.Material.Metal, name = "Ring" })
+			return b:build({ smooth = 60, of = "metal", name = "Ring" })
 		end,
 		flame = function()
 			local b = Mesh.new()
@@ -346,7 +346,7 @@ function Lantern.jobs(c: any): { [string]: () -> MeshPart? }
 		armA = function()
 			local b = Mesh.new()
 			Carve.limb(b, 0.88, 0.21, 0.19, 0.18, c.coat)
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Arm", uv = 1.5 })
+			return b:build({ smooth = 70, of = "cloth", name = "Arm", uv = 1.5 })
 		end,
 		armB = function()
 			local b = Mesh.new()
@@ -358,12 +358,12 @@ function Lantern.jobs(c: any): { [string]: () -> MeshPart? }
 				c.second:Lerp(c.thread, 0.25)
 			)
 			Carve.mitt(b, -0.68, 0.15, c.mitt)
-			return b:build({ smooth = 60, material = Enum.Material.Fabric, name = "Hand", uv = 1.5 })
+			return b:build({ smooth = 60, of = "cloth", name = "Hand", uv = 1.5 })
 		end,
 		legA = function()
 			local b = Mesh.new()
 			Carve.limb(b, 1.0, 0.24, 0.2, 0.18, hex("3A3646"))
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Leg", uv = 1.5 })
+			return b:build({ smooth = 70, of = "cloth", name = "Leg", uv = 1.5 })
 		end,
 		legB = function()
 			local b = Mesh.new()
@@ -371,7 +371,7 @@ function Lantern.jobs(c: any): { [string]: () -> MeshPart? }
 			Carve.limb(b, 0.7, 0.05, 0.22, 0.22, c.boot, cf(0, -0.08, 0))
 			b:blob(v3(0.42, 0.34, 0.76), 3, cf(0, -0.72, -0.16), c.boot)
 			b:lathe({ v2(0.25, -0.44), v2(0.27, -0.4), v2(0.25, -0.33) }, 12, nil, c.brass)
-			return b:build({ smooth = 60, material = Enum.Material.Leather, name = "Boot", uv = 2 })
+			return b:build({ smooth = 60, of = "leather", name = "Boot", uv = 2 })
 		end,
 		bag = function() -- an oil can
 			local b = Mesh.new()
@@ -396,7 +396,7 @@ function Lantern.jobs(c: any): { [string]: () -> MeshPart? }
 			)
 			b:lathe({ v2(0.425, -0.3), v2(0.44, -0.27), v2(0.44, -0.14), v2(0.425, -0.11) }, 18, nil, c.scarf)
 			b:shade({ low = 0.7, high = 1.15, grain = 0.05 })
-			return b:build({ smooth = 40, material = Enum.Material.Metal, name = "OilCan", reflectance = 0.05 })
+			return b:build({ smooth = 40, of = "metal", name = "OilCan", reflectance = 0.05 })
 		end,
 	}
 	return out

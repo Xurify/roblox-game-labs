@@ -17,6 +17,7 @@ local Hooks = require(script.Hooks)
 local Animals = require(script.Animals)
 local Rack = require(script.Parent.Bus.Inside.Rack)
 local Sketch = require(script.Parent.Cosy.Sketch)
+local Surface = require(script.Parent.Kit.Surface)
 
 local Crew = {}
 Crew.__index = Crew
@@ -73,7 +74,8 @@ function Crew.thingFor(kit: any, item: string): Model?
 	if item == "plank" then
 		local m = Instance.new("Model")
 		local p = Instance.new("Part")
-		p.Size, p.Material, p.Color = v3(5, 0.34, 1.3), Enum.Material.Wood, Color3.fromRGB(196, 146, 92)
+		p.Size, p.Color = v3(5, 0.34, 1.3), Color3.fromRGB(196, 146, 92)
+		Surface.put(p, "wood")
 		p.Parent = m
 		m.PrimaryPart = p
 		return m
