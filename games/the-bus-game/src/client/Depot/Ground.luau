@@ -2,7 +2,8 @@
 --!native
 --[[ Ground: what lies and grows on the stones of the yard, and what one sees over its houses. In the frame of the yard: y = 0 is
 the ground.
-  Ground.lay(b)      two rows of worn slabs from the gate to the buses, flagstones before Lou's door, pebbles
+  Ground.lay(b)      flagstones before Lou's door, pebbles. The cobbles are the ground itself (Road/Kit/Stones): rows of slabs on top of
+                     them were dark patches that led nowhere, photographed on 25 December 2026
   Ground.grow(b)     grass along the foot of the walls, ivy, fallen leaves under the trees
   Ground.wet(b)      the dark stones round the puddles
   Ground.water(b)    the puddles
@@ -23,7 +24,8 @@ local c = Color3.fromRGB
 
 local SLAB, WORN = c(198, 172, 158), c(166, 138, 132)
 local GRASS, SUNNY, DEEP = c(122, 138, 76), c(172, 160, 92), c(78, 104, 70)
-local DAMP, SKY, EDGE = c(118, 95, 104), c(236, 190, 172), c(138, 132, 164)
+-- the middle shows the high sky, the rim the violet of the houses. Rose like the stones, it looked like mud
+local DAMP, SKY, EDGE = c(112, 98, 122), c(168, 160, 206), c(116, 114, 166)
 
 local function tone(col: Color3, k: number): Color3
 	return Color3.new(math.min(col.R * k, 1), math.min(col.G * k, 1), math.min(col.B * k, 1))
@@ -43,57 +45,10 @@ local function slab(b: B, at: CFrame, w: number, l: number, col: Color3)
 	end
 end
 
--- the way of the wheels: in through the gate, round in front of the others, and to each place
-Ground.WAYS = {
-	{ v3(-64, 0, 2), v3(-55, 0, -1), v3(-44, 0, -10), v3(-30, 0, -20), v3(-14, 0, -20), v3(-5, 0, -8) },
-	{ v3(-8, 0, -22), v3(8, 0, -22.5), v3(22, 0, -18), v3(31, 0, -7) },
-}
-Ground.GAUGE = 4.4 -- half of what lies between the wheels
 Ground.PUDDLES = { v3(26, 0, -31), v3(-29, 0, -34.5), v3(44, 0, -14) }
 local SIZE = { v3(6.4, 0, 3), v3(4.2, 0, 2.2), v3(3.4, 0, 2.1) }
 
 function Ground.lay(b: B)
-	local laid: { Vector3 } = {}
-	-- where two ways meet the first one keeps the place: one stone on the other would flicker
-	local function free(p: Vector3): boolean
-		for _, q in laid do
-			if (q - p).Magnitude < 2.3 then
-				return false
-			end
-		end
-		return true
-	end
-	for n, way in Ground.WAYS do
-		local path = Mesh.curve(way, 12)
-		for _, side in { -1, 1 } do
-			local since, i = 0, 0
-			local last: Vector3? = nil
-			for k = 1, #path - 1 do
-				local along = (path[k + 1] - path[k]).Unit
-				local p = path[k] + v3(-along.Z, 0, along.X) * side * Ground.GAUGE
-				local from = last or p
-				since = (p - from).Magnitude
-				last = from
-				if since >= 2.5 then
-					i += 1
-					last = p
-					-- here and there one is missing: that is where the grass gets through
-					local mid = (from + p) / 2
-					if (i * 5 + n + side) % 9 ~= 0 and free(mid) then
-						table.insert(laid, mid)
-						local r = noise(i * 1.3, n * 4.1, side)
-						slab(
-							b,
-							CFrame.lookAt(mid, p) * ang(0, r * 0.06, 0),
-							1.7 + r * 0.4,
-							since - 0.24,
-							SLAB:Lerp(WORN, math.clamp(0.5 + r * 1.4, 0, 1))
-						)
-					end
-				end
-			end
-		end
-	end
 	-- flagstones before Lou's door, laid by somebody who had time
 	local f = cf(0, -DepotPlan.GROUND, 0) * DepotPlan.ORIGIN:ToObjectSpace(DepotPlan.LOU) * ang(0, pi, 0)
 	for row = 0, 1 do
@@ -186,7 +141,7 @@ function Ground.grow(b: B)
 	bank(b, v3(-X, 0, Z0), v3(-X, 0, -12), v3(1, 0, 0), 3, rng)
 	bank(b, v3(-X, 0, 16), v3(-X, 0, Z1), v3(1, 0, 0), 4, rng)
 	bank(b, v3(X, 0, -9), v3(X, 0, Z1), v3(-1, 0, 0), 5, rng)
-	-- at the foot of every lamp, in the rings of the trees, and where a slab is missing
+	-- at the foot of every lamp, in the rings of the trees
 	for _, q in DepotPlan.LAMPS do
 		for i = 1, 3 do
 			tuft(b, q + v3(cos(i * 2.1) * 1.1, 0, sin(i * 2.1) * 1.1), 0.9, rng)
@@ -256,7 +211,7 @@ local function patch(b: B, i: number, y: number, grow: number, middle: Color3, r
 end
 function Ground.wet(b: B)
 	for i in Ground.PUDDLES do
-		patch(b, i, 0.035, 0.75, DAMP, DAMP)
+		patch(b, i, 0.035, 0.4, DAMP, DAMP)
 	end
 end
 function Ground.water(b: B)
