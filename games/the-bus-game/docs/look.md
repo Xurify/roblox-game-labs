@@ -224,7 +224,8 @@ Each place was drawn from where a player really stands, before and after: `docs/
 
 | Place | The three weakest things | Now | Cost |
 |---|---|---|---|
-| depot yard ([picture](pictures/look-target/two-yard.jpg)) | one bare colour for a ground; walls, trees and lamps stand on it without a join; nothing behind the houses | two rows of worn slabs from the gate to the buses, puddles, flagstones and a lamp at Lou's door, smoke from the chimney; grass and ivy at the walls, fallen leaves; two rows of hills | 2 parts, 1 % more triangles |
+| tartans and stripes ([picture](pictures/look-target/two-tartan.jpg)) | gone with the knit | back, see "One place for every surface" | 1 MB |
+| depot yard ([picture](pictures/look-target/two-yard.jpg)) | one bare colour for a ground; walls, trees and lamps stand on it without a join; nothing behind the houses | two rows of worn slabs from the gate to the buses, puddles, flagstones and a lamp at Lou's door, smoke from the chimney; grass and ivy at the walls, fallen leaves; two rows of hills | 3 parts, one of them only for the smoke, 1 % more triangles |
 | tree crowns, everywhere ([picture](pictures/look-target/two-crowns.jpg)) | dark underneath, where one looks from the road; small leaves in all directions like crumbs | hardly darker below, a cool tone instead; two larger leaves lie on each ball | 1 % fewer triangles |
 | low streets ([picture](pictures/look-target/two-low.jpg)) | the foot of the houses nearly black; every window dark; an empty pavement | a lighter foot; six more windows with light; the light of a low window lies on the stones before it | the same |
 | hill road, river, sky stage | nothing that disturbs: looked at from the seat and both sides | left as they are, only the crowns changed | |
@@ -232,7 +233,7 @@ Each place was drawn from where a player really stands, before and after: `docs/
 | troubles ([picture](pictures/look-target/two-fallen-tree.jpg)): tree, mud, tyre, boil, lamps, door | the crown of the fallen tree was dark, with a fringe of small leaves; the other five are good | clean balls in their own colours | 1 % fewer triangles |
 | Other Bus ([picture](pictures/look-target/two-other-bus.jpg)) | a black hole in the shape of a bus | night blue, one sees its rounded body, wheel and mirror before its lamps go on | the same |
 | bus with floats, submarine parts, balloon, upgrades | the red and cream beads, periscope, horns and spare wheel are clear from far and near | left as they are | |
-| Hitchhiker and Tapper ([picture](pictures/look-target/two-strangers.jpg)) | human faces, white in the eyes, a moustache, a finger like a bone | an old llama aunt and a greyhound gentleman with bead eyes, in the same coats and hats, with the same manners | 8 % more triangles in these two |
+| Hitchhiker and Tapper ([picture](pictures/look-target/two-strangers.jpg)) | human faces, white in the eyes, a moustache, a finger like a bone | an old llama aunt and a greyhound gentleman with bead eyes, in the same coats and hats, with the same manners | 8 % and 19 % more triangles in these two figures, below 1 % of a scene |
 | crew, Lana and her family, Nikita, Lou, Marge, Benno, Arthur Cole; paws and things in the hand; copycat, roof, sunny day | nothing that disturbs | left as they are, only tartans and stripes came back | |
 | dock, deep water, storm, its bear and the inside of it, Lantern Fish | dock and what swims in the deep hold up. Storm, bear and fish are painted pictures, which this drawing tool cannot show | left as they are; judged only by older photographs in `docs/pictures/storm` and `dive` | |
 
