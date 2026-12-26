@@ -20,6 +20,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Cursor = require(script.Parent.Cursor)
 local Hands = require(script.Parent.Hands)
 local Icons = require(script.Parent.HudIcons)
 local Ui = script.Parent.Ui
@@ -314,7 +315,7 @@ Settings.build(gui, {
 	end,
 	hold = function(open: boolean)
 		Hands.hold(open)
-		UserInputService.MouseIconEnabled = open or not Hands.isFree()
+		Cursor.need("settings", open)
 	end,
 })
 UserInputService.InputBegan:Connect(function(i, used)

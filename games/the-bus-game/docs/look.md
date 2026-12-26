@@ -251,3 +251,20 @@ A piece is good when it holds up beside them.
 
 ## Before a model is finished
 [`model-check.md`](model-check.md): close up, from all sides and in movement. No piece hovers, none pokes through, a shine is light and not a sticker.
+
+## Three things that stood between us and the mock-ups (25 December 2026, evening)
+The same moment was photographed in four strengths. All numbers are in `Sim/SoftLight`.
+
+| What | Cause | Now |
+|---|---|---|
+| yellow was lemon, light wood orange | a strong orange sun (255, 196, 120 at 2.7) and colours pushed up by 14 % on top | the sun has two thirds of its strength and leans to cream; no push. The yellow is mixed warmer (246, 163, 40), light wood is a step darker |
+| dark faces | the light from the sky was violet and weak | it leans to a warm grey. Nearly black on the picture of the kids: 16 % before, 3 to 6 % now |
+| pink water | it gave back 42 % of the pink sky | 14 %, and the water itself is bluer (34, 96, 128) |
+
+**Paws** (the owner: "what the fuck are my hands?"): long toes and a thumb were bald human hands. Open, a paw is a round back with four plump, paler toes in a row, no thumb, and fur over the cuff. Only a closed paw has a thumb, to hold things.
+
+**The arrow of the mouse** belongs to `client/Cursor.luau` alone. The hidden test Studio always frees the mouse, so look at `MouseIconEnabled` there, never at whether the mouse moves.
+
+**Beams of light.** A `Beam` lays the x of its picture across itself, not along (measured with one red beam alone). Drawn the other way round, one side ends in a hard line and the light looks like a pane of glass. So the picture is only soft at both sides, and `Transparency` decides how it fades along. Every beam needs a picture: without one it is a pane as well (the workshop was). Under water they stay 34 studs or more beside the road, so that hardly any falls through the bus.
+
+**Pink fog after the dive.** Roblox colours far fog with the painted sky and works a new sky in side by side over many frames; our own colour of the air was right all the time. `Look.PLUNGE` lays a thin sea colour over the picture for 80 frames. Stronger than (166, 222, 228) makes the crew green.

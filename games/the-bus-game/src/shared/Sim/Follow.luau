@@ -448,10 +448,11 @@ function on.loo(state, d)
 		state.loo = d.id
 	end
 end
+-- in a message `at` is a place, in the state it is the time it began: the clock of the alarm runs from when it is heard
 function on.danger(state, d)
 	state.danger = if d.step == "gone"
 		then nil
-		else { id = d.id, step = d.step, kind = d.kind, kid = d.kid, n = d.n, side = d.side, at = d.at }
+		else { id = d.id, step = d.step, kind = d.kind, kid = d.kid, n = d.n, side = d.side, position = d.at }
 end
 -- trip 20: the broken bus of the fakes
 function on.caller(state, d)

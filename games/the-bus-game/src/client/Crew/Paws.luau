@@ -1179,12 +1179,12 @@ function Paws.step(camera: Camera, dt: number)
 		local stride = sin(walkT + (if s > 0 then 0 else pi)) * walk
 		local restPos = spot(
 			s * (0.6 + stride * 0.015),
-			-0.8 + breath * 0.012 + stride * 0.05 - abs(cos(walkT)) * 0.03 * walk,
+			-0.83 + breath * 0.012 + stride * 0.05 - abs(cos(walkT)) * 0.03 * walk,
 			1.14 + stride * 0.1
 		)
 		-- now and then the toes move a little, each paw for itself
 		local idle = sin(time * 0.43 + phase * 5) * sin(time * 1.9 + phase * 3) * 0.05
-		local restFinger = v3(-s * (0.24 + idle), 0.5 + breath * 0.02 + stride * 0.12, -0.9).Unit
+		local restFinger = v3(-s * (0.2 + idle), 0.5 + breath * 0.02 + stride * 0.12, -0.9).Unit
 		local restThumb = v3(-s * 0.94, 0.12, 0.3 + idle).Unit
 		local restRot = pawMatrix(restFinger, restThumb)
 		local restElbow = restPos + v3(s * 0.26, -0.52, 0.34)

@@ -56,14 +56,22 @@ end
 
 -- ---------------------------------------------------------------- the way out
 local mix = make("AudioFader", "Mix") :: AudioFader
-mix.Volume = 1.375
+mix.Volume = 0.89
 -- Ceiling at -3.0 dBFS keeps 4x-oversampled true peaks strictly below -1.0 dBTP even at max volume.
 local limit = make("AudioLimiter", "Limit") :: AudioLimiter
 limit.MaxLevel = -3.0
 local speaker = make("AudioDeviceOutput", "Speaker") :: AudioDeviceOutput
+-- soft on the ear: less of the sharp tones, and what jumps out of the rest is held back (never made louder again after it)
+local soft = make("AudioEqualizer", "Soft") :: AudioEqualizer
+soft.MidRange = NumberRange.new(300, 3200)
+soft.HighGain, soft.MidGain, soft.LowGain = -6, -1.5, 0
+local calm = make("AudioCompressor", "Calm") :: AudioCompressor
+calm.Threshold, calm.Ratio, calm.Attack, calm.Release, calm.MakeupGain = -30, 3.5, 0.004, 0.18, 0
 local gameFeed = make("AudioFader", "Game") :: AudioFader
 Desk.wire(mix, gameFeed)
-Desk.wire(gameFeed, limit)
+Desk.wire(gameFeed, soft)
+Desk.wire(soft, calm)
+Desk.wire(calm, limit)
 Desk.wire(limit, speaker)
 
 local function room(name: string, decay: number, late: number, bright: number, lowGain: number?): AudioFader
@@ -233,7 +241,7 @@ function Desk.solo(on: boolean, level: number?): AudioFader
 	end
 	if not monitor then
 		local f = make("AudioFader", "Audition") :: AudioFader
-		Desk.wire(f, limit)
+		Desk.wire(f, soft)
 		monitor = f
 	end
 	monitorLevel = level or 1
@@ -257,7 +265,7 @@ function Desk.spaceTap(channel: Channel, level: number?): AudioFader
 		copyFilter.FilterType = Enum.AudioFilterType.Lowpass12dB
 		copyFilter.Q = 0.7
 		Desk.wire(tap, copyFilter)
-		Desk.wire(copyFilter, limit)
+		Desk.wire(copyFilter, soft)
 		local function sendCopy(target: AudioFader, tag: string): AudioFader
 			local f = make("AudioFader", "SpaceSend_" .. channel .. "_" .. tag) :: AudioFader
 			Desk.wire(copyFilter, f)

@@ -20,7 +20,7 @@ local c = Color3.fromRGB
 local pi, sin, cos, abs = math.pi, math.sin, math.cos, math.abs
 local C = Art.colour
 
-local YELLOW, DEEP, LINING = c(252, 202, 48), c(232, 166, 34), c(206, 128, 40)
+local YELLOW, DEEP, LINING = c(246, 183, 50), c(224, 151, 36), c(206, 128, 40)
 local WHITE = Color3.new(1, 1, 1)
 Coat.YELLOW = YELLOW
 

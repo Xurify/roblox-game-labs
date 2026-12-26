@@ -15,6 +15,7 @@ keys, sticks and thumb buttons are InputActions (Roblox's Input Action System): 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared", 20)
+local Cursor = require(script.Parent.Cursor)
 local BusPlan = require(Shared:WaitForChild("BusPlan", 20) :: any) :: any
 local Reach = require(Shared:WaitForChild("Sim", 20):WaitForChild("Reach", 20) :: any) :: any
 local Aim = require(Shared.Sim:WaitForChild("Aim", 20) :: any) :: any
@@ -155,7 +156,7 @@ end)
 function Hands.free(on: boolean)
 	free = on
 	apply()
-	UserInputService.MouseIconEnabled = not on
+	Cursor.need("start", not on)
 end
 function Hands.isFree(): boolean
 	return free

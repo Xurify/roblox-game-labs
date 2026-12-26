@@ -31,7 +31,9 @@ local clamp, sin, cos = math.clamp, math.sin, math.cos
 local DOWN = -40 -- where it waits while everything is dry
 local TILE = 128 -- the waves repeat after so many studs
 local NEAR = 512
-local DEEP, STORM = c(30, 64, 114), c(28, 46, 50)
+-- how much of the sky it gives back. With 0.42 the pink evening made mud of it
+local MIRROR = 0.14
+local DEEP, STORM = c(34, 96, 128), c(28, 46, 50)
 local LACE = 74
 
 export type Water = any
@@ -81,7 +83,7 @@ function Water.new(kit: any, bus: any, road: any): any
 	}, Water)
 	-- the river to the horizon, and round the bus a piece with real waves in it
 	self.far = flat(folder, "Far", v3(2048, 1, 2048))
-	self.far.Reflectance = 0.42
+	self.far.Reflectance = MIRROR
 	self.lacePart = flat(folder, "Lace", v3(900, 0.05, 900))
 	self.lacePart.Transparency = 1
 	task.spawn(function()
@@ -108,7 +110,7 @@ function Water.new(kit: any, bus: any, road: any): any
 				self.skin = s
 			end)
 			if not ok or not slopes then
-				near.Reflectance = 0.42
+				near.Reflectance = MIRROR
 			end
 		end
 		self.lace = Carve.tiles(self.lacePart, Enum.NormalId.Top, Pictures.lace(), LACE, c(236, 244, 246))
@@ -249,7 +251,7 @@ function Water.under(self: any, dt: number, y: number, look: Vector3, here: Vect
 			local show = up and (i < 5 or y > BusPlan.HEIGHT + 1.4)
 			p.Transparency = if not show then 1 elseif k > 0.5 then 0.12 else 0.04
 			Surface.put(p, if k > 0.5 then "glow" else "plain")
-			p.Reflectance = if k > 0.5 then 0 else 0.3
+			p.Reflectance = if k > 0.5 then 0 else MIRROR
 			p.Color = tone
 			p.CFrame = cf(q.at + v3(0, y + swell, 0))
 			local under, over = q.under, q.over

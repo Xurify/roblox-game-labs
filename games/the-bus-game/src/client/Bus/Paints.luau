@@ -70,7 +70,7 @@ end
 
 -- What the lower half can be painted in. The first is the bus everybody starts with
 Paints.coats = {
-	sun = c(252, 180, 34),
+	sun = c(246, 163, 40), -- warm like mustard: with more green in it the evening sun made it lemon
 	berry = c(214, 74, 86),
 	sea = c(52, 140, 150),
 	moss = c(122, 160, 74),
@@ -379,14 +379,15 @@ function Paints.glow(): Content?
 	end)
 end
 
--- A cone of light for a Beam: bright near the lamp, soft at the sides, with a little dust. x runs away from the lamp.
+-- A cone of light for a Beam: soft at both sides, with a little dust. A Beam lays x across itself and y along itself (measured
+-- 25 December 2026; the other way round one side ends in a hard line). How it fades along is the Transparency of the Beam.
 function Paints.beam(): Content?
 	return once("beam", function()
-		return Paint.image(256, 128, function(px: number, py: number)
-			local x, y = px / 256, abs(py / 64 - 1)
+		return Paint.image(128, 256, function(px: number, py: number)
+			local y = abs(px / 64 - 1)
 			local side = (1 - smooth(0.05, 1, y)) ^ 1.4
-			local dust = 0.8 + fbm(px * 0.03, py * 0.05, 3, 3) * 0.5
-			return 1, 1, 1, clamp(side * dust * (1 - smooth(0.55, 1, x)), 0, 1)
+			local dust = 0.8 + fbm(py * 0.03, px * 0.05, 3, 3) * 0.5
+			return 1, 1, 1, clamp(side * dust, 0, 1)
 		end)
 	end)
 end

@@ -6,7 +6,6 @@ local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared", 20)
 local Config = require(Shared:WaitForChild("Config", 20) :: any) :: any
@@ -437,7 +436,7 @@ while (not Ride.begun or assembling) and os.clock() - since < 20 do
 	task.wait()
 end
 mark("first state")
-UserInputService.MouseIconEnabled = true
+require(script.Parent.Cursor).need("start", true)
 
 -- what stands in the hall and is seen from the first place in it
 local begun = false

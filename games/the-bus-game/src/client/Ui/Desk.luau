@@ -10,6 +10,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 
+local Cursor = require(script.Parent.Parent.Cursor)
 local Cap = require(script.Parent.Cap)
 local Move = require(script.Parent.Move)
 local Set = require(script.Parent.Set)
@@ -27,6 +28,7 @@ export type Desk = {
 	key: (() -> ())?,
 	back: (() -> ())?,
 	turn: Move.Spring,
+	mouse: boolean, -- one needs the arrow for it
 	shift: Vector2, -- moves its place, units
 }
 export type Plan = {
@@ -57,6 +59,11 @@ local FROM = {
 local stack: { Desk } = {}
 local function rebind()
 	local top = stack[#stack]
+	local mouse = false
+	for _, d in stack do
+		mouse = mouse or d.mouse
+	end
+	Cursor.need("desk", mouse)
 	if not top then
 		ContextActionService:UnbindAction("SignsKey")
 		ContextActionService:UnbindAction("SignsBack")
@@ -117,6 +124,7 @@ function Desk.open(parent: Instance, o: Plan): Desk
 		frame = frame,
 		open = true,
 		turn = turn,
+		mouse = not o.still,
 		shift = Vector2.zero,
 		born = os.clock(),
 		key = o.key,
