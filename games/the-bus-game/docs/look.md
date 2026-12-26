@@ -63,6 +63,8 @@ One family of letters with character for big words, one calm one for small text.
 
 **Every piece has five states:** coming, resting (hardly alive: hangs, sways, breathes), touched, pressed, going. Coming about 250 ms with a little overshoot, going about 150 ms, pressed answers in the same frame. Everything can be interrupted half way without a jump. Every one has a small sound.
 
+**The menu is the exception** (the owner, 25 December 2026, about the clipboard with brass knobs and crooked paper: "completely change the way we do settings. I really don't like this", "it's just so gimmicky"). See "The menu" below: there a plain window wins over everything in this section.
+
 ### The pieces
 - **Title.** The bus in the depot, lamps on. The destination roll over the windscreen winds and stops at the name of the game, big enough to be the title. One brass button.
 - **Lead and courage.** Nothing on the screen: the route strip over the windscreen, and five glowing buttons on every raincoat and on your own sleeve (`contract.md`, `wear.md`).
@@ -75,6 +77,17 @@ One family of letters with character for big words, one calm one for small text.
 - **The end of a night is one long ticket.** The machine prints it, line by line: `6 home` large, the seats of the bus with a small stamp for everybody you brought, and a black thread that runs from seat to seat: that is where the one who never got on sat. Best and the next mark. A stamp comes down when it is a new best. The stub at the bottom says `Again`: press, it tears off, the doors close, you are driving.
 - **Regulars and the line map** are on the wall of the bus: photographs pinned over the windows, an enamel map with 20 lamps. Go close and the picture leans in.
 - **Loading.** The wet windscreen in the dark, wipers.
+
+## The menu
+`Ui/Board`. Pause, sound, game, controls and leaving are one window. Drawing: [`pictures/new/menu.html`](pictures/new/menu.html).
+- Straight and still: no paper, wood, brass, rope, tilt or sway. It fades in where it stands in about a tenth of a second.
+- All pages stand on the left and are one click away. The window does not move when the page changes. It opens on the page one looked at last.
+- **It belongs to this game by its colours and letters, not by props.** Cream page, green list and yellow stripe like the bus, coral for the way out, Denk One and Josefin Sans as everywhere else. A plain dark violet window came first; the owner: "The theme of this settings should match our game's feel".
+- Sliders show their number in percent. What is on or off is an ordinary switch.
+- Six volumes and no more: "Hands" and "Signs" said nothing to a player and are one slider now, "Effects".
+- On a phone it has no heading and larger lines. Keys and gamepad work as before.
+- A lost connection and a failed save are the same window, small, with a question and two buttons.
+**Not seen in Roblox yet.**
 
 ## Transitions
 **No fade to black, no cut.** The bus hides every change. The camera keeps its speed from one movement into the next. Sound starts 0.1 to 0.2 s before the picture. Never take the controls away for more than 0.4 s, except in the big ones marked *, and those can be skipped with any key. No roll above 3 degrees, nothing that makes people feel sick; `Hud.calm()` switches the strong ones off.

@@ -19,11 +19,14 @@ return function(t)
 	end)
 	t.test("every setting on the board has a place in the save", function()
 		local board = fs.readFile("src/client/Ui/Board.luau")
-		for _, kind in { "rail", "tick_" } do
+		local n = 0
+		for _, kind in { "slider", "switch" } do
 			for name in string.gmatch(board, "%f[%w_]" .. kind .. '%(%w+, %d+, "(%w+)"') do
 				t.ok(table.find(Profile.SET, name), name)
+				n += 1
 			end
 		end
+		t.eq(n, 10, "every slider and switch was found")
 	end)
 	t.test("each step of the first three trips has its own number, in the order they happen", function()
 		local seen, last = {}, Funnel.JOINED
