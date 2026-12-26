@@ -59,7 +59,7 @@ jobs:
     needs: changed
     if: contains(fromJSON(needs.changed.outputs.games), 'the-bus-game')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
