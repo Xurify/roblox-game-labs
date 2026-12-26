@@ -7,16 +7,22 @@
   inside:switch(on)       the light switch: all lamps
   inside:curtain(n, k)    0 aside, 1 drawn
   inside:mug(n, k)        0 no mug under tap n, above 0 one stands there, 1 full
-  inside:lever(k)         0 wheels, 0.5 boat, 1 dive
+  inside:lever(water, k?, to?)   the lever points at the toy of this water; k = so far it has been pulled towards `to` (Toys)
+  inside:cover(on, from?) the cloth over the lever; from = where the one stands who pulls it off
   inside:burn(k)          the cocoa machine burns
   inside:lid(k, n)        Lost and Found: how far open, how many live in it (they look out by themselves)
   inside:benches(open)    seat numbers that can be used (BusPlan.open). The others are folded up
   inside:blankets(n)      how many lie in the pigeonholes behind the driver, 9 at most
   inside:rack(hang, damp, { five, fan, up }, aside)   the drying rack, see Rack
+  inside:jugs(n?)         jugs at the pump for the bowls of the fish; nil = no fish today, no pump. Built the first time it is asked for
   inside:part(id, on)     "curtains" "lamps" "cocoa2" "stairs": what was bought
-  inside:tool(name, on)   "broom" "mop": hangs there or not
+  inside:panel(state)     the control panel, the glow under the rows, the fuse box: state.panel
+  inside:press(id)        a cap of the panel goes down (ids of Sim/Dash), inside:locked(on) the lamp of the wheel lock
+  inside:silly(what?, seconds?)   the red button: "bounce" the seats hop, "colours" the lamps; nil = over
+  inside:tool(name, on)   "broom" "mop" "rag": hangs there or not
   inside:radio(on)        its dial glows
-  inside:mess(id, at)     something is spilt there, inside:clean(id) wipes it away, without id everything
+  inside:mess(id, at, what?, seat?)     something lies there (Mess), inside:clean(id) wipes it away
+  inside:spots(list)      all of it, a new state
   inside:drive(speed, steer, pull)   every frame: dials, wheel, everything that hangs
   inside:hop(k)           a bump: everything that hangs jumps
   inside:step(dt)
@@ -24,18 +30,24 @@ Places: inside.wheel.home (CFrame of the wheel), inside.boxAt, inside.model. ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Config = require(ReplicatedStorage.Shared.Config)
+local SoftLight = require(ReplicatedStorage.Shared.Sim.SoftLight)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local client = script.Parent.Parent
 local Carve = require(client.Road.Kit.Carve)
 local Art = require(script.Art)
 local Benches = require(script.Benches)
 local Fittings = require(script.Fittings)
+local Wainscot = require(script.Wainscot)
 local Galley = require(script.Galley)
 local Cab = require(script.Cab)
 local Clutter = require(script.Clutter)
 local Jar = require(script.Jar)
+local Medicine = require(script.Medicine)
 local Rack = require(script.Rack)
+local Switches = require(script.Switches)
 local Mess = require(script.Mess)
+local Toys = require(script.Toys)
 
 local Inside = {}
 Inside.__index = Inside
@@ -49,6 +61,7 @@ type Self = typeof(setmetatable(
 		model: Model,
 		bench: { Benches.Bench },
 		tulips: { Fittings.Lamp },
+		edges: { BasePart }, -- the soft light and the reading light that belong to each of them
 		drapes: { Fittings.Curtain },
 		cloth: (boolean) -> (),
 		hangs: { Fittings.Hang },
@@ -56,11 +69,17 @@ type Self = typeof(setmetatable(
 		pile: Galley.Rack,
 		washing: Rack.Rack,
 		spilt: Mess.Mess,
+		switches: Switches.Board?,
+		usable: { [number]: boolean }, -- benches one can sit on
+		fun: { what: string, t: number, left: number }?,
 		box: Galley.Box,
 		boxAt: CFrame,
 		cabin: Cab.Cab,
 		kept: Clutter.Out,
 		jar: Jar.Jar?,
+		basin: Galley.Basin?,
+		basinN: number?,
+		basinAsked: boolean,
 		lights: { PointLight }, -- one for each row
 		cab: PointLight, -- the driver's
 		wheel: { part: BasePart, home: CFrame }?,
@@ -73,7 +92,9 @@ type Self = typeof(setmetatable(
 		bob: number,
 		bobV: number,
 		lit: boolean,
+		look: string?, -- the light and the surfaces its lamps are set for
 		bright: number,
+		snug: number, -- 0 to 1: a happy or a quiet bus, the light is a little warmer (Cosy)
 		needle: number,
 		-- the old Bus/init reads these; they go away with it
 		lamps: { { { glass: BasePart, home: Color3 } } },
@@ -89,7 +110,10 @@ type Self = typeof(setmetatable(
 	Inside
 ))
 
-local WARM = Color3.fromRGB(255, 190, 118)
+local WARM = Color3.fromRGB(255, 236, 208)
+local CAB, CAB_OLD = Color3.fromRGB(255, 220, 180), Color3.fromRGB(255, 178, 104)
+local HONEY = Color3.fromRGB(255, 222, 180)
+local SNUG = Color3.fromRGB(176, 104, 44) -- the same on a glowing surface, which comes out brighter than its colour
 
 function Inside.new(parent: Instance): Self
 	local model = Instance.new("Model")
@@ -106,19 +130,20 @@ function Inside.new(parent: Instance): Self
 			got.tulips = Fittings.lamps(model)
 		end,
 		function()
+			Wainscot.build(model)
+			got.edges = Wainscot.lights(model)
+		end,
+		function()
 			got.drapes, got.cloth = Fittings.curtains(model)
 		end,
 		function()
 			got.straps = Fittings.straps(model)
 		end,
 		function()
-			got.bunting = Fittings.bunting(model)
-		end,
-		function()
 			Fittings.rails(model)
 		end,
 		function()
-			Fittings.nets(model)
+			Fittings.shelves(model)
 		end,
 		function()
 			Fittings.runner(model)
@@ -139,7 +164,15 @@ function Inside.new(parent: Instance): Self
 			got.cabin = Cab.build(model)
 		end,
 		function()
+			got.switches = Switches.build(model)
+		end,
+		function()
 			got.kept = Clutter.build(model)
+		end,
+		function()
+			if Config.PART_B.ail then
+				Medicine.build(model)
+			end
 		end,
 		function()
 			if Config.PART_B.calls then
@@ -163,13 +196,11 @@ function Inside.new(parent: Instance): Self
 	Art.flushBatch(model)
 	local lights: { PointLight } = {}
 	for row, z in BusPlan.ROW_Z do
-		local bulb = Carve.part(model, Vector3.one * 0.2, cf(0, 7.7, z), Color3.new(1, 1, 1))
+		local bulb = Carve.part(model, Vector3.one * 0.2, cf(0, 6.8, z), Color3.new(1, 1, 1))
 		bulb.Transparency = 1
 		bulb.Name = "RowLight"
 		local l = Instance.new("PointLight")
 		l.Color = WARM
-		l.Range = 15
-		l.Shadows = row == 2 or row == 4 -- two of them reach the whole bus
 		l.Parent = bulb
 		lights[row] = l
 	end
@@ -177,11 +208,9 @@ function Inside.new(parent: Instance): Self
 	cab.Transparency = 1
 	cab.Name = "CabLight"
 	local cabLight = Instance.new("PointLight")
-	cabLight.Color = Color3.fromRGB(255, 178, 104)
-	cabLight.Range = 13
 	cabLight.Parent = cab
 	local hangs: { Fittings.Hang } = {}
-	for _, list in { got.straps or {}, got.bunting or {}, got.cabin.bobs, got.kept.bobs } :: { { any } } do
+	for _, list in { got.straps or {}, got.cabin.bobs, got.kept.bobs } :: { { any } } do
 		for _, h in list do
 			table.insert(hangs, h)
 		end
@@ -204,6 +233,7 @@ function Inside.new(parent: Instance): Self
 		model = model,
 		bench = got.bench,
 		tulips = got.tulips,
+		edges = got.edges or {},
 		drapes = got.drapes,
 		cloth = got.cloth,
 		hangs = hangs,
@@ -213,9 +243,15 @@ function Inside.new(parent: Instance): Self
 		box = got.box,
 		boxAt = got.box.at,
 		spilt = Mess.new(model),
+		switches = got.switches,
+		usable = {},
+		fun = nil,
 		cabin = got.cabin,
 		kept = got.kept,
 		jar = got.jar,
+		basin = nil :: Galley.Basin?,
+		basinN = nil :: number?,
+		basinAsked = false,
 		lights = lights,
 		cab = cabLight,
 		-- Bus/init turns these three by itself and without their offsets, so it gets blanks: the real ones are in `cabin`
@@ -230,6 +266,7 @@ function Inside.new(parent: Instance): Self
 		bobV = 0,
 		lit = true,
 		bright = 1,
+		snug = 0,
 		needle = 0,
 		lamps = lamps,
 		seats = seats,
@@ -271,8 +308,15 @@ end
 function Inside.cocoaCharge(self: Self, cups: number, most: number)
 	Galley.setCharge(self.machine, cups, most)
 end
-function Inside.lever(self: Self, k: number)
-	self.cabin.leverWant = k
+function Inside.lever(self: Self, water: string, k: number?, to: string?)
+	if self.cabin.chest then
+		Toys.set(self.cabin.chest, water, k, to)
+	end
+end
+function Inside.cover(self: Self, on: boolean, from: Vector3?)
+	if self.cabin.chest then
+		Toys.cover(self.cabin.chest, on, from)
+	end
 end
 local burning = -1
 function Inside.burn(self: Self, k: number)
@@ -308,18 +352,69 @@ function Inside.benches(self: Self, open: { number })
 	for _, b in self.bench do
 		b.want = if set[b.n] or not b.folding then 1 else 0
 	end
+	self.usable = set
 end
 function Inside.blankets(self: Self, n: number)
 	Galley.blankets(self.pile, n)
 end
+function Inside.jugs(self: Self, n: number?)
+	self.basinN = n
+	if self.basin then
+		Galley.jugs(self.basin, self.model, n)
+	elseif n and not self.basinAsked then
+		self.basinAsked = true
+		task.spawn(function()
+			local ok, made = pcall(Galley.basin, self.model)
+			if not ok then
+				warn("[Inside] " .. tostring(made))
+				return
+			end
+			self.basin = made
+			Galley.jugs(made, self.model, self.basinN) -- somebody may have taken one meanwhile
+		end)
+	end
+end
 function Inside.rack(self: Self, hang: { number }, damp: { number }, level: any?, aside: boolean?)
 	Rack.set(self.washing, hang, damp, level or {}, aside)
 end
-function Inside.mess(self: Self, id: number, at: Vector3)
-	self.spilt:add(id, at)
+function Inside.mess(self: Self, id: number, at: Vector3, what: string?, seat: number?)
+	self.spilt:add(id, at, what, seat)
 end
-function Inside.clean(self: Self, id: number?)
-	self.spilt:wipe(id)
+function Inside.spots(self: Self, list: { any }?)
+	self.spilt:set(list)
+end
+function Inside.clean(self: Self, id: number)
+	self.spilt:wipe(id, true)
+end
+function Inside.panel(self: Self, panel: any)
+	if self.switches and panel then
+		Switches.set(self.switches, panel, self.usable)
+	end
+end
+function Inside.press(self: Self, id: string)
+	if self.switches then
+		Switches.press(self.switches, id)
+	end
+end
+function Inside.locked(self: Self, on: boolean)
+	if self.switches then
+		Switches.lock(self.switches, on)
+	end
+end
+local PARTY = { C.coral, C.mustard, Color3.fromRGB(104, 196, 112), Color3.fromRGB(86, 164, 226), C.rose, C.plum }
+function Inside.silly(self: Self, what: string?, seconds: number?)
+	local was = self.fun
+	self.fun = if what then { what = what, t = 0, left = seconds or 3 } else nil
+	if was and was.what == "colours" and what ~= "colours" then
+		for _, l in self.tulips do
+			l.k = math.max(0, l.k - 0.02) -- a small change, and the next step gives the lamp its own colour back
+		end
+		for _, light in self.lights do
+			light.Color = WARM
+		end
+	elseif was and was.what == "bounce" and what ~= "bounce" then
+		Benches.bounce(self.bench, nil)
+	end
 end
 function Inside.part(self: Self, id: string, on: boolean)
 	if id == "curtains" then
@@ -329,6 +424,11 @@ function Inside.part(self: Self, id: string, on: boolean)
 	elseif id == "stairs" then
 		for _, p in self.kept.corner do
 			(p :: BasePart).Parent = if on then nil else self.model
+		end
+		-- the stairs go up through the last light on the right
+		local last = self.edges[#BusPlan.LAMPS]
+		if last then
+			last.Parent = if on then nil else self.model
 		end
 	end
 end
@@ -382,19 +482,69 @@ function Inside.step(self: Self, dt: number)
 		if k ~= l.k and l.glass then
 			local col = C.out:Lerp(C.burn, k)
 			l.glass.Color = if self.bright > 1 then col:Lerp(Color3.fromRGB(186, 142, 92), k * 0.7) else col
-			l.glass.Material = if k > 0.06 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			Surface.put(l.glass, if k > 0.06 then "glow" else "plain")
 		end
 		l.k = k
+	end
+	local soft = Surface.light == "soft"
+	local rows = if soft then SoftLight.ROWS.power else 0.54
+	local look = Surface.light .. Surface.version
+	if look ~= self.look then
+		self.look = look
+		for row, light in self.lights do
+			light.Range = if soft then SoftLight.ROWS.range else 15
+			-- two of them reach the whole bus. In D no lamp may make a hard edge or a spot
+			light.Shadows = (row == 2 or row == 4) and Surface.version ~= "D"
+		end
+		self.cab.Color = if soft then CAB else CAB_OLD
+		self.cab.Range = if soft then 15 else 13
 	end
 	for row, light in self.lights do
 		local a, b = self:glow(row * 2 - 1), self:glow(row * 2)
 		local k = (a + b) / 2
-		light.Brightness = 0.72 * k * self.bright
+		light.Brightness = rows * k * self.bright * (1 + 0.14 * self.snug)
+		light.Color = WARM:Lerp(HONEY, self.snug)
 		light.Enabled = k > 0.02
 		-- the light leans to the side that still burns
-		(light.Parent :: BasePart).Position = v3((b - a) * 3, 7.7, BusPlan.ROW_Z[row])
+		(light.Parent :: BasePart).Position = v3((b - a) * 3, 6.8, BusPlan.ROW_Z[row])
 	end
-	self.cab.Brightness = if self.lit then 0.5 else 0.12
+	self.cab.Brightness = if self.lit then (if soft then 0.31 else 0.5) else 0.12
+	local fun = self.fun
+	if fun then
+		fun.t += dt
+		fun.left -= dt
+		if fun.what == "colours" then
+			-- only lamps that are lit: a dark one stays dark, somebody has to see that
+			local beat = math.floor(fun.t * 4)
+			for n, l in self.tulips do
+				if l.glass and l.k > 0.5 then
+					l.glass.Color = PARTY[(beat + n) % #PARTY + 1]
+				end
+			end
+			for row, light in self.lights do
+				light.Color = PARTY[(beat + row * 2) % #PARTY + 1]
+			end
+		elseif fun.what == "bounce" then
+			Benches.bounce(self.bench, fun.t)
+		end
+		if fun.left <= 0 then
+			self:silly(nil)
+		end
+	end
+	-- whatever the lamp over it does: stutter, go dark, change its colour. A happy bus makes the lit ones warmer
+	for n, e in self.edges do
+		local l = self.tulips[n]
+		if l and l.glass then
+			local col = l.glass.Color:Lerp(SNUG, 0.6 * self.snug * l.k)
+			if e.Color ~= col then
+				e.Color = col
+				Surface.put(e, if l.k > 0.06 then "glow" else "plain")
+			end
+		end
+	end
+	if self.switches then
+		Switches.step(self.switches, dt, t)
+	end
 	-- what hangs
 	local target = -self.pull * 0.4
 	self.swingV += ((target - self.swing) * 30 - self.swingV * 1.3) * dt
@@ -404,22 +554,6 @@ function Inside.step(self: Self, dt: number)
 	local go = math.clamp(self.speed / 46, 0, 1)
 	local rattle = 0.012 + go * 0.045
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
-	for n, l in self.tulips do
-		local sway = ang(
-			math.sin(t * 1.9 + n * 1.3) * rattle + self.bob * 0.25 * math.cos(n * 2),
-			0,
-			self.swing + math.sin(t * 2.3 + n * 0.9) * rattle
-		)
-		local at = cf(l.home.Position) * sway * l.home.Rotation
-		if l.metal then
-			table.insert(parts, l.metal)
-			table.insert(frames, at * l.metalOff)
-		end
-		if l.glass then
-			table.insert(parts, l.glass)
-			table.insert(frames, at * l.glassOff)
-		end
-	end
 	for _, h in self.hangs do
 		local w = h.loose
 		local side = h.home:VectorToObjectSpace(Vector3.zAxis)
@@ -437,14 +571,8 @@ function Inside.step(self: Self, dt: number)
 		table.insert(parts, c.wheel.part)
 		table.insert(frames, c.wheel.home * ang(0, 0, -self.steer * 1.5 + shiver) * c.wheel.off)
 	end
-	if c.lever then
-		c.leverK += (c.leverWant - c.leverK) * (1 - math.exp(-dt * 8))
-		table.insert(parts, c.lever.part)
-		table.insert(frames, c.lever.home * ang(-c.leverK * 1.0, 0, shiver * 2) * c.lever.off)
-		for i, p in c.icons do
-			local on = math.abs(c.leverK - (i - 1) / 2) < 0.2
-			p.Color = if on then Color3.fromRGB(196, 150, 70) else C.out
-		end
+	if c.chest then
+		Toys.step(c.chest, dt, shiver, parts, frames)
 	end
 	if c.nib then
 		table.insert(parts, c.nib.part)

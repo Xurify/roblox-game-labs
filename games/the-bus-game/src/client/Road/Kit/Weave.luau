@@ -2,12 +2,19 @@
 --!native
 -- Weave: painted cloth and felt, almost white, so that the colour of the mesh shows. With them large surfaces do not shine and
 -- are never empty: from near you see threads, from far a soft unevenness.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Ground = require(ReplicatedStorage.Shared.Sim.Ground)
+local Pace = require(script.Parent.Parent.Parent.Kit.Pace)
 local Paint = require(script.Parent.Paint)
+local Surface = require(script.Parent.Parent.Parent.Kit.Surface)
 
 local Weave = {}
 
 -- threads over and under each other
 function Weave.cloth(): Content?
+	if not Surface.woven() then
+		return nil -- threads and hairs belong to the old look (docs/look.md)
+	end
 	local n = 256
 	return Paint.image(n, n, function(px: number, py: number)
 		local u, v = px / n * 32, py / n * 32
@@ -20,26 +27,36 @@ function Weave.cloth(): Content?
 	end)
 end
 
--- short grass or felt: clumps, lighter tips, here and there a darker hollow. Repeats without a seam
-function Weave.felt(): Content?
-	local n = 256
-	local function round(x: number, y: number, f: number, z: number): number
-		-- noise on a ring in both directions, so that the edges fit
-		local a, b = x / n * math.pi * 2, y / n * math.pi * 2
-		return math.noise(math.cos(a) * f + math.sin(b) * f * 0.7, math.sin(a) * f + z, math.cos(b) * f)
+-- a picture of Sim/Ground, painted once for all lands
+local grounds: { [string]: Content } = {}
+local function ground(name: string, n: number, make: (number, () -> ()) -> buffer): Content?
+	if not grounds[name] then
+		local k = make(n, Pace.rest)
+		local image = Paint.image(n, n, function(px: number, py: number)
+			local v = buffer.readf32(k, (py // 1 * n + px // 1) * 4)
+			return v * 1.01, v, v * 0.97, 1
+		end)
+		if not image then
+			return nil
+		end
+		grounds[name] = image
 	end
-	return Paint.image(n, n, function(px: number, py: number)
-		local big = round(px, py, 0.9, 3)
-		local mid = round(px, py, 2.6, 7)
-		local fine = round(px, py, 11, 1)
-		local blade = round(px * 3 % n, py, 9, 5)
-		local k = 0.9 + big * 0.16 + mid * 0.12 + fine * 0.12 + blade * 0.1
-		return k * (1 + mid * 0.05), k, k * (1 - big * 0.08), 1
-	end)
+	return grounds[name]
+end
+-- short grass: tufts of blades. A smear of noise lay there before, blurred beside everything that stands on it
+function Weave.felt(): Content?
+	return ground("grass", 512, Ground.grass)
+end
+-- a worn slab
+function Weave.stone(): Content?
+	return ground("stone", 256, Ground.stone)
 end
 
 -- a crown of leaves: small pointed leaves thrown over each other in all directions, bright, each with its own shade
 function Weave.leaves(): Content?
+	if not Surface.woven() then
+		return nil -- streaks and threads belong to the old look (docs/look.md)
+	end
 	local n, cells = 256, 11
 	local rng = Random.new(4)
 	type Leaf = { x: number, y: number, c: number, s: number, long: number, k: number, warm: number, z: number }

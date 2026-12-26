@@ -1,6 +1,7 @@
 --!strict
 -- Puff: soft round clouds, drops and little stars that burst out and shrink away. No smoke pictures, only felt balls.
 local RunService = game:GetService("RunService")
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Puff = {}
 type Bit = {
@@ -29,7 +30,7 @@ local function take(what: string): BasePart
 			(q :: Part).Shape = Enum.PartType.Ball
 		end
 		q.Anchored, q.CanCollide, q.CanTouch, q.CanQuery, q.CastShadow = true, false, false, false, false
-		q.Material = Enum.Material.SmoothPlastic
+		Surface.put(q, "plain")
 		p = q
 	end
 	return p :: BasePart
@@ -139,6 +140,23 @@ function Puff.drops(at: Vector3, colour: Color3, count: number, fast: number?, s
 			fall = 18,
 			spin = Vector3.zero,
 			grow = 0.5,
+		})
+	end
+end
+
+-- bubbles that rise in a glass bowl, a little faster than one breathes
+function Puff.bubbles(at: Vector3, count: number)
+	for i = 1, count do
+		add(Color3.fromHex("EAFBFF"), {
+			part = take("ball"),
+			p = at + round() * 0.05,
+			v = Vector3.new(rng:NextNumber(-0.25, 0.25), 0.5 + i * 0.12, rng:NextNumber(-0.1, 0.1)),
+			t = 0,
+			life = rng:NextNumber(0.55, 0.75),
+			size = rng:NextNumber(0.07, 0.13),
+			fall = -0.6,
+			spin = Vector3.zero,
+			grow = 0.6,
 		})
 	end
 end

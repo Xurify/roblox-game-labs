@@ -92,7 +92,9 @@ return function(t)
 					if d.home ~= "lantern" then
 						if Town.KIDS[r.kid].home == d.home then
 							own += 1
-							t.eq(r.kind, Town.HOMES[d.home].kind)
+							t.eq(r.kind, Town.KIDS[r.kid].kind)
+							-- Lana is the one kid in town who is another animal than her sister
+							t.ok(r.kind == Town.HOMES[d.home].kind or r.kid == "kid_56", r.kid .. " in " .. d.home)
 						else
 							friend = true
 						end
@@ -154,6 +156,6 @@ return function(t)
 				before = now
 			end
 		end
-		t.eq(n, 8, "houses in the town")
+		t.eq(n, 13, "houses in the town")
 	end)
 end

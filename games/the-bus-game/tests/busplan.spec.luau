@@ -13,11 +13,14 @@ end
 
 return function(t)
 	local P = shared("BusPlan")
-	t.test("two big animals can pass each other between the benches", function()
-		t.ok(P.AISLE_X * 2 - 2 >= 9, "nine studs of free floor, knees counted")
+	t.test("two big animals can pass each other between the benches, and everybody looks ahead", function()
+		t.ok(P.AISLE_X * 2 >= 6.4, "two animals, each of them two wide, with room")
 		for _, s in P.SEATS do
-			t.ok(math.abs(s.at.Position.X) - 1.4 > P.AISLE_X - 0.01, "a bench stays behind the edge of the floor")
-			t.ok(s.at.LookVector.X * s.at.Position.X < 0, "everybody faces the aisle")
+			if s.upper then
+				t.ok(s.at.LookVector.X * s.at.Position.X < 0, "upstairs they face the aisle")
+			else
+				t.ok(s.at.LookVector.Z < -0.999, "a row looks ahead")
+			end
 		end
 	end)
 	t.test("26 seats: 12 at first, 18 with more benches, 8 upstairs", function()
@@ -30,8 +33,14 @@ return function(t)
 		for n, s in P.SEATS do
 			local way = P.way(n)
 			local last = way[#way]
-			t.ok(math.abs(last.Z - s.at.Position.Z) < 0.01, "seat " .. n)
-			t.ok(math.abs(last.X) < P.AISLE_X, "seat " .. n)
+			if s.upper then
+				t.ok(math.abs(last.Z - s.at.Position.Z) < 0.01 and math.abs(last.X) < 5.8, "seat " .. n)
+			else
+				-- whether it crosses one: tests/rows.spec.luau
+				local before = s.at.Position.Z - last.Z
+				t.ok(before > -P.BENCH.FRONT + 0.7 and before < 3.5, "seat " .. n)
+				t.ok(math.abs(last.X - s.at.Position.X) < 0.01, "seat " .. n)
+			end
 			t.ok(math.abs(last.Y - (if s.upper then P.ROOF_Y else 0)) < 0.01, "seat " .. n)
 		end
 	end)
@@ -93,17 +102,21 @@ return function(t)
 		end
 		t.ok(#Sample.state().riders <= #P.open({}), "seats for everybody")
 	end)
-	t.test("every kid has a home, every home its own mark", function()
+	t.test("every kid has a home, every home its own house", function()
 		local n, marks = 0, {}
 		for id, kid in Town.KIDS do
 			n += 1
 			t.ok(Town.HOMES[kid.home], id .. " has a home")
-			t.ok(kid.home == "lantern" or Town.HOMES[kid.home].kind == kid.kind, id .. " looks like its family")
+			-- (kid_56 is Lana, a hare in a family of sharks)
+			t.ok(
+				kid.home == "lantern" or Town.HOMES[kid.home].kind == kid.kind or id == "kid_56",
+				id .. " looks like its family"
+			)
 		end
-		t.eq(n, 52)
+		t.eq(n, 59)
 		for id, home in Town.HOMES do
 			t.ok(Town.PLACES[home.place], id .. " stands somewhere")
-			t.ok(not marks[home.mark], "mark used twice: " .. home.mark)
+			t.ok(not marks[home.mark], "house used twice: " .. home.mark)
 			marks[home.mark] = true
 		end
 		t.eq(Town.KIDS.kid_40.kind, "seahorse")

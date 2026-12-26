@@ -192,7 +192,7 @@ section { position: relative; overflow: hidden; }
 .people ul { display: flex; align-items: flex-end; margin-top: 2vw; }
 .people li { flex: 1; text-align: center; }
 .people img { height: 48vw; margin: 0 auto; }
-.people .marge img { height: 42vw; } .people .nikita img { height: 34vw; }
+.people .marge img { height: 42vw; } .people .trainee img { height: 34vw; }
 .people div { text-wrap: balance; background: var(--ink); color: var(--cream); height: 17vw; padding: 2vw 3vw 0; }
 .people b { display: block; font-size: 5vw; line-height: 1; margin-bottom: 0.8vw; }
 
@@ -395,8 +395,8 @@ section { position: relative; overflow: hidden; }
   .people h2 { font-size: 18.5vw; margin-bottom: 4vw; }
   .people ul { display: block; }
   .people li + li { padding-top: 9vw; }
-  .people img, .people .marge img, .people .nikita img { height: 112vw; }
-  .people .nikita img { height: 92vw; }
+  .people img, .people .marge img, .people .trainee img { height: 112vw; }
+  .people .trainee img { height: 92vw; }
   .people div { height: auto; padding: 5vw 6vw 6vw; }
   .people b { font-size: 12.5vw; margin-bottom: 1.6vw; }
 

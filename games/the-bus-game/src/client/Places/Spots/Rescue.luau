@@ -2,13 +2,15 @@
 --!native
 --[[ The kid that was left behind waits here (kind "rescue", at Apple Hill). What you remember: an old apple tree has bent down
 over the kid, and in one of its branches hang an umbrella and a lantern, as if the tree held them. The kid stands on the
-second card spot: 0, 0, 9 in this frame. ]]
+second card spot: 0, 0, 9 in this frame.
+To the left stands a house where nobody opened, a year ago (Kit/DarkHouse). It is dark until Lana has hung a lamp on its door. ]]
 local Places = script.Parent.Parent
 local Client = Places.Parent
 local Mesh = require(Client.Kit.Mesh)
 local Bits = require(Places.Kit.Bits)
 local Carve = require(Client.Road.Kit.Carve)
 local Craft = require(Places.Kit.Craft)
+local DarkHouse = require(Places.Kit.DarkHouse)
 local House = require(Places.Kit.House)
 local Live = require(Places.Kit.Live)
 local Yard = require(Places.Kit.Yard)
@@ -23,6 +25,7 @@ type Set = Craft.Set
 local BARK, LEAF, APPLE = c(116, 84, 72), c(136, 148, 72), c(200, 62, 50)
 local TWIG = v3(-1.2, 9.6, 8.2) -- here hang the umbrella and the lantern
 
+Spot.HOUSE = cf(-19, 0, 0.4) * ang(0, 0.16, 0)
 function Spot.land(): (number, number) -> number
 	return Yard.land(22, 27, 1)
 end
@@ -112,7 +115,7 @@ function Spot.tree(s: Set)
 			1
 		)
 	end
-	b:shade({ low = 0.66, high = 1.1, under = 0.3, grain = 0.08, tint = c(74, 84, 62) })
+	b:shade({ low = 1, high = 1.08, under = 0, grain = 0.04 })
 	s:lay("leaf", b)
 	s:put("plain", function(f)
 		for i = 1, 30 do
@@ -240,6 +243,7 @@ end
 function Spot.carve(s: Set, _: Color3, _: string)
 	Spot.tree(s)
 	Spot.yard(s)
+	DarkHouse.put(s, Spot.HOUSE)
 end
 
 -- the umbrella that hangs in the tree: the hook of its handle is over the twig
@@ -291,6 +295,12 @@ function Spot.pieces(_: Color3, _: string): { [string]: () -> MeshPart? }
 			end)
 		end,
 		Lantern = Bits.lanternOf(1.1, c(255, 206, 128)),
+		Iron = function()
+			return Craft.piece("DoorIron", "soft", DarkHouse.iron)
+		end,
+		Flame = function()
+			return Craft.piece("DoorFlame", "glow", DarkHouse.flame)
+		end,
 	}
 end
 
@@ -301,6 +311,22 @@ function Spot.live(l: Live.Live)
 	l:light(TWIG + v3(2.7, 0.2, 0.2), 22, 1.6, true)
 	l:light(v3(-1, 3.4, 11), 12, 0.35)
 	l.inside = (Live.FRAME * cf(-9.6, 0, -10)).Position
+	-- the lamp on the dark door. client/Stories calls it when she hangs it there
+	local place = l :: any
+	function place.lightUp(me: any)
+		if me.lit then
+			return
+		end
+		me.lit = true
+		local hook = Spot.HOUSE * cf(DarkHouse.HOOK)
+		me:hang("Iron", hook, { amp = 0.07, speed = 1.2, phase = 1 })
+		me:hang("Flame", hook, { amp = 0.07, speed = 1.2, phase = 1 })
+		me:light((hook * cf(0, -1.2, 0.7)).Position, 26, 1.8, true)
+	end
+	local town: any = l.plan and (l.plan :: any).town
+	if town and town.lamp then
+		place:lightUp()
+	end
 end
 
 return Spot

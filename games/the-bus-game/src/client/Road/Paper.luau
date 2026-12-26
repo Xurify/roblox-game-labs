@@ -24,7 +24,9 @@ local kit: { [string]: MeshPart } = {}
 
 local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, behind: number?)
 	local opt: Mesh.BuildOptions = o or { smooth = 8 }
-	opt.material = opt.material or Enum.Material.Cardboard
+	if not opt.material then
+		opt.of = opt.of or "card"
+	end
 	local part = b:build(opt)
 	if part then
 		part.Name = name
@@ -926,7 +928,7 @@ local land: Types.Land = {
 					local p = b:build({
 						smooth = 20,
 						name = name,
-						material = if col then Enum.Material.Neon else Enum.Material.Cardboard,
+						of = if col then "glow" else "card",
 						color = col,
 					})
 					if p then

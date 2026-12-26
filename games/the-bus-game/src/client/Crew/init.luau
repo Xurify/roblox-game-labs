@@ -1,6 +1,6 @@
 --!strict
 --[[ Crew: who you are. Big gentle animals in yellow raincoats, and your own two paws. docs/contract.md, part 3.
-Friends: Crew.new(kit, player, animal, stripe), then carry, work, sit, arms, point, sticky, fly, courage, curl, step, destroy;
+Friends: Crew.new(kit, player, animal, stripe), then carry, work, sit, arms, point, sticky, fly, courage, badges, curl, step, destroy;
   small ones: foam(seconds), hat(on), bump() (sits down hard), startle().
 Me: Crew.paws (Paws). Once a frame, after my paws, Cabin brings the room to life: what hangs, the wheel, who is in the mirror.
 Crew.rack: the coats on the hooks in the workshop (Hooks); Cabin hangs them up there by itself.
@@ -16,6 +16,8 @@ local Chase = require(script.Chase)
 local Hooks = require(script.Hooks)
 local Animals = require(script.Animals)
 local Rack = require(script.Parent.Bus.Inside.Rack)
+local Sketch = require(script.Parent.Cosy.Sketch)
+local Surface = require(script.Parent.Kit.Surface)
 
 local Crew = {}
 Crew.__index = Crew
@@ -30,18 +32,30 @@ local HOLD: { [string]: { any } } = {
 	wet = { "hug", 1 },
 	cocoa = { "mug", 1.75 },
 	candy = { "mug", 1.45 },
+	medicine = { "mug", 1.5 },
+	water = { "mug", 1.25 },
 	mop = { "pole", 1 },
 	broom = { "pole", 1 },
+	rag = { "mug", 1.2 },
 	extinguisher = { "gun", 1.1 },
 	plank = { "hug", 0.62 },
 	part = { "hug", 1.05 },
 	cork = { "mug", 1 },
+	case = { "hug", 1.15 },
+	pencil = { "mug", 1.6 },
+	card = { "hug", 0.9 }, -- only the copycat has one
+	picture = { "hug", 1.2 },
 	bread = { "mug", 1 },
 	nozzle = { "gun", 1 },
 	can = { "gun", 0.9 },
+	lunchbox = { "hug", 1.15 },
+	kidmug = { "mug", 1.35 },
 }
 for home in Town.HOMES do
 	HOLD["bag_" .. home] = { "hug", 1.2 }
+	for what, k in { kite = 0.9, ring = 0.8, pack = 0.8, teddy = 1.1, satchel = 1.2 } :: { [string]: number } do
+		HOLD[what .. "_" .. home] = { "hug", k }
+	end
 end
 
 function Crew.load()
@@ -49,14 +63,19 @@ function Crew.load()
 end
 
 -- a thing in somebody's paws. May take a moment
-function Crew.item(kit: any, item: string): Model?
+function Crew.thingFor(kit: any, item: string): Model?
 	if item == "wet" then
 		return Rack.bundle()
+	end
+	local own = Sketch.thing(item) -- the case, a pencil, a picture
+	if own then
+		return own
 	end
 	if item == "plank" then
 		local m = Instance.new("Model")
 		local p = Instance.new("Part")
-		p.Size, p.Material, p.Color = v3(5, 0.34, 1.3), Enum.Material.Wood, Color3.fromRGB(196, 146, 92)
+		p.Size, p.Color = v3(5, 0.34, 1.3), Color3.fromRGB(196, 146, 92)
+		Surface.put(p, "wood")
 		p.Parent = m
 		m.PrimaryPart = p
 		return m
@@ -85,6 +104,7 @@ function Crew.new(kit: any, player: any, animal: string, stripe: number): any
 		end
 		self.fig, self.model = f, f.model
 		f:glow(self.k, self.top)
+		f:sew(self.sewn or 0)
 		if self.item then
 			Crew.carry(self, self.item, self.given)
 		end
@@ -104,6 +124,13 @@ function Crew.courage(self: any, k: number, top: number)
 		self.fig:glow(k, top)
 	end
 end
+-- how many badges are on its sleeves
+function Crew.badges(self: any, count: number)
+	self.sewn = count
+	if self.fig then
+		self.fig:sew(count)
+	end
+end
 function Crew.curl(self: any, on: boolean)
 	self.round = on
 end
@@ -116,7 +143,8 @@ function Crew.carry(self: any, item: string?, model: Model?)
 	end
 	f.item = item
 	f:hold(nil)
-	local how = item and HOLD[item] or (if item == "kid" and model then { "kid", 1 } else nil)
+	local how = item and (HOLD[item] or HOLD[string.match(item, "^%l+") or ""])
+		or (if item == "kid" and model then { "kid", 1 } else nil)
 	if not item or not how then
 		return -- an alien, or a kid led by the hand, is put there by the glue: it is a figure of its own
 	end
@@ -131,7 +159,7 @@ function Crew.carry(self: any, item: string?, model: Model?)
 	end
 	local wish = self.wish
 	task.spawn(function()
-		local m = Crew.item(self.kit, item)
+		local m = Crew.thingFor(self.kit, item)
 		if m and self.wish == wish and self.fig and not self.gone then
 			self.fig:hold(m, how[1], how[2])
 		elseif m then
@@ -145,17 +173,29 @@ function Crew.work(self: any, job: string?)
 	local kind, n = string.match(job or "", "^(%a+):(%d+)$")
 	local i = tonumber(n)
 	if kind == "lamp" and i and BusPlan.LAMPS[i] then
-		at = BusPlan.LAMPS[i]
+		at = BusPlan.LAMPS[i] + Vector3.new(0, 3, 0) -- the glass, flat on the ceiling
 	elseif (kind == "window" or kind == "curtain") and i and BusPlan.WINDOWS[i] then
 		at = BusPlan.WINDOWS[i].at.Position
 	elseif kind == "leak" and i then
 		at = BusPlan.LEAKS[i]
+	elseif job == "burner" then
+		at = BusPlan.BURNER
+	elseif job == "sew" or job == "sack" or job == "strap" then
+		at = BusPlan.HATCH
+	elseif job == "panel" then
+		at = BusPlan.PANEL.Position
+	elseif job == "fuse" then
+		at = BusPlan.FUSE.Position
 	end
 	self.jobAt = at
 end
 function Crew.sit(self: any, at: CFrame?)
 	self.seat = at
 	self.atWheel = at ~= nil and (at.Position - BusPlan.DRIVER.Position).Magnitude < 2.5
+end
+-- which paw leads a kid: "right", "left" or "both" (Pair)
+function Crew.holds(self: any, which: string?)
+	self.leads = which
 end
 function Crew.arms(self: any, on: boolean)
 	self.open = on
@@ -243,6 +283,26 @@ local function hide(self: any, c: Model)
 	self.watch = c.DescendantAdded:Connect(off)
 end
 
+-- the first one at the hatch goes up the ladder until its head is outside, a second one helps from below. Not me: my eyes stay
+-- where they are, and I would see my own boots
+local above: any = nil
+local LADDER, HIGH = cf(BusPlan.HATCH.X, 0, BusPlan.HATCH.Z + 0.2) * CFrame.Angles(0, math.pi, 0), 7.2
+local function climbs(self: any, at: CFrame, dt: number): CFrame
+	local wants = self.job == "strap" and self.player ~= game:GetService("Players").LocalPlayer
+	if wants and not above then
+		above = self
+	elseif not wants and above == self then
+		above = nil
+	end
+	local k = math.clamp((self.up or 0) + (if above == self then dt * 1.5 else -dt * 2), 0, 1)
+	self.up = k
+	if k <= 0 then
+		return at
+	end
+	-- to the ladder first, then up
+	return at:Lerp(LADDER, math.min(1, k * 3)) + v3(0, HIGH * math.clamp((k - 0.25) / 0.75, 0, 1), 0)
+end
+
 function Crew.step(self: any, dt: number)
 	local c = self.player.Character
 	local root = c and c:FindFirstChild("HumanoidRootPart")
@@ -291,6 +351,7 @@ function Crew.step(self: any, dt: number)
 			f:bump()
 		end
 	end
+	at = climbs(self, at, dt)
 	if self.thud ~= Cabin.thud then
 		self.thud = Cabin.thud
 		if not self.seat and not self.round and os.clock() - Cabin.thud < 0.3 and Cabin.inside(at.Position) then
@@ -298,7 +359,7 @@ function Crew.step(self: any, dt: number)
 		end
 	end
 	f.job, f.jobAt, f.seat, f.arms, f.round = self.job, self.jobAt, self.seat, self.open, self.round
-	f.atWheel = self.atWheel
+	f.atWheel, f.leads = self.atWheel, self.leads
 	if self.seat and self.kit.bus then
 		f.steer = self.kit.bus.steer
 	end
@@ -312,6 +373,9 @@ function Crew.hand(self: any): CFrame
 end
 function Crew.rightHand(self: any): Vector3?
 	return if self.fig then self.fig:rightHand() else nil
+end
+function Crew.leftHand(self: any): Vector3?
+	return if self.fig then self.fig:leftHand() else nil
 end
 function Crew.destroy(self: any)
 	self.gone = true
@@ -337,7 +401,7 @@ end
 
 -- my paws come first, then the room around me
 local step = Paws.step
-Paws.item_ = Crew.item
+Paws.item_ = Crew.thingFor
 Paws.step = function(camera: Camera, dt: number)
 	step(camera, dt)
 	if Paws.kit then

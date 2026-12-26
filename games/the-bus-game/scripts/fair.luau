@@ -6,6 +6,7 @@ local Crews = require("../src/shared/Sim/Crews")
 local part, parts, runs =
 	tonumber(process.args[1]) or 0, tonumber(process.args[2]) or 1, tonumber(process.args[3]) or 300
 local only = process.args[4]
+local shift = tonumber(process.args[5]) or 0 -- other seeds: to see whether a close result was luck
 local C, L = "careful", "careless"
 -- name, crew, first trip, trips, nobody has played before
 local CASES = {
@@ -26,6 +27,14 @@ local CASES = {
 	{ "careful x2 + spoiler", { C, C, "spoiler" }, 1, 5, true },
 	{ "solo trip 3", { C }, 3, 1 },
 	{ "solo trip 5", { C }, 5, 1 },
+	{ "careful x1, 11 to 15", { C }, 11, 5 },
+	{ "careful x2, 11 to 15", { C, C }, 11, 5 },
+	{ "careful x3, 11 to 15", { C, C, C }, 11, 5 },
+	{ "careful x4, 11 to 15", { C, C, C, C }, 11, 5 },
+	{ "careful x1, 16 to 20", { C }, 16, 5 },
+	{ "careful x2, 16 to 20", { C, C }, 16, 5 },
+	{ "careful x3, 16 to 20", { C, C, C }, 16, 5 },
+	{ "careful x4, 16 to 20", { C, C, C, C }, 16, 5 },
 }
 for c, case in CASES do
 	if only and only ~= "" and not string.find(case[1], only, 1, true) then
@@ -42,7 +51,7 @@ for c, case in CASES do
 				sample = Plain.Sample.plan,
 				styles = case[2],
 				trips = case[4],
-				seed = i * 37 + c * 1009,
+				seed = (i + shift) * 37 + c * 1009,
 				from = case[3],
 				new = case[5],
 			})
@@ -50,6 +59,8 @@ for c, case in CASES do
 			add("done", if r.trips >= case[4] then 1 else 0)
 			add("storm", if r.over == "storm" then 1 else 0)
 			add("scared", if r.over == "courage" then 1 else 0)
+			add("fired", if r.over == "fired" then 1 else 0)
+			add("late", if r.over == "time" then 1 else 0)
 			add("trips", r.trips)
 			add("float", if r.trips >= 3 or r.floated then 1 else 0)
 			for t, x in r.seconds do

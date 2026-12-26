@@ -33,6 +33,25 @@
 `coat_on` (rubber rustle), `paint_brush` (one wet stroke), `hood_pop` (the hood is pulled open), `bump_sit` (soft thud), `drip_hiss` (a drop on
 the heater). Until they exist `take_blanket` is used for the coat and the others are silent.
 
+## 25 December: my own arms and paws, made anew
+
+**Decided by the user:** "A lot of the hand related positions, gestures, and movements are pretty bad, especially when I am in 1st person and I
+am driving. The default stance is horrible." Left before, right now: `pictures/paws/before-after.jpg`.
+
+**Built (the details are my proposal):**
+- **Standing:** both forearms come up out of the lower corners and the backs of the paws look at the eye. Before, one saw two flat paws from
+  the side. They breathe, swing with the steps and now and then move a little.
+- **The paws themselves** are new for all five animals: one round back, three plump toes, a thumb that starts at the wrist. The fur is cloth-like,
+  so a lamp makes no wet shine on it.
+- **Sleeves** go on until they are out of the picture. No elbow and no end of a sleeve shows any more.
+- **Driving:** each paw holds one place on the rim and goes along with it. Where an arm cannot go any further it lets go, swings over and takes
+  hold again, one paw at a time. After a curve they go back to ten to two, on a long straight the right one rests lower down. They follow the
+  wheel in the picture, not the key: before, paws and wheel drifted apart for a moment.
+- **From the seat:** the right paw presses the horn and reaches for what one uses there. Before, it stayed on the wheel.
+- **Gestures** let go more softly (0.32 to 0.36 s instead of 0.2 to 0.24 s). Wiping lies flat on the cloth.
+
+To look at it without Studio, 60 moments in about 10 seconds: `scripts/outside/paws.luau`, then `paws.mjs`.
+
 ## Weak, and known
 - An animal has 20,000 to 28,000 triangles, the contract says 14,000. The heads (3,100 to 9,000) and the jacket (4,700) carry the drawing,
   so thinning them would show. Three friends and their copies in the mirror are about 140,000 of the 1.2 million.
@@ -46,3 +65,15 @@ the heater). Until they exist `take_blanket` is used for the coat and the others
 - Cabin gives the mirror its people (kids, friends, blankets). A second caller of `bus:setMirror` would throw the friends out again and again.
 - Seen once in a real trip: five or more came on board, the driver looked up, and the mirror showed them without the room behind them. Ten
   seconds later the room was there. Probably the engine draws the stage anew when many pieces arrive at once. Not solved.
+
+## 2026-12-25: badges for the sleeve
+
+![The four badges, on the crew and on my own paws; drawn outside Studio](pictures/badges/sleeve.jpg)
+
+| What | Why | How strong | Against it |
+|---|---|---|---|
+| Four sewn cloth badges: after trip 10 the boat, 25 the blimp, 50 the submarine, 100 the bear. The bus itself is on three of them | the owner asked for badges at these trips, each with its own picture. The boat is what one has just learned on trip 10, the blimp on trip 20; the bear is the last thing one gets to know | **Owner** for the trips and the cloth, we for which picture | whoever begins at trip 21 gets the boat, too: one after the other, in one break |
+| Lou, Marge or Arthur Cole holds it out in the hall, like every tool. One line, one press, sewn on | the hand-over exists, takes two seconds and has no window. Who drives off has it all the same | tested | on trip 11 it comes before two tools |
+| All that one has are worn: the newest on the lower left sleeve, the older ones on the other three | the newest is where one looks: on one's own left arm | measured by us (pictures) | four badges is the most that fits |
+| On my own paws it sits over the edge of the cuff | with the arms down only the cuff is in the picture | measured by us (pictures) | a friend sees it a bit higher |
+| No coins, no power, no Roblox badge | the brief. Real Roblox badges need the owner's account | **Owner** | |

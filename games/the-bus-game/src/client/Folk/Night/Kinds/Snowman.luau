@@ -89,7 +89,7 @@ Snowman.rig = {
 }
 
 function Snowman.jobs(c: any): { [string]: () -> MeshPart? }
-	local mat = if c.ice then Enum.Material.Ice elseif c.cone then Enum.Material.Sand else Enum.Material.Snow
+	local mat = if c.ice then "ice" elseif c.cone then "sand" else "snow"
 	local function ball(b: Mesh.Builder)
 		b:paint(function(p, col)
 			local k = math.noise(p.X * 2.2, p.Y * 2.2, p.Z * 2.2)
@@ -113,7 +113,7 @@ function Snowman.jobs(c: any): { [string]: () -> MeshPart? }
 			b:shade({ low = 0.88, high = 1.04, grain = 0.03, under = 0.25 })
 			local p = b:build({
 				smooth = 80,
-				material = mat,
+				of = mat,
 				name = "SnowBall",
 				uv = 5,
 				reflectance = if c.ice then 0.08 else 0,
@@ -215,7 +215,7 @@ function Snowman.jobs(c: any): { [string]: () -> MeshPart? }
 			b:shade({ low = 0.9, high = 1.03, grain = 0.02, under = 0.25 })
 			return b:build({
 				smooth = 80,
-				material = if c.ice then Enum.Material.Ice else mat,
+				of = if c.ice then "ice" else mat,
 				name = "SnowHead",
 				uv = 5,
 				reflectance = if c.ice then 0.08 else 0,
@@ -289,7 +289,7 @@ function Snowman.jobs(c: any): { [string]: () -> MeshPart? }
 				end
 			end
 			b:shade({ low = 0.78, high = 1.06, grain = 0.03, under = 0.3 })
-			return b:build({ smooth = 45, material = Enum.Material.Fabric, name = "Hat", uv = 1 })
+			return b:build({ smooth = 45, of = "cloth", name = "Hat", uv = 1 })
 		end,
 		eyes = function()
 			return Carve.eyes(0.25, EYE, c.coal, 0.25)
@@ -301,19 +301,19 @@ function Snowman.jobs(c: any): { [string]: () -> MeshPart? }
 			local b = Mesh.new()
 			b:tube(Mesh.curve({ v3(0, 0.12, 0), v3(0.03, -0.35, 0.03), v3(0, -0.74, 0) }, 3), 0.075, 7, c.twig)
 			b:tube({ v3(0.01, -0.4, 0.02), v3(0.16, -0.56, 0.12) }, 0.035, 5, c.twig)
-			return b:build({ smooth = 50, material = Enum.Material.Wood, name = "Twig" })
+			return b:build({ smooth = 50, of = "wood", name = "Twig" })
 		end,
 		armB = function()
 			local b = Mesh.new()
 			b:tube(Mesh.curve({ v3(0, 0.03, 0), v3(-0.02, -0.3, -0.02), v3(0, -0.56, 0) }, 3), 0.065, 7, c.twig)
 			b:lathe({ v2(0.1, -0.64), v2(0.17, -0.6), v2(0.18, -0.46), v2(0.13, -0.42) }, 10, nil, c.ring2)
 			Carve.mitt(b, -0.58, 0.16, c.mitt)
-			return b:build({ smooth = 60, material = Enum.Material.Fabric, name = "Mitten", uv = 1 })
+			return b:build({ smooth = 60, of = "cloth", name = "Mitten", uv = 1 })
 		end,
 		legA = function()
 			local b = Mesh.new()
 			b:blob(v3(0.42, 0.6, 0.42), 2, cf(0, -0.2, 0), c.snow:Lerp(c.low, 0.3))
-			return b:build({ smooth = 80, material = mat, name = "SnowLeg", uv = 5 })
+			return b:build({ smooth = 80, of = mat, name = "SnowLeg", uv = 5 })
 		end,
 		legB = function()
 			local b = Mesh.new()

@@ -19,4 +19,4 @@ mkdir -p "$out"
 sed 's|"Workspace": {|"Workspace": { "$attributes": { "ForceQuality": "high" },|' default.project.json >"photos-$name.project.json"
 trap 'rm -f "photos-$name.project.json"' EXIT
 rojo build "photos-$name.project.json" -o "$out/place.rbxl" >/dev/null
-python ../../lab/lab.py "$out/place.rbxl" "$out" --driver "$out/route.luau" --seconds "$seconds" --size 2560x1440 --shots "" | grep -v "^shot\|LAB_CMD" | cut -c1-200 | grep -v ' NOW ' | tail -40
+python ../../lab/lab.py "$out/place.rbxl" "$out" --driver "$out/route.luau" --seconds "$seconds" --size "${SIZE:-2560x1440}" --shots "" | grep -v "^shot\|LAB_CMD" | cut -c1-200 | grep -v ' NOW ' | tail -40

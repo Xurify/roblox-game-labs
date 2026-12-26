@@ -7,12 +7,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Mesh = require(script.Parent.Kit.Mesh)
+local Fins = require(script.Parent.Fins)
 local Shape = require(script.Parent.Shape)
 local Puff = require(script.Parent.Puff)
 local DemoBear = require(script.Parent.DemoBear)
 local Audit = require(script.Parent.Audit)
 local Belts = require(script.Parent.Parent.Bus.Belts)
 local Folk = require(script.Parent) :: any
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Demo = {}
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
@@ -22,11 +24,15 @@ local props: Folder = Instance.new("Folder")
 local held = false -- while a film is taken
 local also: { (number) -> () } = {} -- what else moves
 
-local function part(size: Vector3, at: CFrame, color: string, material: Enum.Material?): Part
+local function part(size: Vector3, at: CFrame, color: string, material: (Enum.Material | string)?): Part
 	local p = Instance.new("Part")
 	p.Anchored, p.CanCollide = true, false
 	p.Size, p.CFrame, p.Color = size, at, Color3.fromHex(color)
-	p.Material = material or Enum.Material.SmoothPlastic
+	if typeof(material) == "EnumItem" then
+		Surface.raw(p, material)
+	else
+		Surface.put(p, (material :: string?) or "plain")
+	end
 	p.Parent = props
 	return p
 end
@@ -83,7 +89,7 @@ local SHOW: { [string]: () -> () } = {}
 local function studio(wall: string?)
 	Lighting.ClockTime, Lighting.GeographicLatitude = 9.2, 20
 	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromHex("948890"), Color3.fromHex("B2A49C")
-	part(v3(160, 1, 120), cf(0, 39.5, 0), "9C7A5C", Enum.Material.WoodPlanks)
+	part(v3(160, 1, 120), cf(0, 39.5, 0), "9C7A5C", "floorboards")
 	part(v3(160, 60, 1), cf(0, 60, 11), wall or "7FA6A0")
 	part(v3(160, 1.1, 0.4), cf(0, 40.55, 10.4), "E9DCC0")
 end
@@ -135,6 +141,116 @@ function SHOW.kinds()
 	end
 	kit.look(v3(3.4, 42.6, 4.2), v3(0.1, 41.2, 0))
 	shot("kinds-back", 0.4)
+end
+
+-- the fish kids: beside a kid of today, close up, from behind, and with less and less water
+function SHOW.fish()
+	studio("E9D9BF")
+	local list = { "goldfish", "pufferfish", "seahorse" }
+	put("fox", 1, cf(4.2, 40, 0.2), { home = HOMES[2] }, true)
+	for i, kind in list do
+		put(kind, 1, cf(4.2 - i * 2.1, 40, 0), { home = HOMES[i] }, true)
+	end
+	kit.look(v3(1, 42, -4.5), v3(1, 41.5, 0))
+	shot("fish-front", 2.5)
+	for i, kind in list do
+		local x = 4.2 - i * 2.1
+		kit.look(v3(x - 0.5, 42.1, -2.5), v3(x, 41.75, 0))
+		shot("fish-" .. kind, 0.5)
+	end
+	kit.look(v3(0.6, 42.6, 4.2), v3(0, 41.4, 0))
+	shot("fish-back", 0.5)
+	wipe()
+	studio("E9D9BF")
+	for i = 1, 3 do
+		local f = put("goldfish", 1, cf(4.2 - i * 2.1, 40, 0), { home = HOMES[1] }, true)
+		Fins.fill(f, 4 - i)
+	end
+	kit.look(v3(0, 41.9, -3.6), v3(0, 41.6, 0))
+	shot("fish-water", 1)
+	wipe()
+	-- what a wish looks like, the jug poured over an honest one and over a fake, and a mug at the glass
+	studio("E9D9BF")
+	bench(0, 11.4)
+	local row = {}
+	for i, kind in { "goldfish", "pufferfish", "seahorse", "goldfish" } do
+		local f = put(kind, i, cf(4.2 - (i - 1) * 2.8, 40, 0), { home = HOMES[(i - 1) % 3 + 1] })
+		f:sit(seat(4.2 - (i - 1) * 2.8, 0), true)
+		row[i] = f
+	end
+	row[1]:fill(1)
+	row[1]:want("dry")
+	row[2]:want("scared")
+	row[3]:receive("water", false)
+	row[4]:receive("cocoa", true)
+	kit.look(v3(0, 44.6, -7), v3(0, 43, 0))
+	film("fish-wish", 6, 0.5)
+	row[1]:fill(3)
+	row[1]:receive("water", true)
+	film("fish-thanks", 6, 0.2)
+	wipe()
+	-- the families behind the flooded doors
+	studio("E9D9BF")
+	for i, kind in list do
+		for n = 1, 2 do
+			local x = 8.4 - i * 4.8 + n * 2.1
+			put(kind, n, cf(x, 40, 0), { grown = true, home = "fam_1" .. (i - 1) }, true)
+		end
+	end
+	kit.look(v3(1, 44.4, -11), v3(1, 42.8, 0))
+	shot("fish-parents", 2)
+	kit.look(v3(1, 44.4, 11), v3(1, 42.8, 0))
+	shot("fish-parents-back", 0.5)
+end
+
+-- the Kyutis: beside a goldfish, from behind, what each of them does, and their parents
+function SHOW.sharks()
+	studio("E9D9BF")
+	local o = { home = "fam_16" }
+	put("goldfish", 1, cf(3.6, 40, 0), { home = "fam_10" }, true)
+	for i, look in { 374, 381, 388 } do
+		put("shark", look, cf(3.6 - i * 2.2, 40, 0), o, true)
+	end
+	kit.look(v3(0.3, 42, -5.4), v3(0.3, 41.6, 0))
+	shot("sharks-front", 2.5)
+	kit.look(v3(1.6, 42.8, 5), v3(0.2, 41.5, 0))
+	shot("sharks-back", 0.5)
+	wipe()
+	studio("E9D9BF")
+	bench(0, 11.4)
+	local row: { any } = {}
+	for i, look in { 374, 381, 388 } do
+		row[i] = put("shark", look, cf(4.2 - (i - 1) * 2.8, 40, 0), o)
+		row[i]:sit(seat(4.2 - (i - 1) * 2.8, 0), true)
+	end
+	row[2]:want("scared")
+	row[3]:start("hiccup")
+	kit.look(v3(1.4, 44.4, -7), v3(1.4, 43, 0))
+	film("sharks-paw", 8, 0.5)
+	row[2]:want(nil)
+	row[1]:start("hum")
+	row[2]:start("hide")
+	row[3]:start("doze")
+	film("sharks-own", 8, 0.45)
+	wipe()
+	-- Lana puts on her bowl of air, Nika helps
+	studio("E9D9BF")
+	bench(0, 11.4)
+	local nika = put("shark", 374, cf(-1.3, 40, 0), o)
+	local lana = put("hare", 395, cf(1.3, 40, 0), { home = "fam_16", bowl = true })
+	nika:sit(seat(-1.3, 0), true)
+	lana:sit(seat(1.3, 0), true)
+	kit.look(v3(0, 44.4, -7), v3(0, 43, 0))
+	shot("sisters", 1.5)
+	lana:bowl(true, nika)
+	film("sisters-bowl", 8, 0.45)
+	wipe()
+	studio("E9D9BF")
+	for n = 1, 2 do
+		put("shark", n, cf(3 - n * 2.1, 40, 0), { grown = true, home = "fam_16" }, true)
+	end
+	kit.look(v3(0, 44, -9), v3(0, 42.8, 0))
+	shot("sharks-parents", 2)
 end
 
 -- all looks of one kind side by side
@@ -270,8 +386,8 @@ function SHOW.box()
 	kit.look(v3(1.2, 43.3, -4.6), v3(0, 41.7, 0))
 	local at = cf(0, 40, 0) * ang(0, 0.1, 0)
 	for i = -1, 1, 2 do
-		part(v3(2.9, 1.7, 0.15), at * cf(0, 0.85, i * 1.075), "8A5733", Enum.Material.WoodPlanks)
-		part(v3(0.15, 1.7, 2.3), at * cf(i * 1.375, 0.85, 0), "7A4B2C", Enum.Material.WoodPlanks)
+		part(v3(2.9, 1.7, 0.15), at * cf(0, 0.85, i * 1.075), "8A5733", "floorboards")
+		part(v3(0.15, 1.7, 2.3), at * cf(i * 1.375, 0.85, 0), "7A4B2C", "floorboards")
 	end
 	part(v3(2.7, 0.1, 2.1), at * cf(0, 0.06, 0), "3A2A30")
 	local peek = Folk.peek(kit.parent, at * cf(0, 1.7, 0), 1)
@@ -417,7 +533,7 @@ end
 function SHOW.tricks()
 	Lighting.ClockTime = 18.6
 	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromHex("3A4058"), Color3.fromHex("4A5470")
-	part(v3(90, 1, 90), cf(0, 39.5, 0), "4A5264", Enum.Material.Cobblestone)
+	part(v3(90, 1, 90), cf(0, 39.5, 0), "4A5264", "cobble")
 	part(v3(90, 40, 1), cf(0, 55, 26), "39425A")
 	local lamp = part(v3(0.5, 0.5, 0.5), cf(-5, 50, -4), "FFD9A0", Enum.Material.Neon)
 	local light = Instance.new("PointLight")
@@ -430,7 +546,7 @@ function SHOW.tricks()
 	kit.look(v3(-1.4, 47.6, -1.6), v3(0, 48.2, 4))
 	shot("hitch-face", 1)
 	wipe()
-	part(v3(90, 1, 90), cf(0, 39.5, 0), "4A5264", Enum.Material.Cobblestone)
+	part(v3(90, 1, 90), cf(0, 39.5, 0), "4A5264", "cobble")
 	-- a window of the bus, from inside
 	part(v3(12, 5, 0.4), cf(0, 42.4, 0), "8A5A4A")
 	part(v3(12, 4, 0.4), cf(0, 52, 0), "8A5A4A")
@@ -527,7 +643,7 @@ function SHOW.belts()
 	end
 	for _, n in { 3, 1, 5 } do
 		local at = BusPlan.SEATS[n].at
-		local mid = (at * cf(if n == 3 then 1.4 else -1.4, 0, 0)).Position
+		local mid = (at * cf(-math.sign(at.X) * BusPlan.SEAT_GAP, 0, 0)).Position
 		kit.look(mid + at.LookVector * 5.6 + v3(0, 2.2, 0.6), mid + v3(0, 0.6, 0))
 		shot("belt-" .. n, 0.6)
 	end
@@ -660,15 +776,6 @@ function SHOW.frozen()
 	kit.look(v3(2.6, 42.1, -4.4), v3(3.6, 41.5, 0))
 	a:start("sneeze", 2.1)
 	film("sneeze", 6, 0.3)
-	-- a board under somebody's arm
-	a:sniffle(false)
-	a:frozen(1)
-	task.wait(1)
-	a:carried(function()
-		return cf(3.6, 42.6, -1) * ang(0, math.pi, 0)
-	end)
-	kit.look(v3(1.6, 43.6, -7), v3(3.4, 42.3, -1))
-	shot("frozen-carried", 1.5)
 	workspace.CurrentCamera.FieldOfView = 70
 end
 
@@ -731,26 +838,26 @@ function SHOW.gate()
 	workspace.CurrentCamera.FieldOfView = 70
 end
 
--- Nikita, five times
-function SHOW.nikita()
+-- Benno, five times
+function SHOW.trainee()
 	studio()
 	workspace.CurrentCamera.FieldOfView = 40
 	local list = {}
 	for i = 1, 5 do
-		list[i] = put("nikita", i, cf(7 - i * 2.3, 40, 0), nil, true)
+		list[i] = put("trainee", i, cf(7 - i * 2.3, 40, 0), nil, true)
 	end
 	kit.look(v3(0, 42.4, -14), v3(0, 41.3, 0))
-	shot("nikitas", 2)
+	shot("trainees", 2)
 	for i = 1, 5 do
 		local x = 7 - i * 2.3
 		kit.look(v3(x - 1.2, 42.0, -4.8), v3(x, 41.25, 0))
-		shot("nikita-" .. i, 0.4)
+		shot("trainee-" .. i, 0.4)
 	end
 	for _, f in list do
 		f:start("salute", 3)
 	end
 	kit.look(v3(0, 42.4, -14), v3(0, 41.3, 0))
-	shot("nikitas-salute", 0.8)
+	shot("trainees-salute", 0.8)
 	workspace.CurrentCamera.FieldOfView = 70
 end
 
@@ -760,7 +867,7 @@ function SHOW.boss()
 	workspace.CurrentCamera.FieldOfView = 40
 	local a = put("heron", 1, cf(0, 40, 0), nil, true)
 	put("marge", 1, cf(-3.6, 40, 0.6), nil, true)
-	put("nikita", 5, cf(2.6, 40, -0.6), nil, true)
+	put("trainee", 5, cf(2.6, 40, -0.6), nil, true)
 	kit.look(v3(-1.5, 45.4, -17), v3(-0.4, 44.2, 0))
 	shot("boss", 2)
 	kit.look(v3(-2.2, 47.6, -6.6), v3(0, 47.3, 0))

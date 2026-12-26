@@ -1,0 +1,22 @@
+<!doctype html><body style="margin:0;background:#000"><script src="three.min.js"></script><script src="DATA"></script><script>
+// The light of the mock-ups (bus.html), turned to where the landscape has its sun. Colours are the painted ones; nothing shines
+const T=THREE,W=WORLD,L=W.light,R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});R.setSize(1280,760);R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;document.body.append(R.domElement);
+const S=new T.Scene();S.background=new T.Color(L.sky);S.fog=new T.Fog(L.sky,260,1500);
+S.add(new T.HemisphereLight('#ffe9d8','#8a7462',1.7));
+const sun=new T.DirectionalLight('#ffd9a0',2.3);const dir=new T.Vector3(...L.sun).normalize();if(dir.y<.35){dir.y=.35;dir.normalize()}
+sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.bias=-.0006;sun.shadow.normalBias=.08;S.add(sun,sun.target);
+function geo(e){const p=e.p,f=e.f,c=e.c,n=f.length/3,N=[],key=[],m=new Map(),co=Math.cos((e.s??35)*Math.PI/180);
+for(let i=0;i<p.length/3;i++)key[i]=Math.round(p[i*3]/2)+','+Math.round(p[i*3+1]/2)+','+Math.round(p[i*3+2]/2);
+const V=i=>new T.Vector3(p[i*3],p[i*3+1],p[i*3+2]);
+for(let i=0;i<n;i++){const q=[f[i*3]-1,f[i*3+1]-1,f[i*3+2]-1],A=V(q[0]),v=V(q[1]).sub(A).cross(V(q[2]).sub(A));N[i]={v,u:v.clone().normalize()};for(const j of q){const k=key[j];(m.get(k)||m.set(k,[]).get(k)).push(i)}}
+const P=new Float32Array(n*9),Q=new Float32Array(n*9),C=new Float32Array(n*9),t=new T.Color(),s=new T.Vector3();
+for(let i=0;i<n;i++)for(let j=0;j<3;j++){const q=f[i*3+j]-1,o=i*9+j*3;s.set(0,0,0);for(const g of m.get(key[q]))if(N[g].u.dot(N[i].u)>=co)s.add(N[g].v);if(s.lengthSq()<1e-14)s.copy(N[i].u);s.normalize();P.set([p[q*3]/100,p[q*3+1]/100,p[q*3+2]/100],o);Q.set([s.x,s.y,s.z],o);t.setRGB(c[q*3]/255,c[q*3+1]/255,c[q*3+2]/255,T.SRGBColorSpace);C.set([t.r,t.g,t.b],o)}
+const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(P,3));G.setAttribute('normal',new T.BufferAttribute(Q,3));G.setAttribute('color',new T.BufferAttribute(C,3));return G}
+const G=W.shapes.map(geo);
+for(const e of W.parts){const a=e.at,M=new T.Matrix4().set(a[3],a[4],a[5],a[0],a[6],a[7],a[8],a[1],a[9],a[10],a[11],a[2],0,0,0,1);
+const o={vertexColors:!!e.g,color:new T.Color(e.col)};if(e.t>0)Object.assign(o,{transparent:true,opacity:1-e.t,depthWrite:false});let mat;
+if(e.k=='glow'){o.color.multiplyScalar(2.6);mat=new T.MeshBasicMaterial(o)}else mat=new T.MeshStandardMaterial({...o,roughness:e.k=='sweet'?.4:e.k=='metal'?.6:.95});
+const m=new T.Mesh(e.g?G[e.g-1]:e.round?new T.SphereGeometry(e.box[0]/2,20,14):new T.BoxGeometry(...e.box),mat);if(e.s)M.scale(new T.Vector3(...e.s));m.matrixAutoUpdate=false;m.matrix.copy(M);m.castShadow=m.receiveShadow=!(e.t>0)&&e.k!='glow';S.add(m)}
+const cam=new T.PerspectiveCamera(60,1280/760,.2,4000);
+window.shot=(a,b,f)=>{cam.fov=f||60;cam.updateProjectionMatrix();cam.position.set(...a);cam.lookAt(...b);const mid=new T.Vector3(...a).lerp(new T.Vector3(...b),.6),r=Math.min(140,Math.max(18,new T.Vector3(...a).distanceTo(new T.Vector3(...b))*1.1));
+Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:600});sun.shadow.camera.updateProjectionMatrix();sun.target.position.copy(mid);sun.position.copy(mid).addScaledVector(dir,300);R.render(S,cam)};window.ready=1</script>

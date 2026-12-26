@@ -251,6 +251,20 @@ function Trip.ticket(data: any, done: () -> (), me: Me)
 	local f = d.frame
 	local b = if small then sheet(f) else board(f, 310, 356)
 	-- low on the board, clear of the photographs, and never lower than a thumb needs
+	-- how far this crew has come together, when that is another number
+	if (data.crew or 0) > 0 and data.crew ~= data.best then
+		Set.text(
+			b,
+			Words.get("ui_run_crew", { n = data.crew }),
+			26,
+			GREY,
+			if small then 190 else 308,
+			if small then 424 else 662,
+			360,
+			34,
+			{ font = Look.CALM }
+		)
+	end
 	local tall = if small then 58 / Set.fit(900, 440, 1) else thumb(if star then 900 else 640, 720, 72)
 	local px, py = if small then 734 else 310, if small then 414 - tall / 2 else 724 - tall / 2
 	local put = Desk.plate(f, Words.get("set_close"), px, py, 240, tall, function()

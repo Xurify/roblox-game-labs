@@ -1,11 +1,14 @@
 --!strict
 --[[ Twists: from trip 21 on every trip has one, from trip 30 on two (docs/story.md). This file knows which ones there are, picks
 them, and changes the plan of the trip where a twist needs other kids at the stops. What happens while you drive is in Twist.
-The same seed picks the same twist on every machine. Nothing is required here: whoever calls gives Rng.
+The same seed picks the same twist on every machine. Whoever calls gives Rng.
+A quiet trip has none, and a big one has one less: it has something of its own (Course).
 
   Twists.pick(Rng, seed, trip) -> { id }          {} before trip 21
   Twists.read(text) -> { id }?                    "cake" or "cake+dark" from the tester panel. "" = none, nil = no such twist
   Twists.apply(plan, secret, order, { Rng, seats, off? })      the last line of Plan.make ]]
+local Course = require("./Course")
+
 local Twists = {}
 
 Twists.FROM = 21 -- trip
@@ -17,7 +20,7 @@ Twists.LIST = {
 	{ id = "hedgehogs", line = "rad_tw_01" }, -- every kid is a hedgehog. A bump or a hard brake and two roll up
 	{ id = "cake", line = "rad_tw_02" }, -- three layers for the party at Lantern House. It leans when you steer
 	{ id = "dark", line = "rad_tw_03" }, -- the power is out: every lamp you light burns for a while only
-	{ id = "asleep", line = "rad_tw_04" }, -- they fall asleep in their seats. A bump wakes them, at home they are carried
+	{ id = "asleep", line = "rad_tw_04" }, -- they fall asleep in their seats. A bump wakes them, at home somebody walks them to the door
 	{ id = "class", line = "rad_tw_05" }, -- real twins. They always want the same thing at the same moment
 	{ id = "bags", line = "rad_tw_06" }, -- every kid has another one's bag on its lap
 	{ id = "fakes", line = "rad_tw_08" }, -- three fake cards at one door, three kids under one tree
@@ -55,6 +58,12 @@ function Twists.find(id: string?): Twist?
 	return nil
 end
 
+function Twists.many(trip: number): number
+	if trip < Twists.FROM or Course.quiet(trip) then
+		return 0
+	end
+	return (if trip >= Twists.TWO_FROM then 2 else 1) - (if Course.big(trip) then 1 else 0)
+end
 -- A shuffled deck: nobody sees a twist again before all the others have been there, and never the same one twice in a row
 local function deck(Rng: any, seed: number, round: number): { string }
 	local ids = {}
@@ -63,9 +72,17 @@ local function deck(Rng: any, seed: number, round: number): { string }
 	end
 	return Rng.new(seed * 193 + round * 7907):shuffle(ids)
 end
+-- the how manieth trip with a twist this is: the quiet ones do not use up a card
+local function nth(trip: number): number
+	local n = 0
+	for i = Twists.FROM, trip - 1 do
+		n += if Twists.many(i) > 0 then 1 else 0
+	end
+	return n
+end
 local function main(Rng: any, seed: number, trip: number): string
 	local n = #Twists.LIST
-	local at = trip - Twists.FROM
+	local at = nth(trip)
 	local ids = deck(Rng, seed, at // n)
 	if at >= n then
 		-- only the first card can repeat the last one of the deck before. That one was dealt after the same swap
@@ -77,15 +94,23 @@ local function main(Rng: any, seed: number, trip: number): string
 	return ids[at % n + 1]
 end
 function Twists.pick(Rng: any, seed: number, trip: number): { string }
-	if trip < Twists.FROM then
+	local many = Twists.many(trip)
+	if many == 0 then
 		return {}
 	end
 	local one = main(Rng, seed, trip)
-	if trip < Twists.TWO_FROM then
+	if many == 1 then
 		return { one }
 	end
 	-- the second one goes with the first and was not the first of the trip before, nor will it be of the next one
-	local last, next_ = main(Rng, seed, trip - 1), main(Rng, seed, trip + 1)
+	local function beside(step: number): string?
+		local i = trip + step
+		while i > Twists.FROM and Twists.many(i) == 0 do
+			i += step
+		end
+		return if Twists.many(i) > 0 then main(Rng, seed, i) else nil
+	end
+	local last, next_ = beside(-1), beside(1)
 	local can = {}
 	for _, t in Twists.LIST do
 		if Twists.together(one, t.id) and t.id ~= last and t.id ~= next_ then
@@ -265,12 +290,32 @@ local function fit(plan: any, seats: number)
 	end
 end
 
+Twists.fit = fit
+-- the board at the depot: this trip and the four after it, as they will be on this run
+function Twists.ahead(Rng: any, seed: number, trip: number): { Course.Sign }
+	local list = {}
+	for i = trip, trip + 4 do
+		table.insert(list, Course.sign(i, Twists.pick(Rng, seed, i)))
+	end
+	return list
+end
+
 function Twists.apply(plan: any, secret: any, o: any, with: { Rng: any, seats: number, off: boolean? }): (any, any)
 	if with.off then
 		return plan, secret
 	end
 	local forced = if o.twist then Twists.read(o.twist) else nil
-	local ids = forced or Twists.pick(with.Rng, o.seed, o.trip)
+	local ids: { string } = forced or Twists.pick(with.Rng, o.seed, o.trip)
+	if not forced and plan.big == "nine" then
+		-- its kids already take every seat there is
+		local calm: { string } = {}
+		for _, id in ids do
+			if id ~= "fakes" and id ~= "class" then
+				table.insert(calm, id)
+			end
+		end
+		ids = calm
+	end
 	local rng = with.Rng.new(o.seed * 61 + o.trip * 4099)
 	if #ids == 0 then
 		return plan, secret

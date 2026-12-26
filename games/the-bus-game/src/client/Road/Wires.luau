@@ -8,6 +8,7 @@ local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local Paint = require(Kit.Paint)
 local Types = require(script.Parent.Types)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
 local c = Color3.fromRGB
@@ -721,7 +722,7 @@ local land: Types.Land = {
 		end)
 		for i = 1, 2 do
 			table.insert(jobs, function()
-				finish("hills" .. i, hills(i * 3.3), { smooth = 60, material = Enum.Material.Plaster }, 900)
+				finish("hills" .. i, hills(i * 3.3), { smooth = 60, of = "paint" }, 900)
 			end)
 		end
 		Types.all(jobs)
@@ -958,7 +959,7 @@ local land: Types.Land = {
 		local sheet = Carve.part(folder, v3(2048, 0.1, 2048), cf(0, GROUND - 0.1, 0), c(150, 138, 86))
 		sheet.CastShadow = false
 		sheet.Name = "Quilt"
-		sheet.Material = Enum.Material.Plaster -- smooth plastic shone like a wet floor
+		Surface.put(sheet, "paint")
 		local studs = 240
 		local quilt = Carve.tiles(sheet, Enum.NormalId.Top, fields, studs)
 		-- the storm stands far away and turns with the sky

@@ -2,6 +2,8 @@
 
 Belongs to `design.md`. The exact words are in `copy.md`.
 
+> **2026-12-25: the heart of the story is in [`kyuti-story.md`](kyuti-story.md).** It wins where this page says something else about where the fakes come from or about trip 20.
+
 ## What Animal Hospital does
 Fan guides, not official pages. A shift lasts [about 5 to 8 minutes](https://gamedigestor.com/guides/animal-hospital-anomaly-guide). There is ["no confirmed ending"](https://animalhospital.blog/ending/): shifts go on and get harder, and [a new run starts at shift 1](https://animalhospital.blog/shifts/). Another guide counts [five story shifts and then open-ended survival](https://animalhospitalroblox.wiki/guides/ending-guide/). Characters come back in later shifts: [Barney the rabbit asks for a coffee, later for stranger things, and in the end you report him or stay silent](https://animalhospital.blog/barney/). No page says whether such stories count for the whole team.
 The owner, 2026-12-23: "Animal Hospital has a better approach with the never ending and getting harder stages/waves". So: endless. We take that, and people who come back with stranger wishes. We do differently: **the place itself changes from trip to trip**, you can start again from the stage you reached, and small stories belong to the whole crew.
@@ -15,8 +17,8 @@ The owner, 2026-12-23: "I feel like the progression is way too fast". So a stage
 | 1 to 5 | dry, puddles that grow | wheels | 1 hare and snow fox, cards, first alien, tree. 2 second trouble, fights. 3 **the bridge is gone: the bus floats across once, 30 s**, a first taste. 4 aliens copy kids. 5 the first big storm |
 | 6 to 10 | streets under water, more every trip | **boat** for most of the way, wheels on the hill | upstairs windows, waves, leaks, fog, big storm at 10 |
 | 11 to 15 | only roofs, then nothing | **boat, then submarine**: first dive at 11, all of it from 13 | fish families in the empty houses, windows to shut, big storm at 15 |
-| 16 to 20 | the storm has pulled houses into the air | **wings** all the way: the lever is right behind the workshop, streets hang in the air, kids float under the roof | the aliens' broken school bus at 20 |
-| 21 and on | changes in the middle of the trip | all of them | a twist on every trip, two from trip 30 |
+| 16 to 20 | the storm has pulled houses into the air | **blimp** all the way: the lever is right behind the workshop, streets hang in the air, kids float under the roof. 16 its fire, 17 a hole to patch, 18 sand to drop | the second bus at 20 |
+| 21 and on | changes in the middle of the trip | wheels and two more, in turn (`vehicles.md`) | a twist on every trip, two from trip 30 |
 
 What comes on which trip, for trips 1 to 10, one danger or visitor and one thing on the road each: the table in `wear.md`. It wins over this one.
 
@@ -32,7 +34,7 @@ Coins and stories are always kept. The number: `Trip 12`, and under it kids home
 **Starting again:** at the beginning of any stage your crew has reached (trip 1, 6, 11, 16, 21), with everybody on board, also somebody who is new.
 
 ## Something to reach, although it never ends
-The first time a crew gets to trip 20 they find the aliens' own school bus lying in the storm. The aliens you caught come out, and the crew decides by holding the same lever: **send them home**, or **let them stay** with real bus cards, as passengers from then on. Both are good. Then the photographs of your runs go by, and the next trip begins. Badges at trips 10, 25, 50 and 100.
+The first time a crew gets to trip 20 they find **the second bus** in the eye of the storm: one of ours, a year in the rain. The fakes you caught come out and help to mend it, their ship waits over the road, and the crew decides by holding the same lever: **bring them home** or **let them go** with the ship. Both are good, and Benno comes home in both (`kyuti-story.md`). Then the photographs of your runs go by, and the next trip begins. Badges at trips 10, 25, 50 and 100.
 
 ## How people talk
 - The game never stops for talk. No boxes to click away, no portrait screens. You hear it while you work.
@@ -44,8 +46,8 @@ The first time a crew gets to trip 20 they find the aliens' own school bus lying
 - Everything important is also visible. Somebody who reads nothing can play everything.
 
 ## Small stories
-Four of them, four or five steps each, one step on some trips, saved across runs. They start by themselves, take less than 15 s a step, can be ignored, and belong to the whole crew. If you miss a step, it comes again on a later trip. Finished ones make room for new ones, so more can be added with updates. Each ends with something you keep in the bus and a photograph.
-1. **The alien with the worst disguise.** It comes back again and again, each time in a new one. Grab it as always, or let it ride.
+The story of the game is `kyuti-story.md`: Lana to about trip 10, Elfi and the walkie-talkie to 19, everything together at 20. One thread at a time (`Small.thread`). These small ones use the same rules and come after it, one at a time; the three that begin after trip 20 are in [`decisions-endless.md`](decisions-endless.md).
+Three or more steps each, one step on some trips, saved across runs. They start by themselves, take less than 15 s a step, can be ignored, and belong to the whole crew. If you miss a step, it comes again on a later trip. Finished ones make room for new ones, so more can be added with updates. Each ends with something you keep in the bus and a photograph.
+1. **Benno in disguise,** before trip 20 and beside the thread: Elfi's little brother comes back in one bad disguise after the other. Grab him as always, or let him ride. Nobody says who he is.
 2. **The hare and the snow fox** from Lantern House.
 3. **The teacher** who leaves something on the bus every time.
-4. **The fish kid** who has never seen land.

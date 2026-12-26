@@ -9,7 +9,15 @@ Weather.__index = Weather
 
 type Box = { part: Part, emitter: ParticleEmitter, share: number }
 export type Weather = typeof(setmetatable(
-	{} :: { rain: { Box }, mist: { Box }, milk: { Box }, now: Types.Weather, tilt: number, covered: boolean },
+	{} :: {
+		rain: { Box },
+		mist: { Box },
+		milk: { Box },
+		now: Types.Weather,
+		tilt: number,
+		covered: boolean,
+		soft: number,
+	},
 	Weather
 ))
 
@@ -102,7 +110,10 @@ function Weather.new(parent: Instance): Weather
 			end
 		end
 	end)
-	return setmetatable({ rain = rain, mist = mist, milk = milk, now = {}, tilt = -1, covered = false }, Weather)
+	return setmetatable(
+		{ rain = rain, mist = mist, milk = milk, now = {}, tilt = -1, covered = false, soft = 1 },
+		Weather
+	)
 end
 
 function Weather.set(self: Weather, now: Types.Weather?)
@@ -110,7 +121,7 @@ function Weather.set(self: Weather, now: Types.Weather?)
 	local kind, rate = self.now.kind, self.now.rate or 1
 	for _, b in self.rain do
 		b.emitter.Enabled = kind == "rain" and not self.covered
-		Quality.trackEmitter(b.emitter, 120 * rate * b.share)
+		Quality.trackEmitter(b.emitter, 120 * rate * b.share * self.soft)
 		b.emitter.Color = ColorSequence.new(self.now.color or Color3.fromRGB(190, 208, 255))
 	end
 	for _, b in self.mist do
@@ -124,6 +135,14 @@ function Weather.set(self: Weather, now: Types.Weather?)
 		b.emitter.Color = ColorSequence.new(self.now.color or Color3.fromRGB(150, 152, 204))
 	end
 	self.tilt = -1
+end
+
+-- 1 as the landscape wants it, less in the quiet stretch
+function Weather.soften(self: Weather, k: number)
+	self.soft = k
+	for _, b in self.rain do
+		Quality.trackEmitter(b.emitter, 120 * (self.now.rate or 1) * b.share * k)
+	end
 end
 
 -- Under a roof nothing falls.

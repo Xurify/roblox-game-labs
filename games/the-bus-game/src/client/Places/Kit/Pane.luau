@@ -78,6 +78,33 @@ local EARS: { [string]: (b: B, at: CFrame, col: Color3) -> () } = {
 		Pane.oval(b, 0.66, 1.42, 0.34, 0.13, at, col)
 		Pane.oval(b, -0.05, 2.12, 0.08, 0.26, at, col, 0.4)
 	end,
+	goldfish = function(b, at, col)
+		for _, e in { -1, 1 } do
+			Pane.oval(b, e * 0.78, 1.5, 0.34, 0.16, at, col, e * 0.35)
+		end
+		Pane.oval(b, 0, 2.08, 0.14, 0.3, at, col)
+	end,
+	pufferfish = function(b, at, col)
+		for i = 0, 6 do
+			local a = (0.1 + i / 6 * 0.8) * pi
+			Pane.oval(b, cos(a) * 0.68, 1.42 + sin(a) * 0.66, 0.1, 0.1, at, col)
+		end
+		for _, e in { -1, 1 } do
+			Pane.oval(b, e * 0.72, 1.36, 0.22, 0.13, at, col, e * 0.3)
+		end
+	end,
+	seahorse = function(b, at, col)
+		for i = -1, 1 do
+			Pane.oval(b, i * 0.24, 2.1 - math.abs(i) * 0.06, 0.1, 0.24, at, col, -i * 0.35)
+		end
+		Pane.oval(b, 0.66, 1.3, 0.24, 0.12, at, col)
+	end,
+	shark = function(b, at, col)
+		Pane.oval(b, 0.06, 2.16, 0.24, 0.42, at, col, 0.3)
+		for _, e in { -1, 1 } do
+			Pane.oval(b, e * 0.74, 1.34, 0.22, 0.12, at, col, -e * 0.35)
+		end
+	end,
 	mouse = function(b, at, col)
 		Pane.oval(b, -0.52, 1.98, 0.36, 0.36, at, col)
 		Pane.oval(b, 0.52, 1.98, 0.36, 0.36, at, col)
@@ -90,6 +117,12 @@ local EARS: { [string]: (b: B, at: CFrame, col: Color3) -> () } = {
 	owl = function(b, at, col)
 		for _, e in { -1, 1 } do
 			Pane.flat(b, { v2(e * 0.7, 1.7), v2(e * 0.76, 2.24), v2(e * 0.2, 2) }, at, col)
+		end
+	end,
+	cow = function(b, at, col)
+		for _, e in { -1, 1 } do
+			Pane.oval(b, e * 0.78, 1.5, 0.3, 0.16, at, col, -e * 0.5)
+			Pane.oval(b, e * 0.36, 2.02, 0.1, 0.13, at, col)
 		end
 	end,
 	frog = function(b, at, col)

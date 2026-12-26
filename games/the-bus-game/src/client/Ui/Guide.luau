@@ -5,6 +5,8 @@ seen[id] = how often this step was taken. After two times it is not shown again.
   Guide.urgent(state, now, Places, user?, loose?) -> { { id, at, k } }           at most three, the shortest time first; k = 1 to 0.
 user = me: that I lie on the floor myself is no news. loose: an alien is being chased through the bus ]]
 local Guide = {}
+Guide.VAGUE_FROM = 11 -- Tune.AIL_FROM: from this trip on nobody says why a kid shivers
+Guide.FIRE_LOW = 0.35 -- Tune.BLIMP.LOW
 Guide.TIMES = 2
 -- where the trip stands still until somebody does it: always said
 local ALWAYS: { [string]: boolean } = {
@@ -88,6 +90,10 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 		end
 		return nil
 	end
+	-- a fake at the wheel or in the door stops everything else
+	if state.bold and state.bold.on then
+		add("job_grab_alien", if state.bold.what == "wheel" then P.DRIVER.Position else P.IN)
+	end
 	-- somebody lies on the floor
 	for _, m in state.crew do
 		if m.user ~= user and m.curled then
@@ -102,16 +108,16 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			add("job_hang_blanket", P.BLANKETS.Position)
 		end
 	end
-	-- a kid stiff with cold: to the heater. Too late: out with the block of ice
+	-- a kid stiff with cold, or a block of ice already: a blanket or a cocoa for it. The driver has the switch of its row
 	if state.phase ~= "workshop" and (not driving or #state.crew == 1) then
 		for _, r in state.riders do
-			if (r.iced or r.want == "frozen") and (not r.arms or r.arms == user) then
-				local seat = P.SEATS[r.seat].at.Position
-				if r.iced then
-					add("job_ice", if r.arms then P.DOOR.Position else seat)
-				else
-					add("job_frozen", if r.arms then P.BLANKETS.Position else seat)
-				end
+			if r.iced or r.want == "frozen" then
+				local warm = me.item == "blanket" or me.item == "cocoa"
+				local at = if warm
+					then P.SEATS[r.seat].at.Position
+					elseif driving then P.PANEL.Position
+					else P.BLANKETS.Position
+				add(if r.iced then "job_ice" else "job_frozen", at)
 				break
 			end
 		end
@@ -125,11 +131,35 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 			if r.up and r.want == "asleep" and not r.arms then
 				add("job_wake", P.SEATS[r.seat].at.Position)
 				break
-			elseif r.up and (r.woke or r.arms) and (not r.arms or r.arms == user) then
+			elseif r.up and (r.woke or r.arms) and (not r.arms or r.arms == user or r.friend == user) then
 				add("job_carry", if r.arms then P.FRONT_DOOR.Position else P.SEATS[r.seat].at.Position)
 				break
 			end
 		end
+	end
+	-- something big goes onto the nearest shelf that is empty, the thing a kid points at to the kid
+	local function addOwn(r: any, at: any)
+		local full, th = {}, nil :: any
+		for _, x in if state.shelf then state.shelf.list else {} do
+			if x.where == "shelf" then
+				full[x.n] = true
+			end
+			if x.owner == r.rider.id then
+				th = x
+			end
+		end
+		if not th then
+			return -- it is only what somebody says: the number tells
+		end
+		if r.want == "mine" then
+			add("job_own", if string.sub(me.item or "", 1, 4) == "own_" then at else P.SHELVES[th.n] or at)
+			return
+		end
+		local n = P.shelf(r.seat)
+		for i = 1, #P.SHELVES do
+			n = if full[n] then i else n
+		end
+		add("job_shelf", if string.sub(me.item or "", 1, 4) == "own_" then P.SHELVES[n] else at)
 	end
 	local function addRiderWishes()
 		local ordered = table.clone(state.riders)
@@ -142,15 +172,24 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 				add("job_wake", at)
 			elseif r.want == "scared" then
 				add("job_sit_beside", at)
+			elseif r.want == "shelf" or r.want == "mine" then
+				addOwn(r, at)
 			elseif r.want == "fight" then
 				add("act_break_fight", at)
-			elseif r.want == "cold" then
+			elseif r.want == "cold" and (not plan or (plan.trip or 1) < Guide.VAGUE_FROM) then
 				add("job_blanket", if me.item == "blanket" then at else P.BLANKETS.Position)
 			elseif r.want == "hot" then
 				local seat = P.SEATS[r.seat]
-				add("act_window_open", P.WINDOWS[seat.row + (if seat.side == "L" then 0 else 5)].at.Position)
+				local n = seat.row + (if seat.side == "L" then 0 else 5)
+				local danger = state.danger
+				if state.windows and state.windows[n].curtain or danger and danger.id == "tapper" and danger.n == n then
+					n = if n > 5 then n - 5 else n + 5 -- the one across the aisle does it, too
+				end
+				add("act_window_open", P.WINDOWS[n].at.Position)
 			elseif r.want == "thirsty" then
 				add("job_cocoa", if me.item == "cocoa" then at else P.TEA.Position)
+			elseif r.want == "dry" then
+				add("act_bowl_fill", if me.item == "water" then at else P.PUMP.Position)
 			end
 		end
 		for n, on in state.lamps do
@@ -222,7 +261,7 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 		if loose and (me.inside or left == 0) then
 			add("job_grab_alien", loose.at or P.IN)
 		elseif left > 0 then
-			add("job_let_on", P.CARD_SPOTS[first])
+			add("job_let_on", if leg and kind == "school" then P.linePlace(leg.stop, 1) else P.CARD_SPOTS[first])
 		elseif kind == "wreck" and (not state.wreck or state.wreck.step ~= "gone") then
 			-- nobody drives off before the little bus has flown
 			for n, k in if state.wreck and state.wreck.step == "broken" then state.wreck.done else {} do
@@ -230,6 +269,9 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 					add("job_mend", P.MEND[n])
 					break
 				end
+			end
+			if state.wreck and state.wreck.step == "choose" then
+				add("job_lever", P.ROUTE.Position)
 			end
 		elseif not state.driver then
 			if me.inside then
@@ -264,7 +306,7 @@ function Guide.pick(state: any, plan: any?, user: number, seen: { [string]: numb
 		else
 			addRiderWishes()
 		end
-		if not state.driver and #list == 0 then
+		if not state.driver and #list == 0 and (not state.lock or state.lock.soon) then
 			add("job_nobody_drives", P.DRIVER.Position)
 		end
 	end
@@ -282,13 +324,29 @@ Guide.SECONDS = {
 	urg_friend_down = 11,
 	urg_alien_loose = 15,
 	urg_leak = 30,
+	urg_late = 18,
 	urg_windows = 14,
 	urg_lights = 15,
+	urg_curtains = 14,
+	urg_honk = 11,
+	urg_still = 11,
+	urg_prints = 16,
+	urg_left = 12,
+	urg_blink = 12,
 	urg_kid_leaving = 20,
 	urg_frozen = 25,
 	urg_complain = 14,
 	urg_leaving = 3,
 	urg_aloft = 14,
+	urg_burner = 30,
+	urg_sew = 30,
+	urg_sack = 22,
+	urg_strap = 11,
+	urg_fuse = 20,
+	urg_lock = 3,
+	urg_bolt = 3,
+	urg_dark = 2,
+	urg_run = 3,
 }
 local since: { [string]: number } = {}
 function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boolean?): { Alarm }
@@ -311,7 +369,7 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 	end
 	if state.phase ~= "over" and state.phase ~= "workshop" then
 		if state.danger and state.danger.id == "fire" then
-			add("urg_fire", "fire", P.TEA.Position, state.danger.at)
+			add("urg_fire", "fire" .. (state.danger.step or ""), P.TEA.Position, state.danger.at)
 		end
 		for _, m in state.crew do
 			if m.curled and m.user ~= user then
@@ -333,7 +391,7 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 		if state.tells then
 			add("urg_complain", "tells", state.tells.at, state.tells.since)
 		end
-		if loose then
+		if loose or state.bold and state.bold.on then
 			add("urg_alien_loose", "loose", nil)
 		end
 		if state.water == "dive" or state.dives then
@@ -345,7 +403,35 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 			end
 		end
 		if state.danger and state.danger.id == "lanternfish" and state.lit then
-			add("urg_lights", "lights", P.LIGHT_SWITCH.Position, state.danger.at)
+			add("urg_lights", "lights" .. (state.danger.step or ""), P.LIGHT_SWITCH.Position, state.danger.at)
+		end
+		local d = state.danger
+		if d then
+			-- each for whoever can do it. Whoever is alone does everything
+			local drives = state.driver == user
+			local free = not drives or #state.crew == 1
+			if d.id == "eye" and d.side and d.step == "here" and free then
+				for n, w in P.WINDOWS do
+					if w.row <= 3 and (w.side == "L") == (d.side < 0) and not state.windows[n].curtain then
+						add("urg_curtains", "curtains", w.at.Position)
+						break
+					end
+				end
+			elseif d.id == "otherbus" and drives and d.step == "here" then
+				add("urg_honk", "honk", nil)
+			elseif d.id == "substitute" and not drives then
+				add("urg_still", "still", nil)
+			elseif d.id == "boots" and d.step == "here" and free then
+				local last: any = nil
+				for _, m in state.mess do
+					last = if m.what == "boots" and (not last or m.id > last.id) then m else last
+				end
+				if last then
+					add("urg_prints", "prints", last.at)
+				end
+			elseif (d.id == "falsestation" or d.id == "light") and drives then
+				add(if d.id == "light" then "urg_blink" else "urg_left", "steer", nil)
+			end
 		end
 		-- one of them is enough to say what to do; the others are seen from there
 		for _, r in state.riders do
@@ -353,6 +439,36 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 				add("urg_aloft", "aloft" .. r.rider.id, P.SEATS[r.seat].at.Position)
 				break
 			end
+		end
+		if state.panel and state.panel.out then
+			add("urg_fuse", "fuse", P.FUSE.Position)
+		end
+		if state.lock and state.lock.soon and not state.driver then
+			add("urg_lock", "lock", P.DRIVER.Position)
+		end
+		local more = state.panel and state.panel.more
+		if more and more.bolt and state.phase == "stop" then
+			add("urg_bolt", "bolt", P.PANEL.Position)
+		elseif state.runner and more and more.has.bolt and not more.bolt then
+			add("urg_run", "run", P.PANEL.Position)
+		end
+		if more and state.dim and more.has.head and not more.head and not state.panel.out then
+			add("urg_dark", "dark", P.PANEL.Position)
+		end
+		if state.late then
+			add("urg_late", "late", P.BACK_LOCK.Position)
+		end
+		local fire = state.blimp
+		if fire and fire.heat < Guide.FIRE_LOW then
+			add("urg_burner", "burner", P.BURNER)
+		end
+		if fire and fire.hole then
+			add("urg_sew", "sew", P.HATCH)
+		elseif fire and fire.heavy > 0 then
+			add("urg_sack", "sack", P.HATCH)
+		end
+		if state.roof and state.roof.step == "loose" then
+			add("urg_strap", "strap", P.HATCH)
 		end
 		if #state.leaks > 0 then
 			add("urg_leak", "leak", P.LEAKS[state.leaks[1]])

@@ -1,4 +1,4 @@
--- Marge, Lou, the boss and Nikita, and the break by the stove
+-- Marge, Lou, the boss and Benno, and the break by the stove
 trip = 5,
 friends = 3,
 aboard = false,
@@ -27,17 +27,17 @@ play = function(P)
 	stove("a")
 	P.aboard(true)
 	P.drive()
-	P.ask("boss", "nikita")
+	P.ask("boss", "trainee")
 	P.stop(60)
 	P.till(function() return P.phase() == "road" end, 60)
 	P.drive(60)
 	P.ask("ride")
 	for i = 1, 3 do
-		if P.till(function() return P.who("heron") and P.who("nikita") end, 25) then
+		if P.till(function() return P.who("heron") and P.who("trainee") end, 25) then
 			task.wait(4)
-			local boss, nikita = P.who("heron"), P.who("nikita")
-			if nikita then
-				P.set("nikita" .. i, { P.front(nikita, 4.5, 0, 0.3, 50), P.front(nikita, 4.5, 35, 0.3, 50), P.front(nikita, 4.5, -35, 0.3, 50), P.front(nikita, 7, 12, 0.8, 52) })
+			local boss, trainee = P.who("heron"), P.who("trainee")
+			if trainee then
+				P.set("trainee" .. i, { P.front(trainee, 4.5, 0, 0.3, 50), P.front(trainee, 4.5, 35, 0.3, 50), P.front(trainee, 4.5, -35, 0.3, 50), P.front(trainee, 7, 12, 0.8, 52) })
 			end
 			if boss then
 				P.set("boss" .. i, { P.front(boss, 8, 0, 1.2, 55), P.front(boss, 8, 25, 1.2, 55), P.front(boss, 8, -25, 1.2, 55) })

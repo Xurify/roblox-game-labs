@@ -2,18 +2,24 @@
 --!native
 --[[ Pose: how the kids and grown-ups move. Every frame the state (walking, seated, cold, asleep ...) writes what it would like
 into P, then springs take the body there, so everything can change half way without a jump. ]]
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
+local Beside = require(
+	ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("Sim", 10):WaitForChild("Beside", 10) :: any
+) :: any
 local Shape = require(script.Parent.Shape)
 local Puff = require(script.Parent.Puff)
 local Goods = require(script.Parent.Goods)
 local Fit = require(script.Parent.Fit)
+local Walkie = require(script.Parent.Walkie)
 
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, pi, abs, exp, clamp, min, max =
 	math.sin, math.cos, math.pi, math.abs, math.exp, math.clamp, math.min, math.max
 
 local Arms = require(ReplicatedStorage.Shared.Sim.Arms)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 return function(Folk: any)
 	local T = Folk.tools
@@ -61,6 +67,26 @@ return function(Folk: any)
 		return nil, 0
 	end
 	Folk.neighbour = neighbour
+
+	-- the head of the nearest one of the crew in the bus. Looked for twice a second, not with every picture
+	local function nearest(self: any, eye: CFrame): Vector3
+		if self.t > (self.nextNear or 0) or self.nearTo and not self.nearTo.Parent then
+			self.nextNear, self.nearTo = self.t + 0.5, nil
+			local far = (eye.Position - self.root.Position).Magnitude - 1 -- me, unless somebody is clearly closer
+			for _, p in Players:GetPlayers() do
+				local c = p ~= Players.LocalPlayer and p.Character
+				local r = c and c:FindFirstChild("HumanoidRootPart")
+				if r and r:IsA("BasePart") and math.abs(r.Position.X) < BusPlan.INNER_X then
+					local d = (r.Position - self.root.Position).Magnitude
+					if d < far then
+						far, self.nearTo = d, r
+					end
+				end
+			end
+		end
+		local near: BasePart? = self.nearTo
+		return if near then near.Position + v3(0, 1.6, 0) else eye.Position
+	end
 
 	local function choose(self: any, far: number)
 		local rng: Random = self.rng
@@ -113,8 +139,7 @@ return function(Folk: any)
 		end
 		local r = rng:NextNumber()
 		local own: any = self.info.idle
-		if own ~= nil then
-			(own :: any)(self, r)
+		if own ~= nil and (own :: any)(self, r) ~= false then
 			return
 		end
 		if self.s > 0.9 then
@@ -184,6 +209,31 @@ return function(Folk: any)
 			Puff.breath(h * v3(0, 0.3, -0.95), h.LookVector + v3(0, 0.3, 0), 0.24)
 		end
 	end
+	function STATE.sick(self, P, t, _, sh)
+		-- shivers like a cold one, but hangs to one side, holds its belly and coughs, and nobody sees its breath
+		local fit = 0.4 + 0.4 * ease(sin(t * 1.7 + self.n) * 0.5 + 0.6)
+		local shake = (sin(t * 45) * 0.06 + sin(t * 31) * 0.035) * fit
+		P.tilt += shake + 0.14
+		P.roll += 0.2 - shake * 1.4
+		P.side += shake * 0.4
+		P.bow -= 0.16
+		P.pitch -= 0.1
+		P.down += 0.1
+		local rub = sin(t * 2.2) * 0.05
+		P.L = v3(-0.08 + rub, sh.Y - 0.56, sh.Z - 0.62)
+		P.R = v3(0.1 + rub, sh.Y - 0.6, sh.Z - 0.62)
+		P.quick = 300
+		P.shut, P.browUp, P.frown, P.mouth = 0.45, 0.4, -0.55, "small"
+		P.droop = 0.9
+		if (t + self.n) % 6 < 2.4 then
+			P.gazeCam = true
+		end
+		if t > self.nextNoise then
+			self.nextNoise = t + self.rng:NextNumber(2.6, 4)
+			self.sq.v -= 2.4
+			self:say("sick")
+		end
+	end
 	function STATE.hot(self, P, t, _, sh)
 		-- melts: hangs back, fans its face with one paw, looks at the window
 		P.bow += 0.06
@@ -239,6 +289,33 @@ return function(Folk: any)
 			P.gazeAt = BusPlan.TEA.Position + v3(0, 1, 0)
 		end
 	end
+	-- a fish in the last inch of its water: keeps very still, holds the glass from below with both paws and ducks its chin,
+	-- gulps, taps on the glass, and looks over to the pump
+	function STATE.dry(self, P, t, _, sh)
+		P.bow -= 0.04
+		P.down += 0.05
+		P.pitch -= 0.1
+		P.roll += sin(t * 1.1 + self.n) * 0.03
+		P.L, P.R = v3(-0.62, sh.Y + 0.3, -0.42), v3(0.62, sh.Y + 0.3, -0.42)
+		P.browUp, P.frown, P.shut = 0.8, -0.6, 0
+		P.mouth, P.open = "o", 0.2 + 0.5 * max(0, sin(t * 5.2))
+		P.droop = 0.8
+		local u = (t + self.n) % 5.6
+		if u < 1.5 then
+			-- three taps
+			local tap = abs(sin(u / 1.5 * 3 * pi))
+			P.R += v3(0.1, 0.06, -0.1) * tap
+			P.gazeCam = true
+		elseif u < 3.4 then
+			P.gazeAt = BusPlan.PUMP.Position
+		else
+			P.gazeYaw, P.gazePitch = 0, -0.5
+		end
+		if t > self.nextNoise then
+			self.nextNoise = t + self.rng:NextNumber(3, 4.6)
+			self:say("dry")
+		end
+	end
 	-- in the sky: it has no weight any more. It hangs over its seat under the luggage rack and swims, and finds it very funny
 	function STATE.aloft(self, P, t, dt, sh)
 		self.loft = min(1, (self.loft or 0) + dt / 1.9)
@@ -267,7 +344,7 @@ return function(Folk: any)
 			self:say(if self.rng:NextNumber() < 0.6 then "giggle" else "aloft")
 		end
 	end
-	function STATE.scared(self, P, t, _, sh)
+	function STATE.scared(self, P, t, dt, sh)
 		local style = self.rig.fear or "ears"
 		local shake = sin(t * 41) * 0.022
 		P.side += shake
@@ -304,6 +381,18 @@ return function(Folk: any)
 			P.shut = if peek > 0.4 then 0 else 1
 		end
 		P.gazeYaw, P.gazePitch = sin(t * 5) * 0.4 * peek, 0
+		local held: any = self.held
+		if held and held.k > 0 then
+			-- somebody on the same bench has its paw (Kids/Shark). It is still scared: that is for the crew
+			local paw = v3(held.side * 1.15, sh.Y - 0.22, -0.42)
+			P.side += held.side * 0.22 * held.k
+			if held.side > 0 then
+				P.R = P.R:Lerp(paw, held.k)
+			else
+				P.L = P.L:Lerp(paw, held.k)
+			end
+			held.k -= dt * 2.5
+		end
 		if t > self.nextNoise then
 			self.nextNoise = t + self.rng:NextNumber(2.4, 4)
 			self:say("scared")
@@ -1054,8 +1143,11 @@ return function(Folk: any)
 		P.side += self.bend * 0.05
 		P.turn += 0
 		if self.stop > 0.05 then
-			-- they sit across, so braking throws them sideways, towards the front of the bus
-			local side = if seated and self.root.RightVector.Z < 0 then 1 else -1
+			-- braking throws whoever sits towards the front of the bus: in the rows that is forward, upstairs it is sideways
+			local ahead = if seated then math.max(0, -self.root.LookVector.Z) else 0
+			local side = if seated then -self.root.RightVector.Z else -1
+			P.bow -= ahead * 0.34 * self.stop
+			P.pitch += ahead * 0.2 * self.stop
 			P.tilt -= side * 0.3 * self.stop
 			P.side += side * 0.2 * self.stop
 			P.browUp, P.shut = 0.8, -0.1
@@ -1115,6 +1207,19 @@ return function(Folk: any)
 			end
 		end
 
+		if self.sneaks and not seated then
+			P.bow -= 0.5
+			P.pitch += 0.34
+			P.rise -= 0.16
+			P.L, P.R = v3(-0.2, sh.Y - 0.18, -0.62), v3(0.2, sh.Y - 0.14, -0.66)
+			P.gazeYaw = sin(t * 4) * 0.7
+			P.shut = 0.3
+		elseif self.eagers and not seated then
+			P.R = v3(sh.X * 0.5, sh.Y + 0.12 + sin(t * 5) * 0.05, -0.95)
+			P.roll += sin(t * 5) * 0.05
+			P.mouth, P.browUp = "smile", 0.5
+		end
+
 		-- in the air: arms up, legs apart
 		local fly: number? = self.flight
 		if fly then
@@ -1132,6 +1237,9 @@ return function(Folk: any)
 
 		-- the wish, then what it was given, then the small thing
 		local wish: string? = self.wish
+		if self.sits and not wish then
+			(self.sits :: any)(self, P, t) -- Cosy: hums, leans on somebody
+		end
 		if wish and STATE[wish] then
 			STATE[wish](self, P, t, dt, sh, eye)
 		elseif self.groggy then
@@ -1192,10 +1300,16 @@ return function(Folk: any)
 				local k = ease(pat.t / 0.4) * ease((pat.long - pat.t) / 0.4)
 				local small: CFrame = pat.kid.root
 				local kr: any = pat.kid.rig
-				local top: number = kr.hip + kr.neck.Y + (if kr.cap then kr.cap.Y else 1.1) + 0.3
-				local mine = self.root:PointToObjectSpace(small.Position)
+				local top, beside = Fit.top(kr)
+				-- where the cap really is: a kid that looks down has it further in front
+				local on: CFrame? = pat.kid.J.cap
+				local crown = if on
+					then (on * cf(0, 0.42 * (kr.capSize or 1), 0)).Position
+					else small.Position + v3(0, top, 0)
+				local mine = self.root:PointToObjectSpace(crown)
 				local side = if mine.X >= 0 then 1 else -1
-				local to = mine + v3(0, top + 0.04 * abs(sin(pat.t * 5)) - rig.hip, 0)
+				-- on the cap beside its ball, and beside the fin of a shark. 0.34: a paw of a grown-up is 0.6 high
+				local to = mine + v3(-side * max(kr.fin or 0, beside), 0.34 + 0.04 * abs(sin(pat.t * 5)) - rig.hip, 0)
 				if side > 0 then
 					P.R = P.R:Lerp(to, k)
 				else
@@ -1286,14 +1400,36 @@ return function(Folk: any)
 			TUG(self, P, self.tug, dt, sh)
 		end
 		local card = self.cardModel
-		if card and not rig.cardAt then
+		local side: number? = self.cardSide
+		if card and side then
+			-- up beside its face, one paw at the lower corner, turned to whoever wants to see it
 			self.cardK = min(1, self.cardK + dt * 3.5)
 			local k = ease(self.cardK)
-			local lift = 0.05 * sin(t * 2.2 + self.n)
+			local paw = v3(side * 0.93, sh.Y + 0.2 + 0.03 * sin(t * 2.2 + self.n), -0.5)
+			if side > 0 then
+				P.R = P.R:Lerp(paw, k)
+			else
+				P.L = P.L:Lerp(paw, k)
+			end
+			local to: any = self.cardTo
+			local spot: Vector3? = if to ~= nil then (to :: any)() else nil
+			P.gazeYaw, P.gazePitch, P.gazeCam, P.gazeAt = nil, nil, spot == nil, spot
+			if spot then
+				local d = self.root:PointToObjectSpace(spot)
+				P.turn = clamp(math.atan2(-d.X, -d.Z), -1, 1) * 0.6 * k
+			end
+			P.browUp, P.shut = max(P.browUp, 0.3), min(P.shut, 0.1)
+		elseif card and not rig.cardAt then
+			self.cardK = min(1, self.cardK + dt * 3.5)
+			local k = ease(self.cardK)
+			local lift = 0.05 * sin(t * 2.2 + self.n) + (self.cardUp or 0)
 			P.L = P.L:Lerp(v3(-0.62, sh.Y - 0.3 + lift, -0.56), k)
 			P.R = P.R:Lerp(v3(0.62, sh.Y - 0.3 + lift, -0.56), k)
 			P.gazeCam = P.gazeCam or (t + self.n) % 5 < 3
 			P.bow += 0.06 * k
+		end
+		if self.radio then
+			Walkie.hold(self, P, dt, sh)
 		end
 		-- stiff with cold: arms away from the body, knees locked, one small shiver after the other
 		local ice: number = self.ice or 0
@@ -1323,8 +1459,15 @@ return function(Folk: any)
 				local tugging = self.tugging == true
 				local target = if tugging
 					then foot + rVec * (2.15 + sin(t * 7.5) * 0.25) - lVec * (0.35 + abs(sin(t * 5.2)) * 0.32)
-					else foot + rVec * 1.85 + lVec * 0.35
+					else info.at or foot + rVec * 1.85 + lVec * 0.35
 				local here = self.root.Position
+				local via: { Vector3 }? = self.via
+				if via and via[1] then
+					target = via[1]
+					if ((target - here) * v3(1, 0, 1)).Magnitude < 0.4 then
+						table.remove(via, 1)
+					end
+				end
 				local flat = v3(target.X - here.X, 0, target.Z - here.Z)
 				local dist = flat.Magnitude
 				local stepSpeed = if dist > 0.15 then clamp(dist * 7.5, 4, 22) else 0
@@ -1342,13 +1485,41 @@ return function(Folk: any)
 					self.fast = max(stepSpeed, if tugging then 7 else 0)
 					self.pace += (1 - self.pace) * min(1, dt * 14)
 				end
-				-- Raise inner (left) paw up toward the leader's hand
-				local localHand = self.root:PointToObjectSpace(handPos) - v3(0, rig.hip, 0)
-				local fromL = v3(-sh.X, sh.Y, sh.Z)
-				local reach = arm * 1.25
-				local delta = localHand - fromL
-				P.L = fromL
-					+ (if delta.Magnitude > 1e-3 then delta.Unit * min(delta.Magnitude, reach) else v3(-0.3, 0.5, -0.3))
+				local up, legs, back = Beside.swing(info.swing or 0)
+				if up > 0 then
+					self.flung, self.air = true, up
+					self.pace -= self.pace * min(1, dt * 14)
+					P.legL, P.legR = legs * 1.1, legs * 0.95
+					P.bow += back
+					P.joy = true
+				elseif self.flung then
+					self.flung, self.air = false, 0
+				end
+				-- a paw goes up towards the hand that holds it: the left one, when its leader walks on the left
+				local function reaches(paw: number, hand: Vector3): Vector3
+					local localHand = self.root:PointToObjectSpace(hand) - v3(0, rig.hip + self.air, 0)
+					local from = v3(paw * sh.X, sh.Y, sh.Z)
+					local reach = arm * 1.25
+					local delta = localHand - from
+					return from
+						+ (
+							if delta.Magnitude > 1e-3
+								then delta.Unit * min(delta.Magnitude, reach)
+								else v3(paw * 0.3, 0.5, -0.3)
+						)
+				end
+				if info.mirror then
+					P.R = reaches(1, handPos)
+				else
+					P.L = reaches(-1, handPos)
+				end
+				if info.other then
+					if info.mirror then
+						P.L = reaches(-1, info.other)
+					else
+						P.R = reaches(1, info.other)
+					end
+				end
 				P.quick = 260
 				if tugging then
 					-- Wriggling and tugging back against the hand
@@ -1411,12 +1582,16 @@ return function(Folk: any)
 			+ rig.neck.Y
 			+ (rig.face or 0.55)
 		local yaw, pitch = 0, 0
+		-- in a row everybody faces forward: who wants something turns to whoever can bring it, with the shoulders too
+		local asks = seated and wish ~= nil and wish ~= "fight" and wish ~= "asleep"
 		local g = self.gaze
 		local spot: Vector3? = P.gazeAt
 		if P.gazeYaw then
 			yaw, pitch = P.gazeYaw, P.gazePitch or 0
 		else
-			if P.gazeCam or (not spot and g and g.cam) then
+			if asks and (P.gazeCam or not spot) then
+				spot = nearest(self, eye)
+			elseif P.gazeCam or (not spot and g and g.cam) then
 				spot = eye.Position
 			elseif not spot and g then
 				spot = if g.who then (if g.who.gone then nil else g.who:head().Position + v3(0, 0.5, 0)) else g.at
@@ -1425,7 +1600,9 @@ return function(Folk: any)
 				local d = self.root:PointToObjectSpace(spot) - v3(0, high, 0)
 				yaw = math.atan2(-d.X, -d.Z)
 				pitch = clamp(math.atan2(d.Y, math.sqrt(d.X * d.X + d.Z * d.Z)), -0.6, 0.6)
-				if abs(yaw) > 1.9 then -- behind it
+				if asks and abs(yaw) > 2.4 then -- behind the backs: over the shoulder on the side of the aisle
+					yaw = 1.35 * math.sign(self.root:VectorToObjectSpace(v3(self.root.X, 0, 0)).X)
+				elseif not asks and abs(yaw) > 1.9 then -- behind it
 					yaw, pitch = 0, 0
 				end
 			elseif g and g.yaw then
@@ -1436,7 +1613,13 @@ return function(Folk: any)
 			yaw, pitch = 0, 0
 		end
 		yaw = clamp(yaw, -1.35, 1.35)
-		local turn = P.turn + yaw * 0.24 * (if P.still then 0 else 1)
+		if seated and abs(self.root.X) > BusPlan.BENCH.X and self.root.LookVector.Z < -0.9 and not self.atPane then
+			-- at the window of a row: out of it with a glance, never with the whole kid to the wall
+			local wall = -math.sign(self.root.X)
+			yaw = wall * min(wall * yaw, 0.6)
+		end
+		self.atPane = nil
+		local turn = P.turn + yaw * (if P.still then 0 elseif asks then 0.42 else 0.24)
 		local headYaw = clamp(yaw - self.twist.x, -1.15, 1.15) * 0.85 + P.yaw + P.yawBias
 		local headPitch = pitch * 0.72 + P.pitch
 		-- the eyes are there first, the head follows
@@ -1575,7 +1758,8 @@ return function(Folk: any)
 			J.frost = J.cap
 		end
 		if rig.bag then
-			J.bag = body * (rig.bag :: CFrame) * ang(-self.rise.v * 0.02, 0, 0)
+			J.bag = self.bagAt or body * (rig.bag :: CFrame) * ang(-self.rise.v * 0.02, 0, 0)
+			self.bagAt = nil -- whoever wants it elsewhere says so with every picture
 		end
 
 		-- arms
@@ -1644,7 +1828,7 @@ return function(Folk: any)
 				J["leg" .. n], J["shin" .. n] = a, b
 			else
 				J["leg" .. n] = hips
-					* cf(i * leg.x, 0, leg.z or 0)
+					* cf(i * leg.x, 0, (leg.z or 0) - (rig.sitOut or 0.3) * s) -- a round tummy: seated, the feet begin in front of it
 					* ang(kick, 0, 0)
 					* ang(0, -i * apart, i * apart * 0.6)
 			end
@@ -1652,8 +1836,20 @@ return function(Folk: any)
 
 		self:dangle(P, dt, lung)
 
-		if card then
-			J.card = body * (rig.cardAt or (cf(0, sh.Y - 0.27 + 0.05 * sin(t * 2.2 + self.n), -0.86) * ang(0.2, 0, 0)))
+		if card and side then
+			local k = ease(self.cardK)
+			J.card = body
+				* cf(side * (0.7 + 0.84 * k), sh.Y - 0.5 + 1.12 * k + 0.03 * sin(t * 2.2 + self.n), -0.62)
+				* ang(0.1, side * 0.12, 0)
+		elseif card then
+			J.card = body
+				* (
+					rig.cardAt
+					or (cf(0, sh.Y - 0.27 + (self.cardUp or 0) + 0.05 * sin(t * 2.2 + self.n), -0.86) * ang(0.2, 0, 0))
+				)
+		end
+		if self.radio then
+			Walkie.place(self)
 		end
 		local after: any = self.info.after
 		if after ~= nil then
@@ -1673,6 +1869,14 @@ return function(Folk: any)
 		end
 	end
 
+	local function tucked(self: any, name: string, at: Vector3): number
+		for _, p in self.pieces do
+			if p.joint == name then
+				return Fit.tail(at, p.off.Position, p.base)
+			end
+		end
+		return 0
+	end
 	-- what hangs from a joint and lags behind it: ears, wings, feelers, tail
 	function Folk.dangle(self: any, P: any, dt: number, lung: number)
 		local J = self.J
@@ -1711,7 +1915,13 @@ return function(Folk: any)
 				rz = sin(t * (if self.pace > 0.2 then 16 else 9))
 					* d.wag
 					* (if self.happy > 0.5 then max(self.pace, P.flap, 0.12) else 0)
-				J[name] = at * ang(ax * 0.3, rz, 0)
+				local tuck = 0
+				if self.s > 0.01 and not self.rig.tall then
+					w.tuck = w.tuck or tucked(self, name, d.at.Position)
+					tuck = w.tuck * self.s
+				end
+				-- away from the arm of the bench it may wag less
+				J[name] = at * ang(ax * 0.3, tuck + rz * (1 - 0.8 * self.s), 0)
 				continue
 			elseif d.droop then
 				local sag = d.droop * P.droop
@@ -1741,7 +1951,7 @@ return function(Folk: any)
 			local p = Instance.new("Part")
 			p.Shape = Enum.PartType.Ball
 			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
-			p.Material = Enum.Material.Glass
+			Surface.put(p, "glass")
 			p.Color = Color3.fromHex("CFE9FF")
 			p.Transparency, p.Reflectance = 0.45, 0.12
 			p.Parent = self.model
@@ -1756,6 +1966,9 @@ return function(Folk: any)
 
 	local function rig_mouth(self: any): Vector3
 		local rig = self.rig
+		if rig.capBall then
+			return v3(0, rig.shoulder.Y + 0.14, -0.88) -- as high as the glass bowl lets a mug go
+		end
 		return rig.neck + v3(0, rig.mouth.Y - 0.17, rig.mouth.Z - 0.2)
 	end
 
@@ -1854,6 +2067,15 @@ return function(Folk: any)
 			end
 			return nil
 		end
+		if self.item == "water" then
+			-- only a fake has this: the water stands in the air over its cap instead of running into the bowl
+			local k = ease(since / 1.1)
+			J.cocoa = body.Rotation * ang(0.3 * sin(t * 1.9) * k, t * 1.3 * k, 0.25 * sin(t * 2.6) * k)
+				+ body.Position
+				+ v3(0.08 * sin(t * 2.3), 2.55 + 0.45 * k + 0.12 * sin(t * 2.9), 0)
+			self:innocent(P)
+			return nil
+		end
 		-- cocoa
 		local mouth = rig_mouth(self)
 		if self.honest then
@@ -1878,7 +2100,7 @@ return function(Folk: any)
 			if since > 4.1 then
 				P.browUp = 0.5
 				if since - dt <= 4.1 then
-					self.beard = 25
+					self.beard = if self.rig.capBall then 0 else 25
 					self:say("ahh")
 					self:start("giggle")
 				end

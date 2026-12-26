@@ -240,7 +240,7 @@ local function drive(s: any)
 end
 local aisle = Vector3.new(0, 0, -12)
 local function seat(f: any): Vector3
-	return P.SEATS[f.seat].at.Position * Vector3.new(0.52, 0, 1)
+	return P.stand(P.SEATS[f.seat].at.Position)
 end
 local function help(s: any)
 	local st = s.state
@@ -267,12 +267,12 @@ local function help(s: any)
 		for _, w in stop.waiting do
 			local spot = s.cards[w.rider.id]
 			if spot and (w.card.alive or w.card.line) and stop.kind ~= "rescue" then
-				use(P.CARD_SPOTS[spot] - Vector3.new(3, 0, 0), "stop:" .. w.rider.id)
+				use(P.cardSpot(stop, spot) - Vector3.new(3, 0, 0), "stop:" .. w.rider.id)
 				return
 			end
 		end
 		for id, spot in s.cards do
-			use(P.CARD_SPOTS[spot] - Vector3.new(3, 0, 0), "wave:" .. id)
+			use(P.cardSpot(stop, spot) - Vector3.new(3, 0, 0), "wave:" .. id)
 			return
 		end
 		for id, f in s.figures do
@@ -312,6 +312,8 @@ local function help(s: any)
 	if hunt then
 		local f = s.figures[hunt]
 		if f and f.seat then
+			use(seat(f), "check:" .. hunt)
+			task.wait(1)
 			use(seat(f), "grab:" .. hunt)
 			return
 		end
@@ -337,7 +339,7 @@ local function help(s: any)
 		elseif s.danger.id == "tapper" then
 			local n = s.danger.n
 			if not st.windows[n].curtain then
-				use(P.WINDOWS[n].at.Position * Vector3.new(0.55, 0, 1), "curtain:" .. n)
+				use(P.stand(P.WINDOWS[n].at.Position), "curtain:" .. n)
 				return
 			end
 		end

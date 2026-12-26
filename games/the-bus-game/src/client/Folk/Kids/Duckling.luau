@@ -26,6 +26,7 @@ local FUR = {
 	{ fur = hex("EFC04E"), pale = hex("FFF0BE"), inner = hex("FF9D6B"), beak = hex("F58A2C"), eye = hex("3F6FA8") },
 	{ fur = hex("F3D98C"), pale = hex("FFF6DC"), inner = hex("FFA98C"), beak = hex("EE7B3C"), eye = hex("6B4A2E") },
 	{ fur = hex("D9A64F"), pale = hex("FFE9A8"), inner = hex("F2906B"), beak = hex("E9803A"), eye = hex("4F7A4A") },
+	{ fur = hex("F3EBDA"), pale = hex("FFFFFF"), inner = hex("FFA98C"), beak = hex("F0913A"), eye = hex("4A5F86") },
 }
 Duckling.FUR = FUR
 local COATS: { Dress.Outfit } = {
@@ -62,15 +63,48 @@ local COATS: { Dress.Outfit } = {
 		trousers = hex("4B5D86"),
 		boot = hex("3F7FB0"),
 	},
+	{
+		cloth = "plaid",
+		base = hex("E58A7A"),
+		second = hex("FFF0CF"),
+		trim = hex("FFF3D6"),
+		collar = "round",
+		front = "buttons",
+		button = hex("7C4F36"),
+		bag = hex("4F8C86"),
+		trousers = hex("7A5A6E"),
+		boot = hex("E9B33C"),
+	},
+	{
+		cloth = "knit",
+		base = hex("8A6AA8"),
+		second = hex("F2C57C"),
+		trim = hex("F6E7C6"),
+		collar = "roll",
+		front = "bands",
+		bag = hex("B4543A"),
+		trousers = hex("4B5D86"),
+		boot = hex("E9B33C"),
+	},
 }
 -- fur, coat, extra
+-- A kid is look number * 7 + 3, so with this many rows no two kids of the class wear the same (tests/looks.spec.luau)
 local LOOKS: { { any } } = {
+	{ 2, 2, "" },
+	{ 4, 3, "" },
+	{ 3, 3, "bow" },
+	{ 3, 5, "plaster" },
 	{ 1, 1, "" },
-	{ 2, 2, "bow" },
-	{ 1, 3, "plaster" },
-	{ 3, 1, "" },
+	{ 4, 4, "" },
+	{ 4, 1, "plaster" },
+	{ 3, 4, "glasses" },
+	{ 1, 2, "glasses" },
+	{ 1, 3, "" },
+	{ 3, 1, "plaster" },
+	{ 2, 4, "bow" },
+	{ 4, 2, "" },
 	{ 2, 3, "glasses" },
-	{ 1, 2, "" },
+	{ 1, 4, "bow" },
 }
 Duckling.looks = #LOOKS
 
@@ -186,7 +220,7 @@ function Duckling.head(c: any, extra: string, eyes: Shape.Eyes): Mesh.Builder
 	elseif extra == "plaster" then
 		Dress.plaster(b, Shape.spot(k, -0.55, 0.34, 0.008))
 	elseif extra == "bow" then
-		Dress.bow(b, cf(0.5, 1.02, -0.2) * ang(-0.3, -0.5, -0.7), hex("4F8C86"), 1.1)
+		Dress.bow(b, Shape.spot(k, 0.43, 0.93, 0.05) * ang(0, 0, 0.12), hex("4F8C86"), 1.1)
 	end
 	return b
 end
@@ -270,6 +304,10 @@ function Duckling.wing(b: Mesh.Builder, c: any, o: Dress.Outfit, long: number, r
 	Shape.plain(b, from)
 end
 
+function Duckling.wears(look: number): any -- Folk/Wears
+	local l = LOOKS[(look - 1) % #LOOKS + 1]
+	return { fur = FUR[l[1]], coat = COATS[l[2]], extra = l[3], frame = hex("3B4C7A"), bow = hex("4F8C86") }
+end
 function Duckling.coat(look: number): any
 	return FUR[LOOKS[(look - 1) % #LOOKS + 1][1]]
 end
@@ -335,7 +373,7 @@ function Duckling.jobs(look: number): { [string]: Shape.Job }
 			make = function()
 				local b = Mesh.new()
 				local boot = o.boot or hex("D9483A")
-				Shape.boot(b, 0.44, 0.175, o.trousers or c.fur, boot, boot:Lerp(Shape.BLACK, 0.35))
+				Shape.boot(b, 0.44, 0.175, o.trousers or c.fur, boot, boot:Lerp(Shape.BLACK, 0.2))
 				b:shade({ low = 0.95, high = 1.03, grain = 0.02, under = 0.05 })
 				return Shape.shine(b, "Leg", 0.05)
 			end,
@@ -397,10 +435,10 @@ local function corners(name: string, up: number): () -> BasePart?
 			local p = {}
 			for i = 0, 8 do
 				local t = i / 8
-				p[i + 1] = v3(s * (0.215 + 0.125 * t), 0.1 + up * 0.085 * t * t, 0)
+				p[i + 1] = v3(s * (0.215 + 0.07 * t), 0.1 + up * 0.05 * t * t, 0)
 			end
 			b:tube(p, function(t)
-				return 0.017 * (1 - 0.45 * t)
+				return 0.015 * (1 - 0.45 * t)
 			end, 6, Shape.INK)
 		end
 		Shape.lay(b, { skull = Duckling.SKULL, at = at })

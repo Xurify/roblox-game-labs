@@ -32,7 +32,7 @@ function Hares.land(): (x: number, z: number) -> number
 	return Yard.land(44, 3, 2.2)
 end
 
-function Hares.carve(s: Set, red: Color3)
+function Hares.carve(s: Set, red: Color3, mark: string)
 	local function edge(y: number): (number, number)
 		local t = math.clamp((y - EAVE) / (PEAK - EAVE), 0, 1)
 		return -W * (1 - t), W * (1 - t)
@@ -244,11 +244,11 @@ function Hares.carve(s: Set, red: Color3)
 		b:extrude({ v2(3.3, 8.7), v2(0, 10.3), v2(-3.3, 8.7) }, 0.2, 0.04, cf(0, 0, 2.7), TRIM)
 	end)
 	s:warp(crooked)
-	Hares.yard(s, red)
+	Hares.yard(s, red, mark)
 end
 
 -- the bed with the carrots, a wheelbarrow, the lane behind it
-function Hares.yard(s: Set, red: Color3)
+function Hares.yard(s: Set, red: Color3, mark: string)
 	local land = Hares.land()
 	Yard.ground(s, land, function(x, z)
 		if x > -13 and x < -3.6 and z > 1.6 and z < 5.8 then
@@ -372,7 +372,7 @@ function Hares.yard(s: Set, red: Color3)
 			b:lathe({ v2(0.05, -0.9), v2(0.24, 0), v2(0.34, 0.6), v2(0.1, 0.8), v2(0, 0.8) }, 8, q, c(240, 128, 48))
 		end
 	end)
-	Yard.mailbox(s, cf(-4.9, 0, 7.4), red)
+	Yard.mailbox(s, cf(-4.9, 0, 7.4), red, mark)
 	Yard.post(s, v3(17.6, 0, 10))
 	Yard.post(s, v3(-22, 0, 10))
 	Yard.tree(s, v3(22, 0, -5), { col = c(222, 154, 58), tall = 15, wide = 12, seed = 4 })

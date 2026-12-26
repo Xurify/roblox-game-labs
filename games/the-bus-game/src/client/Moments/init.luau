@@ -11,7 +11,7 @@ that has to be done is done at once, and the picture glides home from where it i
   Moments.playing()     its name, or nil
   Moments.big()         true while the player cannot walk
   Moments.step(dt)      once per frame, right after Hands
-Parts: Rig (camera), Mood (colour), Glass (the wet windscreen), Prints (the hands of the storm on the windows), Carry (the storm
+Parts: Rig (camera), Mood (colour), Glass (the wet windscreen), Prints (the paws of the storm on the windows), Carry (the storm
 carries the bus home), Gloves (hands on the wheel). What happens when: Scenes. How it gets into the game: Hook. ]]
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

@@ -2,7 +2,9 @@
 --!native
 --[[ Paws: first-person sleeves, animal paws, held items, and physical hand actions.
 Built around a spring-damped contact rig:
-  - Rest pose stays low in the bottom corners, breathing and swinging with footsteps (never sticking up in the air).
+  - At rest both forearms come up out of the lower corners, the backs of the paws to the eye, breathing and swinging with footsteps.
+  - At the wheel each paw holds one place on the rim and goes along with it; where an arm cannot go any further it lets go,
+    swings over and takes hold again, one paw at a time.
   - Held items carry real weight, walk inertia, look lag, and a landing kick; paws lock to exact local grip sockets so
     fingers never poke through objects and cuffs never separate from wrists.
   - Every action (reach, grab, carry, pour, spray, wipe, pull blind, help friend up) has a visible start, held state,
@@ -14,14 +16,15 @@ Built around a spring-damped contact rig:
   Paws.spray(on)            active fire extinguisher spray (start -> held recoil -> release)
   Paws.work(job?)           continuous held job ("mess", "fire", "up", "drink", "work", "lamp", "lever", "kid", "sing")
   Paws.workAt(at?)          world position of the current held job
-  Paws.action(kind, at?, dir?)   timed 3-phase action ("reach", "grab", "pour", "blind_shut", "blind_open", "give")
+  Paws.action(kind, at?, dir?)   timed 3-phase action ("reach", "grab", "pour", "blind_shut", "blind_open", "give", "up")
   Paws.reach(at, long?)     shorthand reach
   Paws.wheel(steer, slow)   driving
   Paws.arms(on)             open arms in the doorway
   Paws.courage(k, top)      five glowing buttons on the left sleeve + hood edges
   Paws.curl(on)             curled into the hood ball
-  Paws.sticky(seconds)      sticky alien goo
+  Paws.sticky(seconds)      both paws up after grabbing a real kid. Clean ones: slime is for fakes
   Paws.point()              quick point gesture
+  Paws.horn()               the right paw on the red button of the wheel
   Paws.nozzleCFrame()       world CFrame of the held extinguisher nozzle tip (for foam stream)
   Paws.step(camera, dt)     called once per frame ]]
 local client = script.Parent.Parent
@@ -31,8 +34,10 @@ local Paint = require(client.Road.Kit.Paint)
 local Goods = require(client.Folk.Goods)
 local Town = require(game:GetService("ReplicatedStorage").Shared.Town)
 local Animals = require(script.Parent.Animals)
+local Badge = require(script.Parent.Badge)
 local Coat = require(script.Parent.Coat)
 local Figure = require(script.Parent.Figure)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local pi, sin, cos, abs, exp = math.pi, math.sin, math.cos, math.abs, math.exp
@@ -42,7 +47,14 @@ local SIZE = 0.3 -- sleeve/paw scale in camera space before NEAR (stays slim and
 local NEAR = 0.6 -- drawn smaller and nearer to prevent clipping into bus walls and benches
 local WHEEL = 0.66 -- scale when hands sit on the real steering wheel
 local FORE = Figure.FORE
-local RIM = 1.25
+local RIM = 1.3 -- as Bus/Inside/Cab makes the wheel
+local SEWN = 0.415 -- so far from the middle of the arm lies the badge: over the edge of the cuff
+local LONG = 3.4 -- my own forearms go on until they are out of the picture: no elbow, no end of a sleeve
+-- the wheel, for each paw in radians from the top to its own side
+local TURN = 1.5 -- as Bus/Inside turns it
+local GRIP_HOME, GRIP_LOW = 0.95, 1.42
+local GRIP_MIN, GRIP_MAX = 0.12, 1.6 -- further than this no arm goes along: it lets go and takes hold again
+local REGRIP = 0.3
 
 local Paws: any = { kit = nil, item_ = nil }
 
@@ -54,13 +66,15 @@ type Arm = {
 	cuff: Bit,
 	paw: Bit,
 	shut: Bit,
+	badge: Bit?, -- the newest one is on the left (Badge)
 	closed: number,
-	goo: Bit?,
 	at: Vector3, -- wrist in camera space
 	vel: Vector3,
 	from: Vector3, -- elbow in camera space
 	rot: CFrame, -- paw orientation in camera space
 	size: number,
+	grip: number, -- where on the rim it holds, turning with the wheel
+	hop: { t: number, from: number, to: number }?, -- on the way to another place on the rim
 }
 
 type HoldSpec = {
@@ -93,6 +107,18 @@ local HOLD: { [string]: HoldSpec } = {
 		rightFinger = v3(-0.42, -0.14, -0.9),
 		rightThumb = v3(-0.26, 0.94, -0.22),
 	},
+	water = {
+		x = 0.4,
+		y = -0.78,
+		z = -1.18,
+		k = 0.8,
+		turn = ang(0.1, 0.32, 0.04),
+		two = false,
+		weight = 1.4,
+		rightGrip = v3(0.4, 0.36, 0.01), -- the handle
+		rightFinger = v3(-0.42, -0.14, -0.9),
+		rightThumb = v3(-0.26, 0.94, -0.22),
+	},
 	candy = {
 		x = 0.35,
 		y = -0.62,
@@ -102,6 +128,18 @@ local HOLD: { [string]: HoldSpec } = {
 		two = false,
 		weight = 0.65,
 		rightGrip = v3(0.16, 0.14, 0.02),
+		rightFinger = v3(-0.42, -0.14, -0.9),
+		rightThumb = v3(-0.26, 0.94, -0.22),
+	},
+	medicine = {
+		x = 0.35,
+		y = -0.62,
+		z = -1.12,
+		k = 0.68,
+		turn = ang(0.14, 0.34, 0.06),
+		two = false,
+		weight = 0.65,
+		rightGrip = v3(0.17, 0.2, 0.02),
 		rightFinger = v3(-0.42, -0.14, -0.9),
 		rightThumb = v3(-0.26, 0.94, -0.22),
 	},
@@ -222,9 +260,81 @@ local HOLD: { [string]: HoldSpec } = {
 		rightThumb = v3(0, 1, 0),
 	},
 }
+-- open, so that one sees the twelve pencils; the lid with the pad stands towards the road
+HOLD.case = {
+	x = 0.0,
+	y = -0.72,
+	z = -1.34,
+	k = 0.56,
+	turn = ang(0.42, pi, 0),
+	two = true,
+	weight = 1.3,
+	rightGrip = v3(-0.63, 0.08, 0.05),
+	rightFinger = v3(0.26, -0.08, 0.96),
+	rightThumb = v3(0.34, 0.92, 0.16),
+	leftGrip = v3(0.63, 0.08, 0.05),
+	leftFinger = v3(-0.26, -0.08, 0.96),
+	leftThumb = v3(-0.34, 0.92, 0.16),
+}
+HOLD.pencil = {
+	x = 0.34,
+	y = -0.5,
+	z = -1.12,
+	k = 0.62,
+	turn = ang(0.1, 0.3, 0.1),
+	two = false,
+	weight = 0.6,
+	rightGrip = v3(0.05, 0.3, 0.16),
+	rightFinger = v3(-0.42, -0.14, -0.9),
+	rightThumb = v3(-0.26, 0.94, -0.22),
+}
+HOLD.picture = {
+	x = 0.0,
+	y = -0.5,
+	z = -1.3,
+	k = 0.72,
+	turn = ang(-0.5, pi, 0),
+	two = true,
+	weight = 0.6,
+	rightGrip = v3(-0.42, -0.2, 0.02),
+	rightFinger = v3(0.26, 0.2, 0.94),
+	rightThumb = v3(0.3, 0.92, -0.2),
+	leftGrip = v3(0.42, -0.2, 0.02),
+	leftFinger = v3(-0.26, 0.2, 0.94),
+	leftThumb = v3(-0.3, 0.92, -0.2),
+}
 HOLD.broom = HOLD.mop
+HOLD.kidmug = {
+	x = 0.38,
+	y = -0.6,
+	z = -1.16,
+	k = 0.66,
+	turn = ang(0.1, 0.3, 0.04),
+	two = false,
+	weight = 0.8,
+	rightGrip = v3(0.31, 0.26, 0.01),
+	rightFinger = v3(-0.42, -0.14, -0.9),
+	rightThumb = v3(-0.26, 0.94, -0.22),
+}
+HOLD.lunchbox = {
+	x = 0,
+	y = -0.66,
+	z = -1.28,
+	k = 0.55,
+	turn = ang(0.18, 0, 0),
+	two = true,
+	weight = 1.2,
+	rightGrip = v3(0.56, 0.3, 0.04),
+	rightFinger = v3(-0.26, -0.08, -0.96),
+	rightThumb = v3(-0.34, 0.92, -0.16),
+	leftGrip = v3(-0.56, 0.3, 0.04),
+	leftFinger = v3(0.26, -0.08, -0.96),
+	leftThumb = v3(0.34, 0.92, -0.16),
+}
 HOLD.cork = HOLD.bread
+HOLD.rag = table.clone(HOLD.bread)
 HOLD.nozzle = HOLD.can
+Paws.HOLD = HOLD -- for a look at it without Studio (scripts/outside/drawing)
 for home in Town.HOMES do
 	HOLD["bag_" .. home] = {
 		x = 0.0,
@@ -243,8 +353,28 @@ for home in Town.HOMES do
 	}
 end
 
+-- the kids' own things: like a school bag, low enough that the shelf and the kid stay in sight. x, y: where a paw holds it
+for what, o in
+	{
+		kite = { k = 0.24, x = 0.5, y = 0.9, low = -0.75 },
+		ring = { k = 0.24, x = 0.98, y = 0.9, low = -0.75 },
+		pack = { k = 0.23, x = 0.8, y = 0.7, low = -0.75 },
+		teddy = { k = 0.36, x = 0.36, y = 0.42, low = -0.62 },
+		satchel = { k = 0.55, x = 0.46, y = 0.3, low = -0.49 },
+	} :: { [string]: { k: number, x: number, y: number, low: number } }
+do
+	for home in Town.HOMES do
+		local spec = table.clone(HOLD["bag_" .. home])
+		spec.k = o.k
+		spec.y = o.low
+		spec.weight = if what == "pack" then 2 else 1.4
+		spec.rightGrip, spec.leftGrip = v3(o.x, o.y, 0.04), v3(-o.x, o.y, 0.04)
+		HOLD[what .. "_" .. home] = spec
+	end
+end
+
 type TimedAction = {
-	kind: string, -- "reach" | "grab" | "pour" | "blind_shut" | "blind_open" | "give"
+	kind: string, -- "reach" | "grab" | "pour" | "blind_shut" | "blind_open" | "give" | "up"
 	at: Vector3?,
 	dir: number, -- +1 or -1 sweep direction
 	t: number,
@@ -258,13 +388,27 @@ local arms: { Arm }? = nil
 local model: Model? = nil
 local worn: string? = nil
 local making = false
-local me = { k = 100, top = 100, shown = 100, round = false, drive = 0, steer = 0, open = false, outside = 0 }
+local me = {
+	k = 100,
+	top = 100,
+	shown = 100,
+	round = false,
+	drive = 0,
+	steer = 0,
+	open = false,
+	outside = 0,
+	turn = 0,
+	calm = 0,
+	honk = 0,
+}
 local item: string? = nil
 local how: HoldSpec? = nil
 local held: Model? = nil
 local smallPaw: Model? = nil
 local smallPawKind: string? = nil
 local smallPawColor: Color3? = nil
+local leftPaw: Model? = nil -- the second kid, or one that walks on my left
+local rightFree = false -- ... and then nothing is in the right one
 local rag: Model? = nil
 local ragLoading = false
 local wish = 0
@@ -273,7 +417,7 @@ local spraying = false
 local extCharge = 1.0
 local extSputter = 0
 local seen = 0
-local gooey = 0
+local sorry = 0
 local flinch = 0
 local pointing = 0
 local workAt: Vector3? = nil
@@ -307,23 +451,23 @@ local function bit(template: MeshPart?, parent: Instance, k: number, color: Colo
 	return { part = part, off = ((part:GetAttribute("Offset") :: Vector3?) or Vector3.zero) * k, base = part.Size * k }
 end
 
-local function mine(): (string, number)
+local function mine(): (string, number, number)
 	local kit = Paws.kit
 	local state = kit and kit.state()
 	if state then
 		for _, m in state.crew do
 			if m.user == kit.me.UserId then
-				return m.animal, m.stripe
+				return m.animal, m.stripe, m.badge or 0
 			end
 		end
 	end
-	return "bear", 1
+	return "bear", 1, 0
 end
 Paws.mine = mine
 
 local function dress()
-	local animal, stripe = mine()
-	local key = animal .. stripe
+	local animal, stripe, badge = mine()
+	local key = animal .. stripe .. "/" .. badge
 	if key == worn or making or not Paws.kit then
 		return
 	end
@@ -345,13 +489,20 @@ local function dress()
 					paw = bit(if s > 0 then set.right else set.left, m, Animals.SPEC[name].paw),
 					shut = bit(if s > 0 then set.rightShut else set.leftShut, m, Animals.SPEC[name].paw),
 					closed = 0,
-					goo = nil,
 					at = v3(s * 0.6, -1.1, -1.0),
 					vel = Vector3.zero,
 					from = v3(s * 0.9, -1.5, -0.5),
 					rot = CFrame.identity,
 					size = SIZE,
+					grip = s * GRIP_HOME,
+					hop = nil,
 				}
+			end
+			for _, slot in Badge.slots(badge) do
+				local template = if slot.arm == "fore" then Badge.get(slot.n) else nil
+				if template then
+					list[if slot.side < 0 then 1 else 2].badge = bit(template, m, 1)
+				end
 			end
 			m.Parent = Paws.kit.parent
 			if model then
@@ -372,9 +523,19 @@ local KIND_PAW: { [string]: Color3 } = {
 	fox = Color3.fromRGB(246, 244, 240),
 	hedgehog = Color3.fromRGB(168, 128, 96),
 	duckling = Color3.fromRGB(244, 210, 96),
+	cat = Color3.fromRGB(233, 183, 119),
+	mouse = Color3.fromRGB(189, 180, 182),
+	owl = Color3.fromRGB(154, 144, 174),
+	cow = Color3.fromRGB(185, 121, 79),
+	frog = Color3.fromRGB(147, 191, 110),
+	goldfish = Color3.fromRGB(242, 145, 74),
+	pufferfish = Color3.fromRGB(235, 198, 108),
+	seahorse = Color3.fromRGB(183, 155, 220),
+	shark = Color3.fromRGB(164, 151, 198),
 	alien = Color3.fromRGB(142, 224, 126),
 }
-local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean): Model
+local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean, left: boolean?): Model
+	local s = if left then -1 else 1
 	local m = Instance.new("Model")
 	m.Name = "HeldSmallPaw"
 	local cuffCol = if isFake then Color3.fromRGB(94, 186, 102) else Color3.fromRGB(204, 118, 92)
@@ -382,7 +543,7 @@ local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean): 
 	local function addPart(name: string, shape: Enum.PartType, size: Vector3, col: Color3, offset: CFrame): Part
 		local p = Instance.new("Part")
 		p.Name, p.Shape, p.Size, p.Color = name, shape, size, col
-		p.Material = Enum.Material.SmoothPlastic
+		Surface.put(p, "plain")
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
 		p.CFrame = offset
 		p.Parent = m
@@ -392,7 +553,7 @@ local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean): 
 	local palm = addPart("Palm", Enum.PartType.Ball, v3(0.11, 0.09, 0.12), color, CFrame.identity)
 	m.PrimaryPart = palm
 	for i = -1, 1 do
-		addPart("Toe" .. i, Enum.PartType.Ball, v3(0.044, 0.042, 0.048), padCol, cf(-0.045, 0.015, i * 0.032))
+		addPart("Toe" .. i, Enum.PartType.Ball, v3(0.044, 0.042, 0.048), padCol, cf(-0.045 * s, 0.015, i * 0.032))
 	end
 	-- Little furry wrist & colored cuff angling down-right toward the small kid walking beside your right hip
 	addPart(
@@ -400,17 +561,33 @@ local function buildSmallPaw(parent: Instance, color: Color3, isFake: boolean): 
 		Enum.PartType.Cylinder,
 		v3(0.18, 0.072, 0.072),
 		color,
-		cf(0.09, -0.075, 0.02) * ang(0, -0.2, -0.78)
+		cf(0.09 * s, -0.075, 0.02) * ang(0, -0.2 * s, -0.78 * s)
 	)
 	addPart(
 		"Sleeve",
 		Enum.PartType.Cylinder,
 		v3(0.22, 0.098, 0.098),
 		cuffCol,
-		cf(0.2, -0.17, 0.045) * ang(0, -0.2, -0.78)
+		cf(0.2 * s, -0.17, 0.045) * ang(0, -0.2 * s, -0.78 * s)
 	)
 	m.Parent = parent
 	return m
+end
+local function dropLeft()
+	if leftPaw then
+		leftPaw:Destroy()
+		leftPaw = nil
+	end
+	rightFree = false
+end
+-- whose paw is in my right one, and whose in my left one, each with its own fur
+function Paws.handSides(right: string?, left: string?, rightFur: Color3?, leftFur: Color3?)
+	dropLeft()
+	Paws.handHold(right, rightFur)
+	rightFree = right == nil and left ~= nil
+	if left and Paws.kit then
+		leftPaw = buildSmallPaw(Paws.kit.parent, leftFur or KIND_PAW[left] or KIND_PAW.hare, false, true)
+	end
 end
 function Paws.handHold(kind: string?, color: Color3?)
 	smallPawKind = kind
@@ -503,18 +680,21 @@ end
 
 -- ---------------------------------------------------------------- public API called by Ride & Crew
 function Paws.action(kind: string, at: Vector3?, dir: number?)
-	local startDur, holdDur, releaseDur, two = 0.14, 0.14, 0.22, false
+	local startDur, holdDur, releaseDur, two = 0.17, 0.14, 0.32, false
 	if kind == "grab" then
-		startDur, holdDur, releaseDur = 0.12, 0.16, 0.22
+		startDur, holdDur, releaseDur = 0.14, 0.18, 0.34
 	elseif kind == "pour" then
-		startDur, holdDur, releaseDur = 0.16, 0.34, 0.24
+		startDur, holdDur, releaseDur = 0.2, 0.36, 0.34
 	elseif kind == "blind_shut" or kind == "blind_open" then
-		startDur, holdDur, releaseDur = 0.14, 0.32, 0.22
+		startDur, holdDur, releaseDur = 0.18, 0.36, 0.34
 	elseif kind == "give" then
-		startDur, holdDur, releaseDur = 0.14, 0.16, 0.22
+		startDur, holdDur, releaseDur = 0.17, 0.2, 0.36
 		two = item == "blanket" or item == "wet" or item == "kid" or item == "part"
+	elseif kind == "up" then
+		-- onto a shelf or down from it: both paws over the head
+		startDur, holdDur, releaseDur, two = 0.2, 0.3, 0.34, true
 	elseif kind == "reach" then
-		startDur, holdDur, releaseDur = 0.14, 0.12, 0.2
+		startDur, holdDur, releaseDur = 0.17, 0.16, 0.32
 	end
 	activeAction = {
 		kind = kind,
@@ -541,6 +721,9 @@ function Paws.item(new: string?)
 		spraying = false
 		lastNozzleCF = nil
 	end
+	if new ~= "kid" then
+		dropLeft()
+	end
 	if new ~= "kid" and new ~= "alien" and smallPaw then
 		smallPaw:Destroy()
 		smallPaw = nil
@@ -550,7 +733,7 @@ function Paws.item(new: string?)
 		local col = if new == "alien" then KIND_PAW.alien else (smallPawColor or KIND_PAW[kind] or KIND_PAW.hare)
 		smallPaw = buildSmallPaw(Paws.kit.parent, col, new == "alien")
 	end
-	how = if new then HOLD[new] else nil
+	how = if new then HOLD[new] or HOLD[string.match(new, "^%l+") or ""] else nil
 
 	if new and not previous then
 		-- Weighty landing kick when an item lands in the paw!
@@ -648,7 +831,7 @@ function Paws.work(a: any, b: any?)
 			end
 		end
 		job = nextJob
-		if job and string.match(job, "^%a+") == "mess" and not item then
+		if job and string.match(job, "^%a+") == "mess" and (not item or item == "rag") then
 			ensureRag()
 		end
 		-- Who lays planks over the mud carries a plank in both paws
@@ -686,13 +869,16 @@ function Paws.curl(on: boolean)
 	openV = if on then -14 else 12
 end
 function Paws.sticky(a: any, b: any?)
-	gooey = tonumber(if a == Paws then b else a) or 0
+	sorry = tonumber(if a == Paws then b else a) or 0
 end
 function Paws.reach(at: Vector3, _: number?)
 	Paws.action("reach", at, 1)
 end
 function Paws.workAt(at: Vector3?)
 	workAt = at
+end
+function Paws.horn()
+	me.honk = 0.42
 end
 function Paws.point()
 	pointing = 0.85
@@ -791,7 +977,7 @@ function Paws.step(camera: Camera, dt: number)
 	flinch = math.max(0, flinch - dt * 1.6)
 	pointing = math.max(0, pointing - dt)
 	seen = math.max(0, seen - dt)
-	gooey = math.max(0, gooey - dt)
+	sorry = math.max(0, sorry - dt)
 	extSputter = math.max(0, extSputter - dt)
 
 	-- Advance timed 3-phase action
@@ -837,7 +1023,9 @@ function Paws.step(camera: Camera, dt: number)
 	workBlend += ((if isWorking then 1 else 0) - workBlend) * (1 - exp(-dt * 11))
 
 	-- Spring-damped item impulse (landing kick, weight, recoil)
-	local h = if held then how else nil
+	-- the cloth: at work it is the one of the bare paws, flat under them
+	local wipesCloth = item == "rag" and wipeBlend > 0.12
+	local h = if held and not wipesCloth then how else nil
 	local weight = if h then h.weight else 1.2
 	local itemStiff = 190 / math.sqrt(weight)
 	local itemDamp = 2 * math.sqrt(itemStiff) * 0.78
@@ -917,6 +1105,9 @@ function Paws.step(camera: Camera, dt: number)
 		end
 	else
 		lastNozzleCF = nil
+		if held and wipesCloth then
+			held:PivotTo(cf(0, -400, 0))
+		end
 	end
 
 	if rag then
@@ -937,17 +1128,66 @@ function Paws.step(camera: Camera, dt: number)
 	local animalName = mine()
 	local pawScaleSpec = (Animals.SPEC[animalName] or Animals.SPEC.bear).paw
 
+	-- the wheel as it stands in the picture, not the key that is pressed
+	local before = me.turn
+	me.turn = (kit and kit.bus and tonumber(kit.bus.steer) or me.steer) * TURN
+	local spin = abs(me.turn - before) / math.max(dt, 1e-3)
+	me.calm = if spin < 0.25 and abs(me.turn) < 0.16 then me.calm + dt else 0
+	me.honk = math.max(0, me.honk - dt)
+	local reachK = 0
+	if act then
+		local done = act.t - act.startDur - act.holdDur
+		reachK = if act.t < act.startDur
+			then smoothstep(act.t / act.startDur)
+			else 1 - smoothstep(done / math.max(act.releaseDur, 1e-3))
+	end
+	for i, a in both do
+		local s = a.s
+		if me.drive < 0.1 then
+			a.grip, a.hop = s * GRIP_HOME - me.turn, nil
+		elseif a.hop then
+			a.hop.t += dt / REGRIP
+			if a.hop.t >= 1 then
+				a.grip, a.hop = a.hop.to - me.turn, nil
+			end
+		else
+			local out = s * (a.grip + me.turn)
+			local other = both[3 - i].hop
+			local wish_: number? = nil
+			if out > GRIP_MAX and (not other or out > GRIP_MAX + 0.4) then
+				wish_ = 0.5
+			elseif out < GRIP_MIN and (not other or out < GRIP_MIN - 0.4) then
+				wish_ = 1.5
+			elseif me.calm > 0.45 and not other then
+				-- straight on again: back to ten to two, and on a long straight the right one rests lower down
+				local rest = if s > 0 and me.calm > 7 then GRIP_LOW else GRIP_HOME
+				if abs(out - rest) > 0.16 then
+					wish_ = rest
+				end
+			end
+			if wish_ then
+				a.hop = { t = 0, from = a.grip + me.turn, to = s * wish_ }
+			end
+		end
+	end
+
 	for _, a in both do
 		local s = a.s
-		-- 1. REST POSE: cozy, low, pronated (fuzzy tops gently facing up-outward, plain calm sleeves).
-		local breathY = sin(time * 1.7 + (if s < 0 then 0.35 else 0)) * 0.014
-		local walkSwingZ = sin(walkT + (if s > 0 then 0 else pi)) * 0.045 * walk
-		local walkBobY = -abs(cos(walkT)) * 0.022 * walk
-		local restPos = spot(s * 0.58, -0.92 + breathY + walkBobY, 1.16 - walkSwingZ)
-		local restFinger = v3(-s * 0.24, -0.28, -0.93).Unit
-		local restThumb = v3(-s * 0.88, 0.42, -0.22).Unit
+		-- 1. At rest: out of the lower corners, relaxed, the back of the paw to the eye
+		local phase = if s < 0 then 0.6 else 0
+		local breath = sin(time * 1.55 + phase)
+		local stride = sin(walkT + (if s > 0 then 0 else pi)) * walk
+		local restPos = spot(
+			s * (0.6 + stride * 0.015),
+			-0.83 + breath * 0.012 + stride * 0.05 - abs(cos(walkT)) * 0.03 * walk,
+			1.14 + stride * 0.1
+		)
+		-- now and then the toes move a little, each paw for itself
+		local idle = sin(time * 0.43 + phase * 5) * sin(time * 1.9 + phase * 3) * 0.05
+		local restFinger = v3(-s * (0.2 + idle), 0.5 + breath * 0.02 + stride * 0.12, -0.9).Unit
+		local restThumb = v3(-s * 0.94, 0.12, 0.3 + idle).Unit
 		local restRot = pawMatrix(restFinger, restThumb)
-		local restElbow = restPos + v3(s * 0.36, -0.44, 0.46)
+		local restElbow = restPos + v3(s * 0.26, -0.52, 0.34)
 
 		local targetWrist = restPos
 		local targetElbow = restElbow
@@ -992,15 +1232,15 @@ function Paws.step(camera: Camera, dt: number)
 				lockedToItem = blend > 0.92
 			end
 		elseif item == "alien" or item == "kid" then
-			-- Holding hands: right paw holds a small paw calmly below the middle of the screen; left paw rests low
-			if s > 0 then
+			-- Holding hands: a small paw calmly below the middle of the screen, on the side where the kid walks
+			if s > 0 and not rightFree or s < 0 and leftPaw then
 				local isFake = item == "alien"
 				local tugX = if isFake then sin(time * 10.5) * 0.04 else sin(walkT) * 0.018 * walk
 				local tugY = if isFake then cos(time * 9) * 0.022 else -abs(cos(walkT)) * 0.018 * walk
 				local tugZ = if isFake then sin(time * 8.2) * 0.035 else sin(walkT) * 0.025 * walk
-				targetWrist = spot(0.26 + tugX, -0.68 + tugY, 1.18 - tugZ)
-				targetRot = pawMatrix(v3(-0.24, -0.22, -0.94), v3(-0.78, 0.56, -0.22))
-				targetElbow = targetWrist + v3(0.42, -0.5, 0.44)
+				targetWrist = spot(0.26 * s + tugX, -0.68 + tugY, 1.18 - tugZ * s)
+				targetRot = pawMatrix(v3(-0.24 * s, -0.22, -0.94), v3(-0.78 * s, 0.56, -0.22))
+				targetElbow = targetWrist + v3(0.42 * s, -0.5, 0.44)
 				wantsShut = true
 				stiff = 320
 			end
@@ -1009,9 +1249,9 @@ function Paws.step(camera: Camera, dt: number)
 		-- 3. BARE-HANDED PUDDLE WIPE (right paw on right edge of large striped cloth right on the puddle, short arm from bottom-right)
 		if ragCF and wipeBlend > 0.02 then
 			if s > 0 then
-				local gripPos = ragCF * v3(0.24, 0.06, 0.14)
+				local gripPos = ragCF * v3(0.1, 0.05, 0.06)
 				local sweep = sin(time * 7.8)
-				local wRot = pawMatrix(v3(-0.72 + sweep * 0.12, 0.12, -0.68), v3(-0.52, 0.78, -0.35))
+				local wRot = pawMatrix(v3(-0.72 + sweep * 0.12, 0.12, -0.68), v3(-0.7, 0.12, 0.7))
 				local wWrist = wristForGrip(gripPos, wRot, s, SIZE * pawScaleSpec)
 				targetWrist = targetWrist:Lerp(wWrist, wipeBlend)
 				targetRot = targetRot:Lerp(wRot, wipeBlend)
@@ -1050,9 +1290,9 @@ function Paws.step(camera: Camera, dt: number)
 			wantsShut = false
 		end
 
-		-- 6. STICKY GOO (disgusted wiggling paws held out)
-		if gooey > 0 and not thingCF then
-			targetWrist = spot(s * 0.42, -0.46 + sin(time * 10 + s * 1.8) * 0.022, 1.18)
+		-- 6. SORRY (both paws up and still: that was a real kid)
+		if sorry > 0 and not thingCF then
+			targetWrist = spot(s * 0.42, -0.4 + sin(time * 2.2) * 0.008, 1.18)
 			targetRot = pawMatrix(v3(-s * 0.22, 0.24, -0.94), v3(-s * 0.4, 0.9, 0))
 			targetElbow = targetWrist + v3(s * 0.34, -0.44, 0.46)
 			wantsShut = false
@@ -1076,7 +1316,14 @@ function Paws.step(camera: Camera, dt: number)
 				targetWrist = targetWrist:Lerp(sPos, workBlend)
 				targetRot = targetRot:Lerp(pawMatrix(v3(-s * 0.2, 0.25, -0.94), v3(0, 1, 0)), workBlend)
 				targetElbow = targetWrist + v3(s * 0.34, -0.44, 0.46)
-			elseif kind == "lamp" or kind == "lever" then
+			elseif
+				kind == "lamp"
+				or kind == "lever"
+				or kind == "burner"
+				or kind == "sew"
+				or kind == "sack"
+				or kind == "strap"
+			then
 				if s > 0 then
 					local targetWork = workAt
 					local biasX = if targetWork
@@ -1109,7 +1356,7 @@ function Paws.step(camera: Camera, dt: number)
 		end
 
 		-- 9. TIMED 3-PHASE ACTIONS (reach, grab, pour, pull blind, give/release)
-		if act and not driving and not lockedToItem and (s > 0 or act.two) then
+		if act and me.drive < 0.1 and not lockedToItem and (s > 0 or act.two) then
 			local tNow = act.t
 			local startK = smoothstep(tNow / act.startDur)
 			local holdEnd = act.startDur + act.holdDur
@@ -1159,6 +1406,14 @@ function Paws.step(camera: Camera, dt: number)
 				targetElbow = targetWrist + v3(s * 0.34, -0.44, 0.48)
 				wantsShut = tNow >= act.startDur * 0.85 and relK < 0.45
 				stiff = 460
+			elseif act.kind == "up" then
+				local aPos = spot(s * 0.24, 0.06 + holdK * 0.04, 1.36)
+				local aRot = pawMatrix(v3(-s * 0.14, 0.5, -0.85), v3(-s * 0.72, 0.6, 0.3))
+				targetWrist = targetWrist:Lerp(aPos, env)
+				targetRot = targetRot:Lerp(aRot, env)
+				targetElbow = targetWrist + v3(s * 0.24, -0.6, 0.4)
+				wantsShut = false
+				stiff = 420
 			elseif act.kind == "give" then
 				-- Gentle forward offer & open-paw release
 				local aPos = spot(s * 0.32, -0.44, 1.32)
@@ -1199,23 +1454,51 @@ function Paws.step(camera: Camera, dt: number)
 			lockedToItem = false
 		end
 
-		-- 10. DRIVING AT THE WHEEL (ten-to-two grip turning cleanly with the wheel rim)
+		-- 10. At the wheel
 		if me.drive > 0.02 and wheel then
 			local home: CFrame = wheel.home
-			local rim = home * ang(0, 0, -me.steer * 1.5) * ang(0, 0, s * -0.92) * cf(0, RIM + 0.02, 0.16)
-			local rimCam = cam:PointToObjectSpace((rim * cf(s * 0.12, -0.08, 0.24)).Position)
-			local elCam = cam:PointToObjectSpace(home.Position + v3(s * 2.1, -1.85, 2.65))
 			local dk = me.drive
+			local size = (WHEEL / g) * pawScaleSpec
+			local around, lift = a.grip + me.turn, 0
+			local hop = a.hop
+			if hop then
+				around = hop.from + (hop.to - hop.from) * smoothstep(hop.t)
+				lift = sin(clamp(hop.t, 0, 1) * pi)
+			end
+			local rim = home * ang(0, 0, -around) * cf(0, RIM + lift * 0.16, lift * 0.34)
+			local gripAt = rim.Position
+			local elbow = home.Position + v3(s * 1.75, -2.15, 2.5) + (gripAt - home.Position) * 0.22
+			-- the toes go over the rim and away from me, the thumb lies along it: I see the back of the paw
+			local finger = ((gripAt - elbow).Unit * 0.25 - rim.ZVector * 0.6 + rim.YVector * 0.4).Unit
+			local thumbTo = rim.XVector * -s
+			local shutNow = lift < 0.3
+			if s > 0 and me.honk > 0 then
+				-- flat on the red button and back
+				local k = smoothstep(math.min((0.42 - me.honk) / 0.1, me.honk / 0.16))
+				gripAt = gripAt:Lerp((home * cf(0.16, -0.06, 0.34 - k * 0.1)).Position, k)
+				finger = finger:Lerp((home.YVector * 0.75 - home.XVector * 0.5 - home.ZVector * 0.35).Unit, k).Unit
+				thumbTo = thumbTo:Lerp(-home.XVector, k)
+				shutNow = shutNow and k < 0.3
+			elseif s > 0 and act and act.at and reachK > 0.01 then
+				-- something within reach of the seat
+				local from = home.Position + v3(1.15, -0.9, 3.3)
+				local way = act.at - from
+				local to = from + way.Unit * math.min(way.Magnitude, 4.6)
+				gripAt = gripAt:Lerp(to, reachK)
+				finger = finger:Lerp(way.Unit, reachK).Unit
+				thumbTo = thumbTo:Lerp(v3(-0.8, 0.5, 0), reachK)
+				shutNow = if reachK > 0.3 then act.t > act.startDur else shutNow
+			end
+			local gripCam = cam:PointToObjectSpace(gripAt)
+			local elCam = cam:PointToObjectSpace(elbow)
 			local away = 1 - clamp((cam.LookVector:Dot((home.Position - cam.Position).Unit) - 0.3) / 0.3, 0, 1)
-			rimCam = rimCam / g + v3(0, -2.5, 0) * away
+			gripCam = gripCam / g + v3(0, -2.5, 0) * away
 			elCam = elCam / g + v3(0, -2.5, 0) * away
-			rimCam = v3(rimCam.X, rimCam.Y, math.min(rimCam.Z, -0.8))
-			local along = cam:VectorToObjectSpace(rim.RightVector * -s)
-			local wheelFinger = (rimCam - elCam).Unit
-			local wheelRot = pawMatrix(wheelFinger, along)
-			local wheelWrist = wristForGrip(rimCam, wheelRot, s, (WHEEL / g) * pawScaleSpec)
+			gripCam = v3(gripCam.X, gripCam.Y, math.min(gripCam.Z, -0.8))
+			local wheelRot = pawMatrix(cam:VectorToObjectSpace(finger), cam:VectorToObjectSpace(thumbTo))
+			local wheelWrist = wristForGrip(gripCam, wheelRot, s, size)
 			if dk > 0.5 then
-				wantsShut = true
+				wantsShut = shutNow
 			end
 			targetWrist = targetWrist:Lerp(wheelWrist, dk)
 			targetElbow = targetElbow:Lerp(elCam, dk)
@@ -1248,26 +1531,27 @@ function Paws.step(camera: Camera, dt: number)
 
 		local wPos, small = a.at, a.size
 		local k = small * g
-		-- Keep forearm sloping up from the lower corners so sleeves NEVER enter from the top of the screen
+		-- the sleeve always comes from below, bent a little at the wrist
 		local pawBack = a.rot.YVector
-		local elbowDir = ((a.from - wPos).Unit * 0.72 + pawBack * 0.28).Unit
+		local gap = a.from - wPos
+		local elbowDir = (gap.Unit * 0.86 + pawBack * 0.14).Unit
 		if elbowDir.Y > -0.18 then
 			elbowDir = v3(elbowDir.X, -0.18, elbowDir.Z).Unit
 		end
-		local elbowPos = wPos + elbowDir * FORE * small
+		local one = FORE * small
+		local long = one * LONG
+		long += (math.max(gap.Magnitude, one) - long) * me.drive
+		local elbowPos = wPos + elbowDir * long
 		local sleeveBack = v3(s * 0.35, -0.78, -0.45)
-		local F = world(Figure.aim(elbowPos, wPos, sleeveBack))
-		place(a.fore, F, k)
-		place(a.cuff, F, k)
-
-		-- Upper sleeve runs cleanly down to the lower corner shoulder off-camera
-		local shoulder = v3(s * 0.92, -1.56, 0.16)
-		if me.drive > 0.02 and wheel then
-			local sat = cam:PointToObjectSpace(wheel.home.Position + v3(s * 1.15, -0.9, 3.3))
-			shoulder = shoulder:Lerp(sat / g, me.drive)
+		-- the sleeve is stretched, its cuff is not; both end at the paw
+		place(a.fore, world(Figure.aim(elbowPos, wPos, sleeveBack)), k, (long / small - 0.06) / 0.74)
+		place(a.cuff, world(Figure.aim(wPos + elbowDir * one, wPos, sleeveBack)), k)
+		place(a.upper, cam * cf(0, -60, 0), k)
+		if a.badge then
+			-- where the eyes see it: up, towards the camera, and so near the paw that it is in the picture with the arms down
+			local low = Figure.aim(wPos + elbowDir * one, wPos, sleeveBack)
+			place(a.badge, world(Badge.on(low, v3(0, 0.8, 0.6), -0.4 * small, SEWN * small)), k * 0.84)
 		end
-		local upperLen = (shoulder - elbowPos).Magnitude
-		place(a.upper, world(Figure.aim(shoulder, elbowPos, sleeveBack)), k, math.max(1, upperLen / (1.02 * small)))
 
 		-- Place paw directly at the cuff mouth with its exact orientation
 		a.closed += ((if wantsShut then 1 else 0) - a.closed) * (1 - exp(-dt * 26))
@@ -1275,28 +1559,19 @@ function Paws.step(camera: Camera, dt: number)
 		local isShut = a.closed > 0.5
 		place(if isShut then a.shut else a.paw, pawCF, k)
 		place(if isShut then a.paw else a.shut, cam * cf(0, -60, 0), k)
-		local sp = smallPaw
-		if s > 0 and sp then
+		local sp = if s > 0 then smallPaw else leftPaw
+		if sp then
 			if (item == "kid" or item == "alien") and not me.round and me.drive < 0.2 then
 				local isFake = item == "alien"
 				local wiggle = if isFake then sin(time * 11) * 0.14 else sin(walkT) * 0.05 * walk
-				local gripCam = wPos + a.rot:VectorToWorldSpace(v3(0.02, -0.34, -0.02)) * small
-				local graspCF = world(cf(gripCam) * ang(0.12, 0.2 + wiggle, -0.08 + wiggle * 0.5))
+				local gripCam = wPos + a.rot:VectorToWorldSpace(v3(0.02 * s, -0.34, -0.02)) * small
+				local graspCF = world(cf(gripCam) * ang(0.12, 0.2 * s + wiggle, -0.08 * s + wiggle * 0.5))
 				sp:PivotTo(graspCF)
 			else
 				sp:PivotTo(cf(0, -400, 0))
 			end
 		end
 
-		if gooey > 0 then
-			if not a.goo then
-				a.goo = bit(Figure.goo(), m, 1.05)
-			end
-			place(a.goo :: Bit, pawCF * cf(0, -0.04 * k, 0), k)
-		elseif a.goo then
-			a.goo.part:Destroy()
-			a.goo = nil
-		end
 		if s < 0 then
 			me.shown += (me.k - me.shown) * (1 - exp(-dt * 5))
 		end

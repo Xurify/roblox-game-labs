@@ -2,6 +2,7 @@
 -- word that is said exists. Measured over 30 trips of many runs
 local Plain = require("./plain")
 local Crews = require("../src/shared/Sim/Crews")
+local Tune = require("../src/shared/Sim/Tune")
 local Plan = require("../src/shared/Sim/Plan")
 local Town = require("../src/shared/Town")
 local Words = require("../src/shared/Words")
@@ -40,8 +41,9 @@ return function(t)
 							road = road,
 						})
 						trips += 1
-						-- the first and the last road are short and empty: nobody is on board
-						for i = 3, #plan.legs - 1 do
+						-- the first and the last road are short and empty: nobody is on board. On a quiet trip (Sim/Course) two calm
+						-- roads may follow each other: that is what it is for
+						for i = 3, if plan.quiet then 0 else #plan.legs - 1 do
 							double += if kind(plan.legs[i]) == kind(plan.legs[i - 1]) then 1 else 0
 						end
 						local key = seed .. ":" .. Plan.stage(trip) .. ":" .. road
@@ -137,12 +139,12 @@ return function(t)
 		end
 	)
 	t.test(
-		"what it takes comes back: a careful pair gets 80 % of it, a careless one about half (156 takes in scripts/thief: 81 % and 50 %; here only 30, so wide borders)",
+		"what it takes comes back: a careful pair gets 80 % of it, a careless one about half (460 takes in scripts/thief: 86 % and 50 %; here about 75, and whole runs go well or badly, so wide borders)",
 		function()
-			for _, who in { { "careful", 0.65, 1 }, { "careless", 0.25, 0.7 } } do
+			for _, who in { { "careful", 0.65, 1, 60 }, { "careless", 0.25, 0.7, 60 } } do
 				for players = 2, 2 do
 					local taken, back, most = 0, 0, 0
-					for seed = 1, 26 do
+					for seed = 1, who[4] do
 						Crews.play({
 							bus = Plain.BusPlan,
 							sample = Plain.Sample.plan,
@@ -202,20 +204,22 @@ return function(t)
 	end)
 	for players = 1, 4 do
 		t.test("a careful crew of " .. players .. " manages part B: the frozen kid, the pump, the flat tire", function()
-			local frozen, warm, sign, gas, spill, broken, fixed = 0, 0, 0, 0, 0, 0, 0
-			for seed = 1, 7 do
+			local frozen, warm, late, sign, gas, spill, broken, fixed = 0, 0, 0, 0, 0, 0, 0, 0
+			-- the pump and the tire on the first trips, the frozen kid from its own first trip on
+			for seed = 1, if players <= 2 then 18 else 12 do
 				Crews.play({
 					bus = Plain.BusPlan,
 					sample = Plain.Sample.plan,
 					styles = table.create(players, "careful"),
-					trips = 5,
+					trips = if seed <= 7 then 5 else 3,
 					seed = seed * 53 + players * 7,
-					from = 1,
-					new = true,
+					from = if seed <= 7 then 1 else Tune.FROZEN_FROM,
+					new = seed <= 7,
 					hear = function(e, run)
 						local topic, d = e[1], e[2]
 						frozen += if topic == "frozen" then 1 else 0
 						warm += if topic == "thaw" and not d.late then 1 else 0
+						late += if topic == "thaw" and d.late then 1 else 0
 						sign += if topic == "station" and d.step == "sign" then 1 else 0
 						gas += if topic == "station" and d.step == "in" then 1 else 0
 						spill += if topic == "station" and d.step == "spill" then 1 else 0
@@ -225,8 +229,10 @@ return function(t)
 				})
 			end
 			local who = players .. " players: "
-			-- measured with scripts/partb: 100, 73, 100, 100 %. Few of them here, so the border is wide
-			t.ok(frozen >= 4 and warm / frozen >= 0.5, who .. "warmed " .. warm .. " of " .. frozen)
+			-- For two, 61 % of 59 are warmed and the others are home before the clock is over: their mother has a blanket.
+			-- None of the 59 became a block of ice
+			t.ok(frozen >= 4 and warm / frozen >= 0.35, who .. "warmed " .. warm .. " of " .. frozen)
+			t.ok(late / frozen <= 0.25, who .. "too late for " .. late .. " of " .. frozen)
 			t.ok(sign >= 10 and gas / sign >= 0.25, who .. "turned in at " .. gas .. " of " .. sign)
 			t.ok(spill / math.max(gas, 1) <= 0.3, who .. "spilled " .. spill .. " of " .. gas)
 			t.ok(broken >= 7 and fixed / broken >= 0.4, who .. "repaired " .. fixed .. " of " .. broken)

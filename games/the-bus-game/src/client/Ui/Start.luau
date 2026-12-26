@@ -2,35 +2,47 @@
 --[[ Start: the title and the choice of a stage.
   Start.title(done, reached, { stage?, coat?, set?, animal, stripe })   the name of the game, Drive, and a short list on the left.
                           done() when Drive is pressed
-  Start.stages(reached, done)     postcards on a line. done(1 | 6 | 11 ...) or done(nil)
+  Start.stages(reached, best, done)     Ui/Stages. done(1 | 6 | 11 ...) or done(nil)
+  Start.drive()           as if Drive had been pressed
   Start.hide()   Start.isOpen()
   Start.trip(n)           the number of the new trip, for 3 s ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TitleIcons = require(ReplicatedStorage.Shared.TitleIcons)
+local TitlePlan = require(ReplicatedStorage.Shared.Sim.TitlePlan)
 local Words = require(ReplicatedStorage.Shared.Words)
 local Desk = require(script.Parent.Desk)
 local Goods = require(script.Parent.Goods)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
 local Set = require(script.Parent.Set)
+local Stages = require(script.Parent.Stages)
 
 local Start = {}
 export type Beside = {
 	stage: (() -> ())?,
 	coat: (() -> ())?,
 	set: (() -> ())?,
+	others: (() -> ())?, -- into the yard of the depot
 	animal: string,
 	stripe: number,
+	there: boolean?, -- src/first stood here before with the same name and buttons
 }
 local parent: Instance
 local open: Desk.Desk? = nil
-local cards: Desk.Desk? = nil
 local short: Desk.Desk? = nil
+local press: (() -> ())? = nil
 
 function Start.build(p: Instance)
 	parent = p
 end
+function Start.drive()
+	local go = press
+	if go then
+		go()
+	end
+end
 function Start.isOpen(): boolean
-	return open ~= nil or cards ~= nil
+	return open ~= nil or Stages.isOpen()
 end
 
 -- Large letters with a dark edge. Roblox draws none above 100, so they are drawn at 100 and the frame around them is made larger
@@ -84,33 +96,32 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 			return
 		end
 		gone = true
+		press = nil
 		Move.sound("signs_drive", 0.9)
 		open = nil
 		d.close("left")
 		done()
 	end
-	-- on a phone the list lies in two columns, so that letters and buttons are large enough for a thumb
-	local phone = Set.small()
-	local W, H, LEAST = 620, 760, 0.46
-	if phone then
-		W, H, LEAST = 720, 500, 0.78
-	end
+	press = go
+	local v0 = Set.view()
+	local at = TitlePlan.of(v0.X, v0.Y)
+	local phone = at.phone
 	local plan: Desk.Plan = {
 		name = "Title",
-		w = W,
-		h = H,
-		x = 0.2,
-		y = if phone then 0.5 else 0.52,
+		w = at.w,
+		h = at.h,
+		x = at.x / math.max(1, v0.X),
+		y = at.y,
 		from = "left",
 		level = true,
-		least = LEAST,
+		least = at.least,
 		speed = 7,
 		key = go,
+		there = o.there,
 	}
-	-- always the same distance from the left edge, however wide the screen is
 	plan.step = function()
 		local v = Set.view()
-		plan.x = (W * 0.5 + math.min(96, v.X * 0.05)) * Set.fit(W, H, LEAST) / math.max(1, v.X)
+		plan.x = TitlePlan.of(v.X, v.Y).x / math.max(1, v.X)
 	end
 	d = Desk.open(parent, plan)
 	open = d
@@ -135,47 +146,79 @@ function Start.title(done: () -> (), reached: number, o: Beside)
 		large(f, rest or Words.get("ui_title"), 1.72, 0, 208, Color3.fromHex("FFF6E2"))
 	end
 	local b =
-		Desk.plate(f, Words.get("ui_play"), 170, if phone then 268 else 398, 340, if phone then 100 else 112, go, "E")
+		Desk.plate(f, Words.get("ui_play"), at.drive[1], at.drive[2], at.drive[3], at.drive[4], go, "E", nil, "drive")
 	b.Name = "Go"
 	Desk.first(b)
+	if o.others then
+		local q = at.others
+		local act = o.others
+		Desk.plate(f, Words.get("ui_others"), q[1], q[2], q[3], q[4], function()
+			if not gone then
+				gone = true
+				press = nil
+				open = nil
+				d.close("left")
+				act()
+			end
+		end, nil, Look.TEAL, "others").Name =
+			"Others"
+	end
 	-- the quiet ones below it
-	local x0, y = 170, if phone then 370 else 520
-	local function line(text: string, act: () -> (), face: ((Frame) -> ())?)
-		local r = Set.frame(f, "Line", 340, 76, x0, y, 4)
+	local n, rows = 0, {} :: { Frame }
+	local function line(icon: string, text: string, act: () -> (), face: ((Frame) -> ())?)
+		n += 1
+		local x0, y = TitlePlan.at(at, n)
+		local w, h = at.row.w, at.row.h
+		local r = Set.frame(f, "Line", w, h, x0, y, 4)
+		table.insert(rows, r)
 		r.BackgroundTransparency, r.BackgroundColor3 = 0.3, Color3.fromHex("2A2145")
 		local c = Instance.new("UICorner")
 		c.CornerRadius = UDim.new(0.26, 0)
 		c.Parent = r
-		local left = 28
-		if face then
+		-- on a phone the three lie side by side: closer together, and no room for the face
+		local narrow = w < 300
+		local left = if narrow then 68 else TitleIcons.LEFT
+		local drawn = TitleIcons.put(r, icon, 40, Color3.fromHex("2A2145"))
+		if narrow then
+			drawn.Position = UDim2.new(0, 38, 0.5, 0)
+		end
+		if face and not narrow then
 			-- on the right, so that all the words begin on one line
-			local x = Set.frame(r, "Me", 120, 120, 298, 36, 3)
+			local x = Set.frame(r, "Me", 120, 120, w - 42, h / 2 - 2, 3)
 			Move.scale(x, 0.5)
 			face(x)
 		end
-		Set.text(r, text, 34, Color3.fromHex("FFF1D2"), left + 125, 38, 250, 50, { left = true })
-		Desk.touch(f, x0, y, 340, 76, act, r, { hover = 1.03 })
-		if phone and x0 == 170 then
-			x0 = 530
-		else
-			x0 = 170
-			y += 88
-		end
+		Set.text(r, text, 34, Color3.fromHex("FFF1D2"), left + (w - left) / 2, h / 2, w - left, 50, { left = true })
+		Desk.touch(f, x0, y, w, h, act, r, { hover = 1.03 })
 	end
 	if o.coat then
 		-- painted now, so that nobody stands there without a head when the coats open
 		for _, animal in { "bear", "goose", "toad", "badger", "goat" } do
 			Goods.hurry("face_" .. animal)
 		end
-		line(Words.get("ui_crew_title"), o.coat, function(x)
+		line("coat", Words.get("ui_crew_title"), o.coat, function(x)
 			Start.crew(x, o.animal, o.stripe)
 		end)
 	end
 	if o.stage and reached > 1 then
-		line(Words.get("ui_stage_btn"), o.stage)
+		Stages.ready(reached)
+		line("stages", Words.get("ui_stage_btn"), o.stage)
 	end
 	if o.set then
-		line(Words.get("set_title"), o.set)
+		line("settings", Words.get("set_title"), o.set)
+	end
+	if o.there then
+		-- the name and Drive were there already; these come softly
+		local k = 0
+		Move.run(function(dt)
+			k += dt * 3.5
+			for _, r in rows do
+				if r.Parent then
+					Set.fade(r, k)
+				end
+			end
+			return k < 1
+		end)
 	end
 end
 
@@ -198,164 +241,23 @@ function Start.crew(f: Frame, animal: string, stripe: number)
 	Set.image(f, "face_" .. animal, 60, 54, 3)
 end
 
-local FIRST = { 1, 6, 11, 16, 21 }
--- where the bus is on the card of each stage, and how it moves: it rolls, floats, dives, flies, dreams
-type Place = {
-	x: number,
-	y: number,
-	k: number,
-	turn: number,
-	fast: number,
-	up: number,
-	far: number,
-	tint: Color3?,
-}
-local BUS: { Place } = {
-	{ x = 104, y = 216, k = 0.6, turn = 0, fast = 7, up = 0.6, far = 8 },
-	{ x = 124, y = 164, k = 0.6, turn = 0, fast = 1.7, up = 3, far = 5 },
-	{ x = 106, y = 158, k = 0.62, turn = 5, fast = 1.1, up = 4, far = 8, tint = Color3.fromHex("9FD3D6") },
-	{ x = 110, y = 168, k = 0.6, turn = -7, fast = 1.3, up = 5, far = 7 },
-	{ x = 112, y = 212, k = 0.58, turn = -14, fast = 0.9, up = 6, far = 6 },
-}
-function Start.stages(reached: number, done: (number?) -> ())
-	if cards then
+-- the choice of a stage lies over the title. done(trip) drives off at once
+function Start.stages(reached: number, best: number?, done: (number?) -> ())
+	if Stages.isOpen() then
 		return
 	end
-	local d: Desk.Desk
-	local function away(n: number?)
-		if cards == d then
-			cards = nil
-			d.close("right")
-			if open then
-				open.frame.Visible = true
-			end
-			done(n)
-		end
-	end
-	local phone = Set.small()
-	local swing: { { f: Frame, s: Move.Spring, k: number } } = {}
-	local clock = 0
-	local buses: { { l: ImageLabel, on: Place, k: number } } = {}
-	d = Desk.open(parent, {
-		name = "Stages",
-		w = 1240,
-		h = 560,
-		y = 0.5,
-		from = "right",
-		least = if phone then 0.66 else 0.5,
-		key = function()
-			away(reached)
-		end,
+	Stages.show({
+		reached = reached,
+		best = best,
+		drive = done,
 		back = function()
-			away(nil)
-		end,
-		step = function(dt)
-			clock += dt
-			for _, x in swing do
-				x.f.Rotation = x.s:step(dt) + (if Move.calm() then 0 else math.sin(clock * 1.1 + x.k) * 1.1)
-			end
-			if not Move.calm() then
-				for _, b in buses do
-					local t = clock * b.on.fast + b.k
-					b.l.Position =
-						UDim2.fromOffset(b.on.x + math.sin(t * 0.6) * b.on.far, b.on.y + math.sin(t) * b.on.up)
-					b.l.Rotation = b.on.turn + math.cos(t) * b.on.up * 0.8
-				end
-			end
+			done(nil)
 		end,
 	})
-	cards = d
-	-- the cards hang where the title stands
-	if open then
-		open.frame.Visible = false
-	end
-	local f = d.frame
-	-- a line from one side of the picture to the other
-	local line = Goods.image(f, "rope", 620, 74, Vector2.new(9, 2600))
-	line.ScaleType = Enum.ScaleType.Tile
-	line.Rotation = 90
-	line.ZIndex = 1
-	for i, n in FIRST do
-		local have = n <= reached
-		local x = 124 + (i - 1) * 248
-		local tall = 780
-		local h = Set.frame(f, "Card", 230, tall, x, 78, 2)
-		local body_ = Set.frame(h, "Body", 230, tall / 2, 115, tall * 0.75, 1)
-		Set.image(body_, if have then "block" .. i else "blocklock", 118, 186, 1, 1.05)
-		-- "Trip 1: Dry town": the number small, the name of the town large
-		local a, b = string.match(Words.get("ui_stg_" .. n), "^(.-):%s*(.*)$")
-		if have then
-			-- the bus is already there, and it moves
-			local on = BUS[i]
-			local bus = Set.image(body_, "b_bus", on.x, on.y, 2, on.k, on.tint)
-			table.insert(buses, { l = bus, on = on, k = i * 1.7 })
-			if i == 2 or i == 4 then
-				Set.image(body_, "blockfront" .. i, 118, 186, 3, 1.05)
-			end
-			if phone then
-				-- two lines of large letters do not fit under the picture: the number stands on it
-				local tag = Set.frame(body_, "Number", 156, 50, 108, 44, 4)
-				tag.BackgroundTransparency, tag.BackgroundColor3 = 0, Color3.fromHex("F8ECD0")
-				Instance.new("UICorner", tag).CornerRadius = UDim.new(0, 8)
-				Set.text(tag, a or "", 40, Look.INK, 78, 25, 152, 48, { font = Look.CALM, z = 5 })
-			else
-				Set.text(body_, a or "", 21, Look.CORAL, 108, 288, 150, 24, { font = Look.CALM, z = 3 })
-			end
-			Set.text(
-				body_,
-				b or "",
-				if phone then 38 else 32,
-				Look.INK,
-				108,
-				317,
-				152,
-				if phone then 40 else 34,
-				{ z = 3 }
-			)
-			local pick = Desk.touch(body_, 115, 190, 216, 350, function()
-				away(n)
-			end, body_, { hover = 1.05 })
-			if n == reached then
-				Desk.first(pick)
-			end
-		else
-			local lock = Set.frame(body_, "Lock", 104, 112, 112, 140, 3)
-			Move.scale(lock, 0.86)
-			Set.image(lock, "badge", 52, 56, 1)
-			Set.image(lock, "do_lock", 52, 53, 2)
-			Set.text(
-				body_,
-				Words.get("ui_stg_lock", { n = n }),
-				if phone then 36 else 25,
-				Look.INK,
-				108,
-				306,
-				150,
-				40,
-				{ z = 3 }
-			)
-		end
-		-- two wooden pegs
-		for _, s in { -1, 1 } do
-			local p = Instance.new("Frame")
-			p.AnchorPoint = Vector2.new(0.5, 0.5)
-			p.Position = UDim2.fromOffset(112 + s * 52, tall / 2 + 10)
-			p.Size = UDim2.fromOffset(11, 42)
-			p.BackgroundColor3 = Color3.fromHex("C9925A")
-			p.BorderSizePixel = 0
-			p.ZIndex = 6
-			Instance.new("UICorner", p).CornerRadius = UDim.new(0, 3)
-			local g = Instance.new("UIGradient")
-			g.Color = ColorSequence.new(Color3.fromHex("FFFFFF"), Color3.fromHex("9A7A64"))
-			g.Parent = p
-			p.Parent = h
-		end
-		table.insert(swing, { f = h, s = Move.spring(if i % 2 == 0 then 5 else -5, 5, 0.26), k = i * 1.3 })
-	end
 end
 
 function Start.trip(n: number)
-	if open or cards then
+	if Start.isOpen() then
 		return
 	end
 	if short then
@@ -394,10 +296,7 @@ function Start.hide()
 		open.close("above")
 		open = nil
 	end
-	if cards then
-		cards.close("right")
-		cards = nil
-	end
+	Stages.hide()
 end
 
 return Start

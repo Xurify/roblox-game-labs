@@ -131,7 +131,7 @@ local function wing(c: any, s: number): MeshPart?
 	b:shade({ low = 0.82, high = 1.06, grain = 0.02, under = 0.1 })
 	local wool: Color3, band: Color3, base: Color3, spot: Color3 = c.wool, c.band, c.wing, c.spot
 	return Carve.wear(
-		b:build({ smooth = 80, material = Enum.Material.Fabric, name = "Wing" }),
+		b:build({ smooth = 80, of = "cloth", name = "Wing" }),
 		Carve.picture(192, function(u, v)
 			if s < 0 then
 				u = 1 - u
@@ -195,7 +195,7 @@ local function feather(c: any, s: number): MeshPart?
 			end, 4, c.wool:Lerp(c.tip, 0.35))
 		end
 	end
-	return b:build({ smooth = 50, material = Enum.Material.Fabric, name = "Feather", uv = 1 })
+	return b:build({ smooth = 50, of = "cloth", name = "Feather", uv = 1 })
 end
 
 function Moth.jobs(c: any): { [string]: () -> MeshPart? }
@@ -221,7 +221,7 @@ function Moth.jobs(c: any): { [string]: () -> MeshPart? }
 			)
 			b:shade({ low = 0.75, high = 1.05, grain = 0.02 })
 			return Carve.wear(
-				b:build({ smooth = 80, material = Enum.Material.Fabric, name = "Coat" }),
+				b:build({ smooth = 80, of = "cloth", name = "Coat" }),
 				Carve.cloth({
 					base = c.coat,
 					buttons = c.button,
@@ -240,7 +240,7 @@ function Moth.jobs(c: any): { [string]: () -> MeshPart? }
 			Carve.ruff(b, 1.56, 0.5, 0.42, 22, 0.66, 0.7, c.wool, c.wool:Lerp(c.tip, 0.5))
 			Carve.ruff(b, 1.68, 0.4, 0.36, 18, 0.52, 0.5, c.wool, c.wool, 0.5)
 			b:shade({ low = 0.8, high = 1.06, grain = 0.03 })
-			return b:build({ smooth = 75, material = Enum.Material.Fabric, name = "Ruff", uv = 1.5 })
+			return b:build({ smooth = 75, of = "cloth", name = "Ruff", uv = 1.5 })
 		end,
 		head = function()
 			local b = Mesh.new()
@@ -275,7 +275,7 @@ function Moth.jobs(c: any): { [string]: () -> MeshPart? }
 			end
 			b:tube(curl, 0.034, 6, c.limb)
 			b:shade({ low = 0.84, high = 1.05, grain = 0.02, under = 0.25 })
-			return b:build({ smooth = 75, material = Enum.Material.Fabric, name = "Head", uv = 1.5 })
+			return b:build({ smooth = 75, of = "cloth", name = "Head", uv = 1.5 })
 		end,
 		eyes = function()
 			return Carve.eyes(0.4, EYE, hex(if c.glow then "FFB347" else "20142B"), 0.55)
@@ -299,26 +299,26 @@ function Moth.jobs(c: any): { [string]: () -> MeshPart? }
 			local b = Mesh.new()
 			Carve.limb(b, 0.72, 0.2, 0.19, 0.17, c.coat)
 			b:shade({ low = 0.85, high = 1 })
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Arm", uv = 1.5 })
+			return b:build({ smooth = 70, of = "cloth", name = "Arm", uv = 1.5 })
 		end,
 		armB = function()
 			local b = Mesh.new()
 			Carve.limb(b, 0.5, 0.17, 0.18, 0.2, c.coat)
 			Carve.ruff(b, -0.42, 0.1, 0.1, 8, 0.24, 0.8, c.wool, c.tip)
 			Carve.mitt(b, -0.5, 0.13, c.limb)
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Hand", uv = 1.5 })
+			return b:build({ smooth = 70, of = "cloth", name = "Hand", uv = 1.5 })
 		end,
 		legA = function()
 			local b = Mesh.new()
 			Carve.limb(b, 0.68, 0.24, 0.2, 0.17, c.limb)
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Leg", uv = 1.5 })
+			return b:build({ smooth = 70, of = "cloth", name = "Leg", uv = 1.5 })
 		end,
 		legB = function()
 			local b = Mesh.new()
 			Carve.limb(b, 0.42, 0.17, 0.15, 0.15, c.limb)
 			Carve.ruff(b, -0.2, 0.12, 0.12, 9, 0.34, 0.65, c.wool, c.tip)
 			b:blob(v3(0.36, 0.26, 0.58), 2, cf(0, -0.52, -0.12), c.limb)
-			return b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Foot", uv = 1.5 })
+			return b:build({ smooth = 70, of = "cloth", name = "Foot", uv = 1.5 })
 		end,
 		bag = function() -- a round knitted bag, a few holes eaten into it
 			local b = Mesh.new()
@@ -344,7 +344,7 @@ function Moth.jobs(c: any): { [string]: () -> MeshPart? }
 			end
 			b:tube(grip, 0.04, 6, c.bag)
 			return Carve.wear(
-				b:build({ smooth = 70, material = Enum.Material.Fabric, name = "Bag" }),
+				b:build({ smooth = 70, of = "cloth", name = "Bag" }),
 				Carve.cloth({ base = c.bag, second = c.wool, pattern = "knit", scale = 6, ratio = 2.4, size = 128 })
 			)
 		end,

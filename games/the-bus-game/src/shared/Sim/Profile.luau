@@ -1,7 +1,13 @@
 --!strict
 --[[ Profile: what stays when you leave: coins, parts, how often you brought which kid home, the log book. And the shop.
 No Roblox globals. Everything a loaded save says is checked, so an old or broken one never stops the game. ]]
+local Hand = require("./Hand")
+local Own = require("./Own")
+local Record = require("./Record")
+local Keepsakes = require("./Keepsakes")
+local Mess = require("./Mess")
 local Town = require("../Town")
+local Tune = require("./Tune")
 
 local Profile = {}
 
@@ -15,17 +21,40 @@ export type Data = {
 	stripe: number,
 	home: { [string]: number }, -- kid -> how often it came home with you
 	log: { [string]: boolean }, -- dangers you know
-	nikita: string?, -- "driver" or "boss": what your crew decided
+	trainee: string?, -- "driver" or "boss": what your crew decided about Benno in the spare raincoat
+	stories: { [string]: number }, -- so many steps of each small story, Sim/Stories
+	fakes: string?, -- what your crew decided on trip 20: "back" or "ship", in old saves "home" or "stay" (Sim/Stories)
+	lean: number, -- what Nika leans to after her talks with your crew: above 0 she wants to give the walkie-talkie back
+	choice: string?, -- "back" or "keep": how that ended
 	kinds: { [string]: boolean }, -- ... and those whose kinder answer you found: the second half of the page
 	best: number, -- the highest trip that was finished
 	reached: number, -- 1, 6, 11 ...
 	trips: number, -- all trips ever
+	given: { [string]: boolean }, -- what somebody has handed to you: never twice (Sim/Hand)
+	crews: { string }, -- "key:trip": how far you got with whom, the newest last (Sim/Record)
 	done: { [string]: number }, -- how often you have done which job, up to three: after that nobody explains it any more
 	album: { string }, -- the kids' drawings of you, "badger:3:cocoa:12" = animal, stripe, what for, trip. The newest last
 	set: { [string]: number }, -- the settings, 0 to 1 each. Only what was changed
+	kept: { [string]: string }, -- kid -> what it forgot on the bus while you were there. Only one of the crew keeps it
+	keeps: { string }, -- what kids have left in your bus, the oldest first: Sim/Keepsakes. Never more than there are places
+	dirt: { string }, -- what lies about in the bus you rode in last: Sim/Mess
 }
 
 Profile.ANIMALS = { "bear", "goose", "toad", "badger", "goat" }
+Profile.STORIES = {
+	trainee = 3,
+	ira = 5,
+	park = 5,
+	lana = 5,
+	nika = 6,
+	greta = 3,
+	sky = 5,
+	benno = 1,
+	boat = 4,
+	pigeon = 4,
+	ticket = 4,
+} :: { [string]: number } -- how many steps each one has
+local FAKES: { [string]: boolean } = { back = true, ship = true, home = true, stay = true }
 Profile.PAINTS = { "sun", "mint", "rose", "sky", "plum", "ember" }
 
 -- ---------------------------------------------------------------- the shop. round: exists from this round of building on
@@ -40,6 +69,7 @@ Profile.PARTS = {
 	{ id = "curtains", price = 160, round = 1 },
 	{ id = "horns", price = 160, round = 1 },
 	{ id = "rackfan", price = 200, round = 1 },
+	{ id = "fuse4", price = 220, round = 1 },
 	{ id = "lamps", price = 240, round = 1 },
 	{ id = "rackup", price = 260, round = 1 },
 	{ id = "cocoa2", price = 280, round = 1 },
@@ -178,12 +208,19 @@ function Profile.new(): Data
 		home = {},
 		log = {},
 		kinds = {},
+		stories = {},
+		lean = 0,
 		best = 0,
 		reached = 1,
 		trips = 0,
 		done = {},
 		album = {},
 		set = {},
+		kept = {},
+		keeps = {},
+		dirt = {},
+		given = {},
+		crews = {},
 	}
 end
 
@@ -265,12 +302,44 @@ function Profile.read(raw: any): Data
 		end
 	end
 	Profile.choose(d, raw.set)
-	d.nikita = if raw.nikita == "driver" or raw.nikita == "boss" then raw.nikita else nil
+	d.keeps = Keepsakes.read(raw.keeps)
+	d.dirt = Mess.read(raw.dirt, Tune.MESS.MOST)
+	-- until December 2026 somebody called Nikita had this place
+	local trainee = if raw.trainee ~= nil then raw.trainee else raw.nikita
+	d.trainee = if trainee == "driver" or trainee == "boss" then trainee else nil
+	each(raw.kept, function(k, v)
+		if Town.KIDS[k] and type(v) == "string" and Own.IS[v] then
+			d.kept[k] = v
+		end
+	end)
+	d.fakes = if type(raw.fakes) == "string" and FAKES[raw.fakes] then raw.fakes else nil
+	d.lean = if type(raw.lean) == "number" and raw.lean == raw.lean
+		then math.clamp(math.round(raw.lean), -12, 12)
+		else 0
+	d.choice = if raw.choice == "back" or raw.choice == "keep" then raw.choice else nil
+	each(raw.stories, function(k, v)
+		local most = Profile.STORIES[k]
+		if most then
+			d.stories[k] = whole(v, 0, most)
+		end
+	end)
+	if type(raw.stories) == "table" and raw.stories.nikita ~= nil and raw.stories.trainee == nil then
+		d.stories.trainee = whole(raw.stories.nikita, 0, Profile.STORIES.trainee)
+	end
+	-- the fork is behind them, but nobody knows how it ended: then she kept it, as she does when nobody says anything
+	local nika = d.stories.nika or 0
+	d.choice = if nika >= 4 then d.choice or "keep" else nil
 	each(raw.kinds, function(k, v)
 		if v == true then
 			d.kinds[k] = true
 		end
 	end)
+	each(raw.given, function(k, v)
+		if v == true and Hand.find(k) then
+			d.given[k] = true
+		end
+	end)
+	d.crews = Record.read(raw.crews)
 	each(raw.log, function(k, v)
 		if v == true then
 			d.log[k] = true
@@ -292,13 +361,16 @@ function Profile.merge(saved: any, session: Data): Data
 	if s.paint ~= "sun" then
 		d.paint = s.paint
 	end
-	for _, what in { "parts", "log", "kinds" } do
+	for _, what in { "parts", "log", "kinds", "given" } do
 		for id in (s :: any)[what] do
 			(d :: any)[what][id] = true
 		end
 	end
 	for id, n in s.small do
 		d.small[id] = math.min(3, (d.small[id] or 0) + n)
+	end
+	for kid, what in s.kept do
+		d.kept[kid] = what
 	end
 	for kid, n in s.home do
 		d.home[kid] = (d.home[kid] or 0) + n
@@ -308,7 +380,25 @@ function Profile.merge(saved: any, session: Data): Data
 		table.insert(d.album, a)
 	end
 	Profile.choose(d, s.set)
-	d.nikita = s.nikita or d.nikita
+	for _, raw in s.keeps do
+		local k = Keepsakes.unpack(raw)
+		if k then
+			Keepsakes.add(d.keeps, k.what, k.kid, k.look)
+		end
+	end
+	-- the bus of this session is the newer one, if it has been anywhere
+	if s.trips > 0 or #s.dirt > 0 then
+		d.dirt = s.dirt
+	end
+	d.trainee = s.trainee or d.trainee
+	d.fakes = s.fakes or d.fakes
+	if (s.stories.nika or 0) > (d.stories.nika or 0) then
+		d.lean, d.choice = s.lean, s.choice
+	end
+	d.crews = Record.join(d.crews, s.crews)
+	for id, n in s.stories do
+		d.stories[id] = math.max(d.stories[id] or 0, n)
+	end
 	return Profile.read(d) -- the limits again
 end
 

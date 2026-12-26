@@ -150,7 +150,6 @@ local function facet(b: Mesh.Builder, p: { Vector3 }, c: Color3)
 end
 
 function Paper.jobs(c: any): { [string]: () -> MeshPart? }
-	local PLAIN = Enum.Material.SmoothPlastic
 	return {
 		torso = function()
 			local b = Mesh.new()
@@ -168,7 +167,7 @@ function Paper.jobs(c: any): { [string]: () -> MeshPart? }
 				WHITE
 			)
 			b:shade({ low = 0.88, high = 1.03, grain = 0 })
-			return Carve.wear(b:build({ smooth = 4, material = PLAIN, name = "Bodice" }), sheet(c, 3))
+			return Carve.wear(b:build({ smooth = 4, of = "plain", name = "Bodice" }), sheet(c, 3))
 		end,
 		torso_sash = function()
 			local b = Mesh.new()
@@ -191,7 +190,7 @@ function Paper.jobs(c: any): { [string]: () -> MeshPart? }
 					c.sash:Lerp(Color3.new(), 0.14)
 				)
 			end
-			return b:build({ smooth = 4, material = PLAIN, name = "Sash" })
+			return b:build({ smooth = 4, of = "plain", name = "Sash" })
 		end,
 		fan = function() -- the pleated collar
 			local b = Mesh.new()
@@ -202,7 +201,7 @@ function Paper.jobs(c: any): { [string]: () -> MeshPart? }
 				local r = 0.18 + v * 0.8
 				return v3(-math.sin(a) * r, up * v + 0.1 * v * v + math.cos(a) * v * 0.3, math.cos(a) * r * 0.92)
 			end)
-			return Carve.wear(b:build({ smooth = 4, material = PLAIN, name = "Collar" }), sheet(c, 5, 0.13, 44))
+			return Carve.wear(b:build({ smooth = 4, of = "plain", name = "Collar" }), sheet(c, 5, 0.13, 44))
 		end,
 		head = function()
 			local b = Mesh.new()
@@ -244,7 +243,7 @@ function Paper.jobs(c: any): { [string]: () -> MeshPart? }
 				c.sash
 			)
 			b:shade({ low = 0.9, high = 1.02, grain = 0 })
-			return b:build({ smooth = 4, material = PLAIN, name = "PaperHead" })
+			return b:build({ smooth = 4, of = "plain", name = "PaperHead" })
 		end,
 		hat = function()
 			local b = Mesh.new()
@@ -264,7 +263,7 @@ function Paper.jobs(c: any): { [string]: () -> MeshPart? }
 				)
 			end
 			b:shade({ low = 0.86, high = 1.03, grain = 0 })
-			return Carve.wear(b:build({ smooth = 4, material = PLAIN, name = "PaperHat" }), sheet(c, 9, 0.11))
+			return Carve.wear(b:build({ smooth = 4, of = "plain", name = "PaperHat" }), sheet(c, 9, 0.11))
 		end,
 		eyes = function()
 			local b = Mesh.new()
@@ -302,7 +301,7 @@ function Paper.jobs(c: any): { [string]: () -> MeshPart? }
 				4,
 				WHITE
 			)
-			return Carve.wear(b:build({ smooth = 4, material = PLAIN, name = "Arm" }), sheet(c, 13))
+			return Carve.wear(b:build({ smooth = 4, of = "plain", name = "Arm" }), sheet(c, 13))
 		end,
 		armB = function()
 			local b = Mesh.new()
@@ -325,17 +324,17 @@ function Paper.jobs(c: any): { [string]: () -> MeshPart? }
 			for i = cuff + 1, #b.p do
 				b.u[i] = v2(0.02, 0.02)
 			end
-			return Carve.wear(b:build({ smooth = 4, material = PLAIN, name = "Sleeve" }), sheet(c, 14, 0.2))
+			return Carve.wear(b:build({ smooth = 4, of = "plain", name = "Sleeve" }), sheet(c, 14, 0.2))
 		end,
 		legA = function()
 			local b = Mesh.new()
 			pleats(b, 0.12, -1.0, 0.72, 1.42, 0.66, 1.1, 12)
-			return Carve.wear(b:build({ smooth = 4, material = PLAIN, name = "SkirtTop" }), sheet(c, 21, nil, 24))
+			return Carve.wear(b:build({ smooth = 4, of = "plain", name = "SkirtTop" }), sheet(c, 21, nil, 24))
 		end,
 		legB = function()
 			local b = Mesh.new()
 			pleats(b, 0.1, -0.78, 1.3, 1.86, 1.0, 1.5, 12)
-			return Carve.wear(b:build({ smooth = 4, material = PLAIN, name = "SkirtHem" }), sheet(c, 22, 0.16, 24))
+			return Carve.wear(b:build({ smooth = 4, of = "plain", name = "SkirtHem" }), sheet(c, 22, 0.16, 24))
 		end,
 		bag = function() -- an envelope with a wax seal
 			local b = Mesh.new()
@@ -355,7 +354,7 @@ function Paper.jobs(c: any): { [string]: () -> MeshPart? }
 				b.u[i] = nil :: any
 			end
 			b:shade({ low = 0.85, high = 1.04, grain = 0 })
-			return b:build({ smooth = 20, material = PLAIN, name = "Envelope" })
+			return b:build({ smooth = 20, of = "plain", name = "Envelope" })
 		end,
 	}
 end

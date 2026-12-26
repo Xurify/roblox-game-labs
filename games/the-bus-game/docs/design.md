@@ -38,7 +38,7 @@ The owner, 2026-12-23: "having a unique twist or a complete revamp is the road w
 
 **1 to 4 players in one bus, one bus per server.** More players bring more to do, never harder single jobs. If the fourth is without a job for more than 8 s at a time and one repair does not help, the maximum goes back to 3.
 
-**The bus is wide, not long:** 18 studs wide, 48 long. Benches along both walls, everybody faces the aisle, so you see every face at once and every kid has a neighbour. 9.6 studs of free floor. Blankets are in front behind the driver, cocoa is at the back: two people get two ends. A friend closer than 3 studs turns see-through for you. The bus grows upward, never longer.
+**The bus is wide, not long:** 18 studs wide, 48 long. Five rows of benches for two, everybody faces forward as in a real bus. The backs are so low that you see every kid from the aisle, and every kid has a neighbour. 6.6 studs of free floor. Blankets are in front behind the driver, cocoa is at the back: two people get two ends. A friend closer than 3 studs turns see-through for you. The bus grows upward, never longer.
 
 ## The crew: who you are
 Big, gentle animals in **yellow raincoats** and caps, about twice as tall as the kids: bear, goose, toad, badger, goat. You pick one and the colour of the stripe on your coat. You play in first person and see your own paws; friends see all of you: heavy walk, coat that swings, cap that slips. No powers, only looks.
@@ -54,7 +54,7 @@ Point at something: a big paw in your colour appears there for everybody. The dr
 7. **More homes** (three houses a trip, four from trip 4, never two of the same kind of animal), then always last **Lantern House**: the kids who live there, and whoever slept through their own stop.
 8. **Workshop, shift report.** Later trips add a home, a second trouble or a danger, never longer roads.
 
-Kids and houses belong together by **one colour and one mark**: on the cap, the edge of the card, the door and the route strip. Nobody has to remember names.
+Kids and houses belong together by **one number and one colour**: the whole cap has the colour, card, door, mailbox and route strip have both. Nobody has to remember names.
 
 ### The wheel
 Steer around puddles and bumps: hit one and everybody inside hops, and full mugs spill. One pedal: hold it and the bus goes slowly, close to the kerb. Going slowly costs lead. With nobody at the wheel the bus drives on by itself at 60 %, for ever, never into the ditch. At every stop the driver stands up, and whoever sits down first drives next. Who sits there and does nothing for 5 s can be relieved.
@@ -109,7 +109,7 @@ Small, soft, a bit slimy, one big eye, very bad at being a kid. Never gruesome. 
 **Catching:** grab it. Right: it plops into its shape and hops from bench to bench, at most three hops with a pause to pant after each, always away from the nearest player. **Stand on both sides of it and it has nowhere to go.** Alone it is tired after the third hop. Then into the **Lost and Found** box at the back; it lifts the lid and looks out. Wrong: that kid is offended, your own paws are sticky for 8 s, everybody laughs. No innocent kid is ever put out.
 **Twins at the door** (from trip 4): at the home of a real hedgehog two hedgehogs stand up. Mother waits outside. You have 8 s: cocoa, a blanket, what did the mirror say? No answer: both get off.
 **If you never notice:** on the shift report is the badger family at dinner, and one of them has one eye. That is the picture people will share.
-The aliens in the box are not enemies. Their own school bus broke down in the storm. In the end somebody has to bring them home, too.
+The aliens in the box are not enemies. They are the kids nobody came for a year ago (`kyuti-story.md`): the aliens took them in and keep bringing them back, dressed almost right.
 
 ## Trouble on the road
 The bus itself breaks as well, mostly from bad driving, and you decide when to stop and repair it: `wear.md`.
@@ -132,7 +132,7 @@ At the end the bus shoots into a covered bridge: silence, dripping, everybody br
 **The road goes into the lake and does not stop.** Pull the big lever: wheels fold up, floats swell, a funnel pops out of the roof, a kid cheers. You see it from inside and, for a moment, from outside. The first time is trip 3, for 30 s, because the bridge is gone. It costs nothing.
 - **Boat,** from trip 6. The streets are under water. The same houses, but you bring the kids to the **upstairs windows**. Waves, leaks to plug with corks, fog.
 - **Submarine,** from trip 11. First **all windows have to be shut**, everybody runs. Then you sink into the green, past the roofs, down to the **same front doors** you knew from trip 1. Fish families live there now. Fish kids leave through the round hatch at the back.
-- Wings, later. That is how the aliens get home.
+- The blimp, trips 16 to 20 (`vehicles.md`).
 
 ## The workshop: where the bus grows
 A real place, no menu. After each trip you drive in; the storm waits. A mechanic with moods runs it.
@@ -177,7 +177,7 @@ A handmade storybook. A small, warm, lit bus in a big world. It begins in golden
 1. **The dry town,** trips 1 to 5: shelter, school, Lantern House, two family houses, workshop. Four kinds of kids, both alien tricks, tree, mud and flat tyre, Hitchhiker, Tapper, fire, the storm, 30 s on floats, courage for each player. Right after the parts are joined: petrol station, kid in the costume, kids who walk off (`wear.md`).
 2. **The boat,** trips 6 to 10: the other four kinds, upstairs windows, fog and leaks, geese, boiling engine, jammed door, headlamps, the Substitute, the Other Bus, the wrong petrol station, stairs and second floor, the first small stories.
 3. **The submarine,** trips 11 to 15: fish kids and their homes, the dangers of the deep.
-4. **The air,** trip 16 on: wings, the aliens' broken bus, twists.
+4. **The air,** trip 16 on: the blimp, the second bus, twists.
 
 ## Measured with simulated crews (1, 2, 3 and 4 players)
 - Two careful players: 70 to 80 % of runs that start at trip 1 finish the first stage, 30 to 40 % of runs that start at a stage finish it. **One alone, three and four within 10 points of that, with exactly the same rules.** Two careless ones: at most 25 %, but nearly everybody floats across the river on trip 3.

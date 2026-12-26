@@ -1,7 +1,8 @@
 --!strict
---[[ Arms: a kid that slept through its stop is carried to the door, and somebody who has been waiting takes it. The quietest
+--[[ Arms: a kid that slept through its stop is walked to the door by the paw, and somebody has been waiting for it. The quietest
 seconds of the game, so there are no words in it:
-  somebody comes with a sleeping kid   the grown-up steps out on the mat and opens both arms
+  somebody comes with a sleepy kid     the grown-up steps out on the mat and opens both arms
+Since 2026-12-24 nobody is lifted any more: the kid runs the last steps itself (Ride, hear.lay), and nothing calls what follows.
   Arms.take(live, kid)                 it is laid into them, she rocks it, looks up once at whoever brought it
   then                                 she turns round and carries it in, the door closes, a window upstairs lights up:
                                        two heads close together behind the curtain

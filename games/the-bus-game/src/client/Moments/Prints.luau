@@ -1,6 +1,6 @@
 --!strict
 --!native
---[[ Prints: the storm has hands. While it holds the bus they press against the glass from outside, more and more of them; each
+--[[ Prints: the paws of the storm, a sleepy bear of cloud. While it holds the bus they press against the glass from outside, more and more of them; each
 thing the crew does takes one away, and when everybody pulled together they all slide off.
   Prints.load(parent)     Prints.come(hear)      they arrive, one after the other
   Prints.left(k, hear)    so many of them are still there, 1 to 0
@@ -30,14 +30,15 @@ local pictures: { any } = {}
 local live = false
 local say: ((string, Vector3?, number?) -> ())? = nil
 
--- a hand like a bare tree: a palm, four long fingers, a thumb. What touches the glass is pale, the rest is a dark shape behind
-local FINGERS = {
-	{ 42, 74, 22, 26, 7.5 },
-	{ 55, 66, 48, 10, 8 },
-	{ 70, 66, 77, 12, 8 },
-	{ 83, 75, 104, 30, 7.2 },
-	{ 84, 104, 114, 84, 8 },
-}
+-- a big soft paw of cloud: a round palm and four round toes, no claws. What touches the glass is pale, the fur round it a haze
+local TOES = { { 27, 69, 13, 15 }, { 49, 48, 14, 17 }, { 79, 48, 14, 17 }, { 101, 69, 13, 15 } }
+local function round(x: number, y: number, cx: number, cy: number, rx: number, ry: number): number
+	return (math.sqrt(((x - cx) / rx) ^ 2 + ((y - cy) / ry) ^ 2) - 1) * math.min(rx, ry)
+end
+local function melt(a: number, b: number, k: number): number
+	local h = math.clamp(0.5 + 0.5 * (b - a) / k, 0, 1)
+	return b * (1 - h) + a * h - k * h * (1 - h)
+end
 local function paint(flip: boolean): any
 	local ok, image = pcall(function()
 		return AssetService:CreateEditableImage({ Size = Vector2.new(W, H) })
@@ -52,44 +53,20 @@ local function paint(flip: boolean): any
 	for y = 0, H - 1 do
 		for x0 = 0, W - 1 do
 			local x = if flip then W - 1 - x0 else x0
-			-- how far from the hand, and how far from what is pressed flat
-			local wob = math.noise(x * 0.07, y * 0.07, 3) * 3
-			local px, py = (x - 63) / 27, (y - 100) / 30
-			local shape = (math.sqrt(px * px + py * py) - 1) * 28 + wob
-			local flat = (math.sqrt(((x - 63) / 21) ^ 2 + ((y - 101) / 23) ^ 2) - 1) * 22 + wob
-			-- the hollow of the hand does not touch
-			flat = math.max(flat, 9 - math.sqrt((x - 64) ^ 2 + (y - 98) ^ 2) + wob)
-			for _, f in FINGERS do
-				local ax, ay, bx, by, r = f[1], f[2], f[3], f[4], f[5]
-				local dx, dy = bx - ax, by - ay
-				local t = math.clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
-				local d = math.sqrt((x - ax - dx * t) ^ 2 + (y - ay - dy * t) ^ 2)
-				-- knuckles
-				local thick = r * (1 - 0.25 * t) + math.sin(t * math.pi * 2.5) * 0.9
-				shape = math.min(shape, d - thick)
-				local pad = if t < 0.16 then 9 elseif math.abs(t - 0.55) < 0.05 then 5 else 0
-				flat = math.min(flat, d - thick * 0.72 + pad)
+			local wob = math.sin(x * 0.13 + y * 0.05) * 1.2 + math.sin(y * 0.11 - x * 0.04 + 2) * 1.2
+			local fur = round(x, y, 64, 100, 41, 34)
+			local flat = melt(round(x, y, 64, 106, 28, 20), round(x, y, 64, 92, 17, 14), 10)
+			for _, t in TOES do
+				fur = melt(fur, round(x, y, t[1], t[2], t[3] + 6, t[4] + 6), 12)
+				flat = math.min(flat, round(x, y, t[1], t[2], t[3] - 3, t[4] - 3))
 			end
-			-- wet: it runs down below the palm and the fingertips
-			local run = 0
-			for i, at in { 48, 66, 79 } do
-				local long = 120 + i * 11
-				if y > 118 and y < long then
-					run = math.max(
-						run,
-						soft(math.abs(x - at - math.noise(y * 0.1, i) * 2) - 1.6, 2) * (1 - (y - 118) / (long - 118))
-					)
-				end
-			end
-			local dark, pale = soft(shape, 7) * 0.62, math.max(soft(flat, 6) * 0.85, run * 0.5)
-			local grain = 0.86 + 0.14 * math.noise(x * 0.31, y * 0.31, 8)
-			pale *= grain
-			local a = pale + dark * (1 - pale)
+			local haze, pale = soft(fur + wob, 16) * 0.6, soft(flat + wob * 0.5, 9) * 0.62
+			local a = pale + haze * (1 - pale)
 			local k = if a > 0 then pale / a else 0
 			local o = (y * W + x0) * 4
-			buffer.writeu8(buf, o, 34 + (206 - 34) * k)
-			buffer.writeu8(buf, o + 1, 44 + (226 - 44) * k)
-			buffer.writeu8(buf, o + 2, 58 + (228 - 58) * k)
+			buffer.writeu8(buf, o, 118 + (214 - 118) * k)
+			buffer.writeu8(buf, o + 1, 122 + (218 - 122) * k)
+			buffer.writeu8(buf, o + 2, 156 + (232 - 156) * k)
 			buffer.writeu8(buf, o + 3, math.clamp(a, 0, 1) * 255)
 		end
 	end
@@ -99,7 +76,7 @@ end
 
 function Prints.load(parent: Instance)
 	local f = Instance.new("Folder")
-	f.Name = "StormHands"
+	f.Name = "StormPaws"
 	f.Parent = parent
 	task.spawn(function()
 		for i = 1, 2 do
@@ -134,7 +111,7 @@ function Prints.load(parent: Instance)
 		for i = 1, MOST do
 			local window = (i * 7) % 10 + 1
 			local l = Instance.new("ImageLabel")
-			l.Name = "Hand"
+			l.Name = "Paw"
 			l.BackgroundTransparency = 1
 			l.AnchorPoint = Vector2.new(0.5, 0.5)
 			l.ImageContent = Content.fromObject(pictures[i % 2 + 1])

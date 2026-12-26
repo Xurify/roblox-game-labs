@@ -139,7 +139,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 		task.wait(5.5) -- the rope brings us aboard after six seconds
 		for n, window in Ride.now().state.windows do
 			if window.open then
-				stand(P.WINDOWS[n].at.Position * Vector3.new(0.55, 0, 1))
+				stand(P.stand(P.WINDOWS[n].at.Position))
 				send("use", "window:" .. n)
 			end
 		end
@@ -150,7 +150,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 		for _, w in now.plan.legs[now.state.leg].stop.waiting do
 			local spot = now.cards[w.rider.id]
 			if spot then
-				stand(P.CARD_SPOTS[spot] - Vector3.new(3, 0, 0))
+				stand(P.cardSpot(now.plan.legs[now.state.leg].stop, spot) - Vector3.new(3, 0, 0))
 				send("use", (if w.card.alive or w.card.line then "stop:" else "wave:") .. w.rider.id)
 				break
 			end
@@ -184,7 +184,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 		send("use", "blanket")
 		for i, f in Ride.now().figures do
 			if f.want == "cold" and f.seat then
-				stand(P.SEATS[f.seat].at.Position * Vector3.new(0.52, 0, 1))
+				stand(P.stand(P.SEATS[f.seat].at.Position))
 				send("use", "kid:" .. i)
 				break
 			end
@@ -271,7 +271,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	local id, where
 	for i, f in Ride.now().figures do
 		if f.want == "asleep" and f.seat and (not id or i < id) then
-			id, where = i, P.SEATS[f.seat].at.Position * Vector3.new(0.5, 0, 1)
+			id, where = i, P.stand(P.SEATS[f.seat].at.Position)
 		end
 	end
 	if first then
@@ -306,7 +306,7 @@ return function(P: any, Ride: any, ask: RemoteEvent, stand: (Vector3) -> (), say
 	-- a kid whose carrier has left sits on a bench again
 	local kid = Ride.now().figures[id]
 	if mode == "drop-sleeper" and kid and kid.seat then
-		stand(P.SEATS[kid.seat].at.Position * Vector3.new(0.5, 0, 1))
+		stand(P.stand(P.SEATS[kid.seat].at.Position))
 	end
 	at(3.5)
 	send("use", "take:" .. tostring(id))

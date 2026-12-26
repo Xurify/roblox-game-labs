@@ -3,6 +3,7 @@
 bottom of the picture says when saving fails or the connection is gone. It never stops the game and nobody has to press it.
   Keep.build(parent)
   Keep.step(dt, busy)     busy: something large lies in front of you, the sentence waits ]]
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Words = require(ReplicatedStorage.Shared.Words)
@@ -90,7 +91,8 @@ end
 
 function Keep.step(dt: number, busy: boolean)
 	-- frames, not the clock: a picture that stood still for ten seconds is not a lost connection
-	silent += if heard then dt else 0
+	-- in the yard there is no bus of ours that the server could tell us about
+	silent = if Players.LocalPlayer:GetAttribute("Yard") then 0 else silent + (if heard then dt else 0)
 	thanks = math.max(0, thanks - (if busy then 0 else dt))
 	local say = if silent > Keep.QUIET
 		then "conn_wait"

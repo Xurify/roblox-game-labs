@@ -42,7 +42,7 @@ function More.guilloche(c: Canvas, s: Shape, colour: Color3, k: number, gap: num
 	end)
 end
 
-function More.fill(patches: { [string]: any })
+function More.fill(patches: { [string]: any }, wishes: { string })
 	-- the paper that rolls behind the glass of the strip: evening hills and a road, repeats every 400
 	paint("strip", 400, 240, 1.2, function(c)
 		local all = box(200, 120, 220, 140)
@@ -134,7 +134,7 @@ function More.fill(patches: { [string]: any })
 		end)
 	end)
 	-- ---------------------------------------------------- wishes, with all their stitches
-	for _, want in { "cold", "hot", "thirsty", "fight", "asleep", "scared", "tell", "aloft" } do
+	for _, want in wishes do
 		local col = patches[want]
 		local function cloth(c: Canvas, sewn: boolean)
 			local s = rough(circle(80, 78, 70), 1.6, 9, 3)
@@ -343,6 +343,113 @@ function More.late(sky: Sky, dab: Dab)
 		for i = 0, 2 do
 			c:fill(rough(pen({ 156, 108 + i * 9, 202 - i * 6, 104 + i * 9 }, 2.6), 0.7, 3, i), ink)
 		end
+		c:fill(rough(pen({ 10, 206, 230, 204 }, 4), 1.6, 9, 3), ink)
+	end)
+	sketch("substitute", function(c)
+		local ink = crayon(hex("2B2440"), 2)
+		c:fill(rough(poly({ 96, 118, 136, 118, 156, 206, 80, 206 }, 6), 2, 7, 3), crayon(hex("8A4F78"), 4))
+		c:fill(rough(pen(curve({ 116, 122, 112, 70, 124, 34, 152, 40 }, 7), 15), 1.2, 6, 2), crayon(hex("7A93B0"), 3))
+		c:fill(rough(oval(156, 46, 20, 16), 1.2, 6, 5), crayon(hex("7A93B0"), 5))
+		c:fill(rough(pen({ 172, 50, 210, 62 }, 9), 1, 5, 2), crayon(hex("E0963E"), 2))
+		c:fill(minus(circle(162, 43, 9), circle(162, 43, 6)), ink)
+		c:fill(circle(162, 43, 3), ink)
+		c:fill(rough(box(118, 150, 17, 13, 2, 6), 1, 5, 2), crayon(hex("3E7F70"), 3))
+		c:fill(rough(pen({ 10, 206, 230, 204 }, 4), 1.6, 9, 3), ink)
+		-- chalk on a board
+		c:fill(pen(curve({ 22, 60, 40, 48, 48, 66, 62, 54 }, 5), 4), ink)
+		c:fill(pen({ 22, 82, 62, 78 }, 4), ink)
+	end)
+	sketch("otherbus", function(c)
+		local ink, gold = crayon(hex("2B2440"), 2), crayon(hex("F0B23E"), 4)
+		c:fill(rough(box(122, 112, 96, 52, 16), 1.8, 9, 3), crayon(hex("4A4268"), 3))
+		c:fill(minus(box(122, 112, 98, 54, 17), box(122, 112, 93, 49, 14)), ink)
+		for i = 0, 3 do
+			local x = 54 + i * 44
+			c:fill(rough(box(x, 98, 16, 18, 4), 1, 5, i), gold)
+			c:fill(both(circle(x, 106, 8), both(oval(x - 5, 95, 3, 7), oval(x + 5, 95, 3, 7))), ink)
+			c:fill(pen({ x + 8, 108, x + 14, 92 }, 4), ink)
+		end
+		for _, x in { 66, 178 } do
+			c:fill(rough(circle(x, 166, 18), 1.2, 6, x), ink)
+			c:fill(circle(x, 166, 7), crayon(hex("8D86A8"), 3))
+		end
+		c:fill(rough(pen({ 10, 188, 230, 186 }, 4), 1.6, 9, 3), ink)
+	end)
+	sketch("boots", function(c)
+		local ink, blue = crayon(hex("2B2440"), 2), crayon(hex("5D9DBB"), 4)
+		for i = 0, 3 do
+			local x, y = 46 + i * 46 + (i % 2) * 6, 176 - i * 38
+			c:fill(rough(oval(x, y - 10, 12, 18), 1.4, 6, i), blue)
+			c:fill(rough(oval(x - 1, y + 16, 9, 8), 1.2, 5, i + 3), blue)
+			c:fill(pen({ x - 7, y - 14, x + 7, y - 15 }, 2.4), ink)
+			c:fill(pen({ x - 7, y - 6, x + 7, y - 7 }, 2.4), ink)
+			c:fill(circle(x + 18, y + 6, 3), blue)
+		end
+	end)
+	sketch("falsestation", function(c)
+		local ink = crayon(hex("2B2440"), 2)
+		c:fill(rough(box(76, 134, 32, 66, 12), 1.6, 8, 3), crayon(hex("C8503E"), 4))
+		c:fill(rough(circle(76, 104, 21), 1.2, 6, 3), crayon(hex("F3E4C2"), 2))
+		c:fill(both(circle(69, 99, 3), circle(83, 99, 3)), ink)
+		c:fill(pen(curve({ 65, 111, 76, 117, 88, 110 }, 5), 3), ink)
+		-- the hose is a tongue
+		c:fill(rough(pen(curve({ 106, 140, 136, 176, 158, 120, 196, 150 }, 7), 8), 1.2, 6, 2), ink)
+		c:fill(rough(oval(202, 154, 15, 10), 1.2, 5, 2), crayon(hex("E07C7C"), 3))
+		-- the price: a sock
+		c:fill(pen({ 176, 204, 176, 100 }, 5), ink)
+		c:fill(rough(box(176, 62, 40, 36, 5), 1.4, 7, 2), crayon(hex("F0C860"), 4))
+		c:fill(rough(pen(curve({ 168, 42, 169, 68, 190, 78 }, 6), 15), 1, 5, 2), crayon(hex("3E7F70"), 3))
+		c:fill(rough(pen({ 10, 206, 230, 204 }, 4), 1.6, 9, 3), ink)
+	end)
+	sketch("eye", function(c)
+		local ink = crayon(hex("2B2440"), 2)
+		c:fill(rough(box(120, 110, 104, 92, 22), 1.8, 9, 3), crayon(hex("3F7F92"), 4))
+		c:fill(minus(box(120, 110, 106, 94, 24), box(120, 110, 100, 88, 20)), ink)
+		c:fill(rough(circle(120, 116, 58), 1.6, 8, 2), crayon(hex("EBA94A"), 3))
+		c:fill(circle(120, 118, 30), ink)
+		c:cut(circle(108, 104, 8))
+		c:fill(rough(within(circle(120, 116, 64), box(120, 68, 70, 24)), 1.4, 8, 5), crayon(hex("2F6274"), 5))
+		-- the curtains
+		for _, e in { -1, 1 } do
+			for i = 0, 2 do
+				local x = 120 + e * (98 - i * 13)
+				c:fill(rough(pen({ x, 22, x, 196 }, 11), 1.2, 8, i), crayon(hex("EADBB8"), i + 2))
+				c:fill(pen({ x - e * 6, 24, x - e * 6, 194 }, 2), ink)
+			end
+		end
+	end)
+	sketch("light", function(c)
+		local ink, gold = crayon(hex("2B2440"), 2), crayon(hex("F0B23E"), 4)
+		for i, x in { 62, 178 } do
+			c:fill(
+				rough(poly({ x - 12, 84, x + 12, 84, x + 22, 204, x - 22, 204 }, 3), 1.6, 8, i),
+				crayon(hex("F3E4C2"), 3)
+			)
+			for k = 0, 1 do
+				c:fill(
+					rough(box(x, 118 + k * 46, 16 + k * 3, 10, 2), 1, 5, k),
+					crayon(hex(if i == 1 then "C8503E" else "8D7FA8"), 4)
+				)
+			end
+			c:fill(rough(box(x, 70, 13, 13, 2), 1, 5, i), gold)
+			c:fill(rough(poly({ x - 19, 56, x + 19, 56, x, 34 }, 2), 1, 5, i), ink)
+		end
+		-- this one goes on and off
+		for i = 0, 4 do
+			local a = math.pi * (1.1 + i * 0.2)
+			c:fill(
+				pen({
+					62 + math.cos(a) * 34,
+					66 + math.sin(a) * 34,
+					62 + math.cos(a) * 52,
+					66 + math.sin(a) * 52,
+				}, 4),
+				gold
+			)
+		end
+		-- and this one has eyes
+		c:fill(pen(curve({ 166, 98, 171, 103, 176, 98 }, 4), 3), ink)
+		c:fill(pen(curve({ 181, 98, 186, 103, 191, 98 }, 4), 3), ink)
 		c:fill(rough(pen({ 10, 206, 230, 204 }, 4), 1.6, 9, 3), ink)
 	end)
 	sketch("tapper", function(c)
@@ -612,192 +719,6 @@ function More.late(sky: Sky, dab: Dab)
 			dab(c, cap, hex("E2AA4E"), { y0 = 8, y1 = 32, line = 1.4 })
 		end)
 	end
-	-- ---------------------------------------------------- where to start: five blocks of tickets
-	local grounds: { (Canvas, Shape) -> () } = {
-		function(c, p)
-			c:fill(p, sky(hex("8FC0C4"), hex("FBE0A6"), 20, 170, 2))
-			c:fill(within(p, rough(both(oval(50, 226, 90, 74), oval(170, 232, 90, 66)), 2, 12, 3)), hex("7FAA6A"))
-			-- three houses on the hill, somebody is at home in each
-			for _, h in
-				{
-					{ 44, 150, 13, "D9705A", "7A3B4A" },
-					{ 82, 156, 11, "EFD29A", "B4502E" },
-					{ 152, 154, 15, "7FA6B8", "4A4268" },
-				} :: { { any } }
-			do
-				local x, y, w = h[1], h[2], h[3]
-				dab(
-					c,
-					box(x + w * 0.45, y - w * 1.5, w * 0.16, w * 0.5),
-					hex(h[5]),
-					{ y0 = y - w * 2, y1 = y, line = 1.2 }
-				)
-				dab(c, box(x, y, w * 0.82, w * 0.9, 1), hex(h[4]), { y0 = y - w, y1 = y + w, line = 1.4 })
-				dab(c, poly({ x - w * 1.1, y - w * 0.8, x, y - w * 1.9, x + w * 1.1, y - w * 0.8 }, 1), hex(h[5]), {
-					y0 = y - w * 2,
-					y1 = y - w * 0.6,
-					line = 1.4,
-				})
-				c:fill(circle(x, y - w * 0.05, w * 0.7), function()
-					return 1, 0.8, 0.36, 0.3
-				end, nil, 6)
-				c:fill(box(x, y - w * 0.05, w * 0.28, w * 0.34, 1), hex("FFE08A"))
-			end
-			-- the road, and one puddle that does no harm yet
-			c:fill(within(p, box(100, 220, 90, 15)), function(x, y)
-				local k = 1 + noise(x * 0.09, y * 0.2, 3) * 0.2 - (y - 206) / 30 * 0.2
-				return 0.74 * k, 0.64 * k, 0.54 * k, 1
-			end)
-			c:fill(within(p, box(100, 205.4, 90, 1.2)), INK)
-			dab(c, within(p, oval(150, 224, 18, 4)), hex("7FB0BE"), { y0 = 218, y1 = 230, line = 1 })
-		end,
-		function(c, p)
-			c:fill(p, sky(hex("7E93B4"), hex("EFC39A"), 20, 150, 5))
-			c:fill(within(p, circle(142, 118, 26)), function()
-				return 1, 0.86, 0.6, 0.35
-			end, nil, 12)
-			c:fill(within(p, circle(142, 118, 13)), hex("FFE9B0"))
-			-- a lighthouse on its rock
-			dab(
-				c,
-				within(p, poly({ 26, 152, 34, 138, 58, 138, 68, 152 }, 2)),
-				hex("6A5A68"),
-				{ y0 = 136, y1 = 152, line = 1.2 }
-			)
-			for k = 0, 3 do
-				c:fill(
-					within(
-						p,
-						poly(
-							{ 39 + k, 138 - k * 11, 53 - k, 138 - k * 11, 52 - k, 127 - k * 11, 40 + k, 127 - k * 11 },
-							0
-						)
-					),
-					hex(if k % 2 == 0 then "F4E8D0" else "D34A38")
-				)
-			end
-			c:fill(circle(46, 88, 11), function()
-				return 1, 0.84, 0.4, 0.4
-			end, nil, 7)
-			dab(c, box(46, 89, 4.4, 5, 1), hex("FFE08A"), { y0 = 84, y1 = 94, line = 1.2 })
-			dab(c, poly({ 40, 84, 46, 77, 52, 84 }, 1), hex("4A4268"), { y0 = 77, y1 = 84, line = 1.2 })
-			c:fill(
-				within(p, function(x, y)
-					return 150 + math.sin(x * 0.14) * 4 - y
-				end),
-				function(x, y)
-					local k = 1.1 + noise(x * 0.05, y * 0.25, 3) * 0.3 - (y - 150) / 90 * 0.4
-					return 0.22 * k, 0.48 * k, 0.58 * k, 1
-				end
-			)
-		end,
-		function(c, p)
-			c:fill(p, sky(hex("4FB3A6"), hex("173A56"), 20, 230, 7))
-			for i = 0, 3 do
-				c:fill(
-					within(p, poly({ 30 + i * 34, 10, 46 + i * 34, 10, 20 + i * 30, 230, -14 + i * 30, 230 }, 0)),
-					function(_, y)
-						return 0.8, 1, 0.9, 0.12 * smooth(230, 20, y)
-					end
-				)
-			end
-			for i, x in { 26, 40, 156, 172 } do
-				c:fill(
-					within(p, pen(curve({ x, 238, x + 7, 214, x - 6, 194, x + 5, 168 + i * 5 }, 6), 6)),
-					hex(if i % 2 == 0 then "3E8A62" else "57A46C")
-				)
-			end
-			for i = 0, 6 do
-				c:fill(within(p, ring(120 + (i * 17) % 36, 60 + i * 19, 3 + i % 3, 1.4)), hex("D8F4EC"))
-			end
-		end,
-		function(c, p)
-			c:fill(p, sky(hex("5E6FA8"), hex("F4B9A0"), 20, 220, 9))
-			for _, q in
-				{
-					{ 40, 196, 26 },
-					{ 74, 208, 30 },
-					{ 112, 202, 24 },
-					{ 150, 210, 32 },
-					{ 178, 192, 22 },
-					{ 54, 60, 14 },
-					{ 74, 54, 17 },
-					{ 94, 62, 12 },
-				}
-			do
-				c:fill(within(p, circle(q[1], q[2], q[3])), function(_, y)
-					local k = 1 - (y - q[2]) / q[3] * 0.1
-					return k, 0.95 * k, 0.92 * k, 1
-				end)
-			end
-		end,
-		function(c, p)
-			-- everything turns
-			c:fill(p, function(x, y)
-				local dx, dy = x - 100, y - 126
-				local a = (math.atan2(dy, dx) / math.pi * 6 + math.sqrt(dx * dx + dy * dy) * 0.03) % 1
-				local t = if a < 0.5 then hex("7A4E9A") else hex("E08A4A")
-				local k = 1 + noise(x * 0.05, y * 0.05, 3) * 0.2
-				return t.R * k, t.G * k, t.B * k, 1
-			end)
-			dab(c, circle(100, 126, 30), hex("FBE7A8"), { y0 = 90, y1 = 160 })
-			c:fill(star(100, 126, 22, 9, 5, 12), hex("D34A38"))
-		end,
-	}
-	for i, draw in grounds do
-		paint("block" .. i, 206, 330, 1.05, function(c)
-			local s = minus(box(100, 158, 92, 148, 5), both(circle(8, 252, 7), circle(192, 252, 7)))
-			for k = 2, 1, -1 do
-				-- more of the same below it
-				local under = moved(s, k * 2.4, k * 3.4)
-				Goods.shadow(c, under, 5, 0.4)
-				c:fill(under, hex("D9C294"))
-			end
-			c:fill(moved(s, 0, 0.8), hex("9A7C54"))
-			c:fill(s, Goods.paper(s, hex("F8EBCB"), i + 2))
-			local p = box(100, 128, 78, 108, 3)
-			draw(c, p)
-			c:fill(minus(grow(p, 1.6), p), INK)
-			for x = 0, 22 do
-				c:cut(circle(17 + x * 7.6, 252, 1.5))
-			end
-		end)
-	end
-	-- what lies before the bus on them
-	paint("blockfront2", 206, 330, 1.05, function(c)
-		local p = box(100, 128, 78, 108, 3)
-		local sea = within(p, function(x, y)
-			return 168 + math.sin(x * 0.12 + 1) * 4 - y
-		end)
-		c:fill(sea, function(x, y, d)
-			local k = 1.05 + noise(x * 0.05, y * 0.25, 9) * 0.3 - (y - 168) / 70 * 0.4
-			local foam = smooth(-4.5, -1, d) * smooth(178, 170, y)
-			return 0.2 * k + foam * 0.7, 0.46 * k + foam * 0.45, 0.56 * k + foam * 0.35, 1
-		end)
-	end)
-	paint("blockfront4", 206, 330, 1.05, function(c)
-		local p = box(100, 128, 78, 108, 3)
-		for _, q in { { 30, 214, 22 }, { 62, 224, 26 }, { 104, 218, 23 }, { 142, 226, 27 }, { 174, 212, 20 } } do
-			c:fill(within(p, circle(q[1], q[2], q[3])), function(_, y)
-				local k = 1.02 - (y - q[2]) / q[3] * 0.12
-				return k, 0.94 * k, 0.9 * k, 1
-			end)
-		end
-	end)
-	paint("blocklock", 206, 330, 1.05, function(c)
-		-- not reached: bare grey card, the picture only a pencil line
-		local s = minus(box(100, 158, 92, 148, 5), both(circle(8, 252, 7), circle(192, 252, 7)))
-		Goods.shadow(c, s, 6, 0.45)
-		c:fill(s, Goods.paper(s, hex("B9AFA6"), 6, 1.3))
-		local p = box(100, 128, 78, 108, 3)
-		c:fill(p, function(x, y)
-			local k = 1 + noise(x * 0.04, y * 0.12, 4) * 0.2
-			return 0.5 * k, 0.48 * k, 0.52 * k, 0.55
-		end)
-		for x = 0, 22 do
-			c:cut(circle(17 + x * 7.6, 252, 1.5))
-		end
-	end)
 	-- ---------------------------------------------------- the coat
 	paint("oilcloth", 260, 200, 1.2, function(c)
 		-- yellow raincoat cloth with a double seam. Stretched in the middle

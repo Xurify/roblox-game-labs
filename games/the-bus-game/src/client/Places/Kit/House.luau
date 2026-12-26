@@ -590,6 +590,7 @@ House.flowers = flowers
 
 function House.window(s: Set, at: CFrame, w: number, h: number, o: Window?)
 	local q: Window = o or {}
+	table.insert(s.panes, { at, w, h })
 	local frame = q.frame or c(246, 232, 204)
 	local pane = q.pane
 	if pane then
@@ -818,14 +819,18 @@ function House.leaf(col: Color3, frame: Color3, mark: (b: B, at: CFrame) -> ()):
 		for _, y in { 0.5, h - 0.5 } do
 			b:box(v3(w - 0.1, 0.62, 0.46), 0.08, cf(w / 2, y, 0), vary(col, 0.84))
 		end
-		-- a pale round field, and the mark of the family on it, two studs wide
+		-- a pale oval field, and the number of the house on it: to be read from the door of the bus
 		local mid = cf(w / 2, h * 0.6, 0.2)
+		local from = #b.p
 		b:lathe(
-			{ v2(1.45, 0), v2(1.45, 0.12), v2(1.3, 0.2), v2(1.2, 0.12), v2(0, 0.12) },
+			{ v2(1.6, 0), v2(1.6, 0.12), v2(1.46, 0.2), v2(1.36, 0.12), v2(0, 0.12) },
 			28,
 			mid * ang(pi / 2, 0, 0),
 			{ frame, frame, frame, c(250, 238, 212), c(250, 238, 212) }
 		)
+		for i = from + 1, #b.p do
+			b.p[i] = v3(w / 2 + (b.p[i].X - w / 2) * 1.2, b.p[i].Y, b.p[i].Z)
+		end
 		mark(b, mid * cf(0, 0, 0.14))
 		-- a brass knob and the letter box
 		local BRASS = c(232, 176, 84)

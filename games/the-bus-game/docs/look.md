@@ -4,6 +4,33 @@
 
 The owner's words on 2026-12-23: the bus game gets the most work; "the graphics and the UI especially need to be really really nice", "as well as the transitions". Players leave when it does not look beautiful.
 
+## How it should feel: this comes first (the owner, 2026-12-25)
+"The feeling inside the bus (and game overall I guess) should give us a nice feeling so that people want to continue and stay playing and they enjoy their experience."
+
+**The bus is the safe, warm place, and outside is the storm.** A school bus without party decoration is not an empty or cold bus. When something is taken out, the warmth stays:
+- warm light, wood, soft seats in many colours, patches, plants, cocoa that steams, drawings by the kids, their own things on the shelves;
+- the kids are alive and glad to see you: they look, hum, nap, wave from the door;
+- a problem that is solved gives the calm back at once: the light, the faces and the sounds show it;
+- between two problems there is a moment to look around. Never fill it with another alarm;
+- failing is soft: nobody is scolded, one more try is one press away.
+
+Decoration has a reason: a school, a kid or the crew would really put it there. Not wanted: party flags, hanging flower lamps, brass, bulbs, paws everywhere, floating things, loud sounds that repeat. **Where the older text below asks for brass, enamel or bulbs, this section wins.**
+
+**Every drawing shows who drew it** (the owner, 2026-12-25: "The drawings can have a bit different styles as well in the sense that a different kid drew it"). This holds for the drawings that hang in the bus, for those that kids leave behind, and for the picture of a player after a trip. Each kid has its own hand and keeps it, so that after some trips one knows whose it is without a name:
+- the line: thick wobbly crayon, thin careful pencil, wide paint with drips, felt pen that runs over the edge;
+- the skill: a small kid draws a round head with legs, an older one draws the bus with all its windows;
+- the page: tiny in one corner, or so big that it does not fit; two favourite colours, not all; tidy or full of corrections;
+- what it loves: its house, its family, the bus, the storm, you. The way it draws a player is its own, too.
+**How many:** 15 hands, one for each family in `Town.luau` (brothers and sisters: the same colours, but the younger one draws simpler), and 10 things to draw: my house, my family, the bus, the storm, you, my favourite thing, the sea, the whale, my friend on the seat beside me, something nobody believed. That makes 150, and small differences in each, so no two are alike. Quality first: if time is short, all 15 hands and fewer things to draw. Today there are 4 pictures, all in one style.
+
+**Mock-up of the 15 hands:** [picture](pictures/drawings/styles.png), made by [this page](pictures/drawings/styles.html), whose table `H` holds the settings of each family. The owner loves them and approved all 15 (2026-12-25): build exactly these. Sato was made a bit bigger at his wish: small in a corner, but readable on the wall of the bus.
+
+Built from code out of a few such settings for each kid, still soft and cute, never the same picture twice next to each other. Nothing made with AI pictures.
+
+**Test for every change:** would you like to sit in this bus for ten minutes while it rains outside?
+**The 16th drawing hand** (2026-12-25; belongs to "Every drawing shows who drew it" on `feat/bus-seat-rows`, which has the other 15. Nothing is built here):
+- **Kyuti** (`fam_16`, sharks): soft grey and coral charcoal, rubbed with a paw, no hard edge anywhere. Everybody in the picture holds hands and smiles very wide, also the bus, the storm and you. The line is thick and smudged, the page is full from side to side because one more always has to fit in. Nika (8) draws whole people with coats and gives everybody the same wide smile. Tavi (6) draws himself half hidden behind somebody. Bo (4) draws round heads with legs, and the line runs off where he fell asleep.
+
 ## What is good already: this is the bar
 - The paper moon behind the bus, the whale under the causeway, the wading creature, the crooked town.
 - The passengers.
@@ -36,6 +63,8 @@ One family of letters with character for big words, one calm one for small text.
 
 **Every piece has five states:** coming, resting (hardly alive: hangs, sways, breathes), touched, pressed, going. Coming about 250 ms with a little overshoot, going about 150 ms, pressed answers in the same frame. Everything can be interrupted half way without a jump. Every one has a small sound.
 
+**The menu is the exception** (the owner, 25 December 2026, about the clipboard with brass knobs and crooked paper: "completely change the way we do settings. I really don't like this", "it's just so gimmicky"). See "The menu" below: there a plain window wins over everything in this section.
+
 ### The pieces
 - **Title.** The bus in the depot, lamps on. The destination roll over the windscreen winds and stops at the name of the game, big enough to be the title. One brass button.
 - **Lead and courage.** Nothing on the screen: the route strip over the windscreen, and five glowing buttons on every raincoat and on your own sleeve (`contract.md`, `wear.md`).
@@ -48,6 +77,17 @@ One family of letters with character for big words, one calm one for small text.
 - **The end of a night is one long ticket.** The machine prints it, line by line: `6 home` large, the seats of the bus with a small stamp for everybody you brought, and a black thread that runs from seat to seat: that is where the one who never got on sat. Best and the next mark. A stamp comes down when it is a new best. The stub at the bottom says `Again`: press, it tears off, the doors close, you are driving.
 - **Regulars and the line map** are on the wall of the bus: photographs pinned over the windows, an enamel map with 20 lamps. Go close and the picture leans in.
 - **Loading.** The wet windscreen in the dark, wipers.
+
+## The menu
+`Ui/Board`. Pause, sound, game, controls and leaving are one window. Drawing: [`pictures/new/menu.html`](pictures/new/menu.html).
+- Straight and still: no paper, wood, brass, rope, tilt or sway. It fades in where it stands in about a tenth of a second.
+- All pages stand on the left and are one click away. The window does not move when the page changes. It opens on the page one looked at last.
+- **It belongs to this game by its colours and letters, not by props.** Cream page, green list and yellow stripe like the bus, coral for the way out, Denk One and Josefin Sans as everywhere else. A plain dark violet window came first; the owner: "The theme of this settings should match our game's feel".
+- Sliders show their number in percent. What is on or off is an ordinary switch.
+- Six volumes and no more: "Hands" and "Signs" said nothing to a player and are one slider now, "Effects".
+- On a phone it has no heading and larger lines. Keys and gamepad work as before.
+- A lost connection and a failed save are the same window, small, with a question and two buttons.
+**Not seen in Roblox yet.**
 
 ## Transitions
 **No fade to black, no cut.** The bus hides every change. The camera keeps its speed from one movement into the next. Sound starts 0.1 to 0.2 s before the picture. Never take the controls away for more than 0.4 s, except in the big ones marked *, and those can be skipped with any key. No roll above 3 degrees, nothing that makes people feel sick; `Hud.calm()` switches the strong ones off.
@@ -66,6 +106,154 @@ One family of letters with character for big words, one calm one for small text.
 | Home * | The hall doors, warm light slides through the bus from front to back, everybody gets their bags |
 | Ticket to next night | The stub tears, the paper falls out of the picture, the engine is already running |
 
+## Mock-up and game
+The owner on 2026-12-25: the mock-ups looked better than the game. Measured at the same place in the aisle: the models were the same, the paint and the light were not. 11.6 % of the picture of the game was blown out, 1.2 % of the mock-up.
+
+| What spoiled it | What it is now |
+|---|---|
+| Boards stretched over ceiling and walls looked like stains | Smooth cream paint, a little darker than it should look, because the lamps lift it |
+| Lamps as flat orange discs, orange light on everything | Nearly white lamps, light of 255, 212, 158, a quarter weaker |
+| Wood grain on frames, posts and ribs | Smooth mahogany. Grain only where a hand would feel it: floor, wheel, galley |
+| Turquoise sashes and rails beside green leather | One green for leather, sashes and rails |
+| Colours pushed up twice, by the landscape and by the inside | Inside the colours are taken back (`Moments/Mood`) |
+
+Rule: a new place is not finished before its picture lies beside its mock-up, from the same spot.
+
+**The land was too pale** (25 December 2026). The same moment was photographed in four lights from outside, from the seat and in the aisle (`scripts/play/photos/light.luau`).
+
+| Light | What one sees |
+|---|---|
+| as it was | haze over the hills, hardly a shadow |
+| only more colour | nearly the same |
+| **clear air, 15 % less light from the sky: chosen** | rich greens, real shadows, lit windows stand out, the inside stays warm and readable |
+| even deeper | the inside of the bus is nearly black |
+
+Now: `Road/Hill` density 0.19, haze 0.55, and the hour after the low streets 0.22 and 0.7; `Road/Sky` 0.19 and 0.75. `Moments/Mood` takes no colour back any more, because that faded the land behind the windows too. Low keeps its fog, the fog is its character.
+
+**Plaster, not plastic** (replaced the same evening by "One place for every surface" below; what was tried here still counts) (25 December 2026, the owner: "I wanted to fix the look plastic/glossy light feeling on the models"). In the drawings nothing shines and the light is cream. In the game every shape without a material of its own was `SmoothPlastic`: a hard white spot under every lamp. The same moment was photographed in four materials and two lights (`lab/out/cloth`, `lab/out/soft`):
+
+| Tried | What one sees |
+|---|---|
+| smooth plastic (before) | white spots on the heron's neck, collars, boots, frames, the frog |
+| fabric | the wool pattern swallows the painted colours, dark shapes turn black |
+| a whole set of maps (colour, relief, roughness, metal) | the colours painted into the shapes are gone: everything white |
+| **plaster: chosen** | all colours stay, soft like clay, no spots |
+
+`Kit/Mesh` now takes plaster for every shape that names no material. Only shapes with `reflectance` keep plastic: eyes, slime, sweets. The lamps went from 255, 212, 158 to 255, 236, 208, and when it is snug from 255, 200, 138 to 255, 222, 180: cream and not orange.
+
+**A roughness map does not make it less like plastic here** (25 December 2026). The guide https://craftpbr.com/guides/roblox-texture names the missing roughness map as the main reason for a plastic look, and `Technology = Future`, bloom, sun rays and colour grading as the rest. What we checked: Future light, bloom and grading are on already, and stone slabs, tiles and wood have painted maps for colour, relief and gloss (`Road/Skins`). Tried on 656 shapes without a map of their own, the same moment with and without a rough map of 0.88 (`SurfaceAppearance` with nothing else in it): hard white spots appeared on the frog, the door and the pole. So it stays as it is. A whole set of maps per surface would work, but pictures from outside have to be uploaded by the owner first.
+
+**Water by day was brown** beside `docs/pictures/scenes/boat-school.jpg`: the evening light took the blue out of it. `Water.DEEP` went from 30, 62, 80 to 30, 64, 114.
+
+The sky stage has been photographed from outside and from the seat (`photos/blimp.luau`), the drowned town from above (`photos/dive.luau`). Still without a fair pair: the submarine under water and the balloon in the air.
+
+**Films for the trailer** (25 December 2026). Roblox records them itself (`CaptureService:StartVideoCaptureAsync`, `P.film` in `scripts/play/photos.luau`): 1920x1024, about 15 pictures a second in a hidden window, smoothed to 30. Copying the window gave empty pictures, single screenshots only 3 a second. Routes in `scripts/play/films`, cut and words in `marketing/cutlist.py`, then `python make_trailer.py`.
+
+## One place for every surface
+The owner, 25 December 2026: the game shall look like the mock-ups. Pictures: [`pictures/look-target`](pictures/look-target), `-target` is the goal, `-game` the game before, `-now` and `-before-now` are drawn outside Roblox by our own code. **Nobody has seen any of this in Roblox yet.**
+
+`src/shared/Sim/Surfaces.luau` says what every kind of thing is made of, `src/client/Kit/Surface.luau` puts it on. Shapes ask by name: `b:build({ of = "wood" })`, `Surface.put(part, "cloth")`. `tests/surface.spec.luau` fails when a file names `Plaster`, `Fabric`, `Wood` or another patterned material by itself. Exceptions: `Plain/` (stand-ins that are built only when a real part is missing) and `Sounds/Night` (listens to what the engine calls the floor).
+
+| Version | What | Mark |
+|---|---|---|
+| A | the plaster of 25 December | reference, never the default |
+| B | the calmest built-in materials: `Cardboard`, for brass and tin `Rubber` | takes over by itself when C cannot be made |
+| **C** | our own even skin: a see-through colour picture, a level relief, roughness 1 (brass 0.62) | **default** |
+| D | `SmoothPlastic`, nothing of the sky given back, no lamp with shadows inside | |
+
+**Change it:** one word, `Surfaces.DEFAULT`. In Studio also the attribute `SurfaceVersion` (A to D) of ReplicatedStorage, while the game runs. `LightVersion` is `soft` or `old`. Players never get another version than the default.
+
+**Why C, and how sure** (about 75 %):
+- The try that made everything white had a picture that was *not* see-through. With `AlphaMode.Overlay`, the default, a see-through colour map shows the colour of the part itself ([PBR textures, "Overlay"](https://create.roblox.com/docs/art/modeling/surface-appearance#overlay)). Roblox staff say that this colour underneath is tinted by the vertex colours, and only the picture is not ([forum, 2021](https://devforum.roblox.com/t/surfaceappearence-colormap-does-not-respect-baked-vertex-colors/985602)); in February 2026 somebody showed vertex colours coming through a half see-through map ([forum](https://devforum.roblox.com/t/vertex-coloring-support-for-surfaceappearance/3981469)).
+- `TintMask` is no way: it is "not affected by `MeshPart.Color`" (same page).
+- **Against it:** the roughness map alone gave white spots here, and we do not know why. C brings all three maps, as the tiles and slabs of `Road/Skins` do. That a wholly see-through map behaves like a half see-through one is not shown anywhere.
+- In a ViewportFrame painted colours do not always show ([forum, 2026](https://devforum.roblox.com/t/viewport-issues-with-vertex-color/4433191)), so mirror and portraits take the skin off (`Surface.bare`).
+
+**Read again as a stranger, against the documentation of 26 December 2026: C stays, still about 75 %.**
+- For it: Roblox staff call it "cheap to tint the underlying body color by vertex color" ([forum, 2021](https://devforum.roblox.com/t/surfaceappearence-colormap-does-not-respect-baked-vertex-colors/985602)); that is what C relies on. `CreateSurfaceAppearanceAsync` takes the maps we give it, and a map that is left out is simply "not applied" ([reference](https://create.roblox.com/docs/reference/engine/classes/AssetService)), so nothing becomes metal. White in a roughness map is the roughest.
+- Against it, and unchanged: nobody shows a wholly see-through map, and one [feature request](https://devforum.roblox.com/t/vertex-coloring-support-for-surfaceappearance/3981469) says vertex colours have "no effect" on a `SurfaceAppearance`; the same person found later that they do come through where the map is see-through.
+- [One bug makes Overlay white](https://devforum.roblox.com/t/surfaceappearance-with-local-rbxasset-textures-renders-transparentwhite-when-resamplemode-is-pixelated/5003914): `rbxasset://` pictures with `ResampleMode = Pixelated`. We use neither.
+- Read in the diff of pull request 74: every call that can fail lies in a `pcall`, no wait is without a limit (4 s and 6 s), nothing is built in every frame.
+
+**Seen in Roblox on 25 December 2026: C is right.** Photographed in Studio beside A, B and D (`photos/looktarget.luau`): painted colours come through, no pattern, nothing white. B is darker and dirtier.
+
+**The engine forgets the pictures of a skin nobody wears.** After about 35 seconds without a wearer the skin came back as purple or dark metal, in 5 of 5 runs; after 5 seconds never. Tartans, painted at the start and first worn a minute later, showed no lines at all. A map for metalness did not help. What helps: `Kit/Keep` lets one tiny part far above the world wear each skin all the time. With it both cases were right (`Keep.skin`, called wherever a skin is made; a spec holds it). Why the engine does it is not documented anywhere we found.
+
+**If C is wrong, take B**, then D. B has no pattern one sees, but it is a little less matt and, by its picture, about a quarter darker than plaster.
+
+**The built-in materials, measured** in Roblox's own pictures ([list of their maps](https://create.roblox.com/docs/parts/materials#base-materials)), 420 pixels each:
+
+| Material | colour spread | stains | roughness | relief |
+|---|---|---|---|---|
+| Cardboard | 2.1 % | 0.8 % | 0.67 | 6 |
+| Plaster | 2.5 % | 1.3 % | 0.95 | 18 |
+| Concrete | 2.7 % | 1.4 % | 0.71 | 7 |
+| Rubber | 3.0 % | 0.6 % | 0.58 | 2 |
+| Leather | 4.0 % | 1.5 % | 0.46 | 22 |
+| Fabric | 6.9 % | 0.7 % | 0.89 | 27 |
+| Wood | 11.9 % | 2.1 % | 0.63 | 17 |
+
+**What it costs.** The number of drawn parts is the same in all versions. C: six small pictures of 16 x 16 for the whole game, 6 KB, the tartan and the stripes (1 MB, in every version), and one small object in every mesh that wears it. B and D: nothing. All three save about 3.3 MB of pictures that are no longer painted at the start (brush strokes 1 MB, knit, fur, waxed cloth, threads, leaves).
+
+**Keep a pattern:** floorboards, cobbles, slabs, brick, the grass beside the road, painted pictures (quilt, runner, curtains, drawings). **Lost theirs:** walls, ceilings, counters, coats, hats, fur, seats, tree tops, the white and yellow of the bus.
+
+**Tartans and stripes are no grain** (26 December 2026). `Surface.woven()` guarded both, so the plaid coats of the kids, Marge's skirt and Arthur's dressing gown had gone plain. All places that ask it, and what they are now:
+
+| Off: grain | On: designed for somebody |
+|---|---|
+| `Art.weave`, `Paints.weave`, `Weave.cloth`, `DepotThings` (threads), `Paints.brush` (strokes), `Animals` (hair), `Coat` (wax), `Carve.dress` (felt, enamel), `Weave.leaves`, `Held` (knit), `Shape.cloth`: knit, cord, leather, fur | `Shape.cloth`: `plaid` and `stripe` |
+
+They are kinds of their own now, `tartan` and `striped`. In C the dark ink lies in the colour map of their own matt skin, see-through between the lines, so one picture does for every coat and nothing wears two skins. That is the half see-through case somebody has shown to work, so it is surer than the rest of C. In B and D, and in the mirror and the portraits, the same drawing is a nearly white picture on the shape. Two drawings, each twice, 256 x 256: 1 MB. `tests/tartan.spec.luau` builds every figure and holds it.
+
+## Light like the mock-up
+`src/shared/Sim/SoftLight.luau`, on by default. Dark brown was black for three reasons: violet light in the shadow, contrast added twice (landscape and `Moments/Mood`), and few strong lamps.
+
+| | before | now |
+|---|---|---|
+| light in the shadow, hill | 96, 86, 116 | 124, 108, 111 |
+| contrast, landscape and picture | 0.09 and 0.06 | 0.045 and 0 |
+| lamps over the seats | 0.54, 15 studs | 0.44, 18 studs |
+| lamp of the driver | orange | cream |
+| lamps of places, station, depot | | 18 % weaker, a third closer to cream |
+| bloom | 0.34 | 0.2 |
+
+Storm keeps four fifths of its dark, dive and fog all of it. **Guess for the picture `corner-game`** (`scripts/look_guess.py` takes the old contrast off and lifts the shadows as far): nearly black 12.7 % to 6.0 %, blown out 3.5 % to 0 %. It is arithmetic on a picture, not a photograph.
+
+## Colours and shapes, the same evening
+Drawn with our own code, at least three rounds each. What was weakest, and what it is now:
+
+| Place | Weakest | Now |
+|---|---|---|
+| driver's corner | grey slabs of doors, green counter, yellow veneer | mahogany doors with a thin frame and a round knob, caramel top. Honey is a step darker, because no grain takes light away any more |
+| aisle | seat backs, wall panels and folded benches nearly black and empty | a step lighter, a lighter rail, one thin gold frame as on the walls |
+| trees | single light leaves like crumbs on a dark ball | three soft tones: sun on top, own colour, cool shade (`Kit/Leaf`) |
+| far houses and hills | one flat colour each | lines of boards, rows of tiles, window frames, a door; slopes get paler with distance and warmer on top. At most 3 % more triangles in a scene (Shelter), most below 1 % |
+| low streets | doors and bricks black | the darkest keep a plum or a brown. The fog stays |
+| workshop | grey floor, heavy roof | warm planks, lighter roof boards |
+| yard of the depot | a brown bar for a wall | a darker foot and stones that look out |
+
+**Left on purpose:** the title picture and the pictures of the stage screen: they are mock-ups already. Shapes of kids, grown-ups, paws, balloon, storm bear and Lantern Fish: beside the mock-ups only their surface was different.
+
+**Decide it:** `bash scripts/photos.sh looktarget 230 scripts/play/photos/looktarget.luau`, some four minutes: five spots in every version at the same moment. Then `lookall` for one picture of every place.
+
+## The second round, place by place (26 December 2026)
+Each place was drawn from where a player really stands, before and after: `docs/pictures/look-target/two-*.jpg`. The light in them is that of the drawing code. **Nobody has seen any of it in Roblox.**
+
+| Place | The three weakest things | Now | Cost |
+|---|---|---|---|
+| tartans and stripes ([picture](pictures/look-target/two-tartan.jpg)) | gone with the knit | back, see "One place for every surface" | 1 MB |
+| depot yard ([picture](pictures/look-target/two-yard.jpg)) | one bare colour for a ground; walls, trees and lamps stand on it without a join; nothing behind the houses | puddles in the colour of the evening sky (the two rows of slabs were taken out on 25 December 2026: in Roblox, where the ground already has its cobbles, they were only dark patches), flagstones and a lamp at Lou's door, smoke from the chimney; grass and ivy at the walls, fallen leaves; two rows of hills | 3 parts, one of them only for the smoke, 1 % more triangles |
+| tree crowns, everywhere ([picture](pictures/look-target/two-crowns.jpg)) | dark underneath, where one looks from the road; small leaves in all directions like crumbs | an eighth darker below and no more, in a cool tone; two larger leaves lie on each ball | 1 % fewer triangles |
+| low streets ([picture](pictures/look-target/two-low.jpg)) | the foot of the houses nearly black; every window dark; an empty pavement | a lighter foot; six more windows with light; the light of a low window lies on the stones before it | the same |
+| hill road, river, sky stage | nothing that disturbs: looked at from the seat and both sides | left as they are, only the crowns changed | |
+| school, homes, shelter, rescue, dock ([school](pictures/look-target/two-school.jpg), [rescue](pictures/look-target/two-rescue.jpg)) | the large trees one stands under were nearly black, with yellow crumbs | no single leaves on the underside, and it is an eighth darker than the middle and no more; the houses are good and stay | 1 to 4 % fewer triangles |
+| troubles ([picture](pictures/look-target/two-fallen-tree.jpg)): tree, mud, tyre, boil, lamps, door | the crown of the fallen tree was dark, with a fringe of small leaves; the other five are good | clean balls in their own colours | 1 % fewer triangles |
+| Other Bus ([picture](pictures/look-target/two-other-bus.jpg)) | a black hole in the shape of a bus | night blue, one sees its rounded body, wheel and mirror before its lamps go on | the same |
+| bus with floats, submarine parts, balloon, upgrades | the red and cream beads, periscope, horns and spare wheel are clear from far and near | left as they are | |
+| Hitchhiker and Tapper ([picture](pictures/look-target/two-strangers.jpg)) | human faces, white in the eyes, a moustache, a finger like a bone | an old llama aunt and a greyhound gentleman with bead eyes, in the same coats and hats, with the same manners | 8 % and 19 % more triangles in these two figures, below 1 % of a scene |
+| crew, Lana and her family, Nikita, Lou, Marge, Benno, Arthur Cole; paws and things in the hand; copycat, roof, sunny day | nothing that disturbs | left as they are, only tartans and stripes came back | |
+| dock, deep water, storm, its bear and the inside of it, Lantern Fish | dock and what swims in the deep hold up. Storm, bear and fish are painted pictures, which this drawing tool cannot show | left as they are; judged only by older photographs in `docs/pictures/storm` and `dive` | |
+
 ## How we judge
 Pictures from real play, not from arranged corners. Transitions as a sheet of 12 frames. Somebody who knows nothing of the game looks at them next to these:
 - `E:\t3-worktrees\roblox-game-labs\carpet-mockups\games\dont-touch-the-carpet\mockups\1-title.jpg` and `5-bell.jpg` (light, one strong idea)
@@ -76,3 +264,26 @@ A piece is good when it holds up beside them.
 
 ## Before a model is finished
 [`model-check.md`](model-check.md): close up, from all sides and in movement. No piece hovers, none pokes through, a shine is light and not a sticker.
+
+## Three things that stood between us and the mock-ups (25 December 2026, evening)
+The same moment was photographed in four strengths. All numbers are in `Sim/SoftLight`.
+
+| What | Cause | Now |
+|---|---|---|
+| yellow was lemon, light wood orange | a strong orange sun (255, 196, 120 at 2.7) and colours pushed up by 14 % on top | the sun has two thirds of its strength and leans to cream; no push. The yellow is mixed warmer (246, 163, 40), light wood is a step darker |
+| dark faces | the light from the sky was violet and weak | it leans to a warm grey. Nearly black on the picture of the kids: 16 % before, 3 to 6 % now |
+| pink water | it gave back 42 % of the pink sky | 14 %, and the water itself is bluer (34, 96, 128) |
+
+**Paws** (the owner: "what the fuck are my hands?"): long toes and a thumb were bald human hands. Open, a paw is a round back with four plump, paler toes in a row, no thumb, and fur over the cuff. Only a closed paw has a thumb, to hold things.
+
+**The arrow of the mouse** belongs to `client/Cursor.luau` alone. The hidden test Studio always frees the mouse, so look at `MouseIconEnabled` there, never at whether the mouse moves.
+
+**Beams of light.** A `Beam` lays the x of its picture across itself, not along (measured with one red beam alone). Drawn the other way round, one side ends in a hard line and the light looks like a pane of glass. So the picture is only soft at both sides, and `Transparency` decides how it fades along. Every beam needs a picture: without one it is a pane as well (the workshop was). Under water they stay 34 studs or more beside the road, so that hardly any falls through the bus.
+
+**Pink fog after the dive.** Roblox colours far fog with the painted sky and works a new sky in side by side over many frames; our own colour of the air was right all the time. `Look.PLUNGE` lays a thin sea colour over the picture for 80 frames. Stronger than (166, 222, 228) makes the crew green.
+
+**The storm wall** (25 December 2026, late): its shade was a strong violet (66, 57, 114) and its picture small and blurred twice, so close by it was a wall of dark blotches. Now the shade is a greyed mauve (112, 90, 136), the light side rosy (226, 170, 178) as in `pictures/storm/both.jpg`, and `banks.py` builds it of balls that swell out of each other and melt. One surface with bumps on it looked like cliffs, twice. While the bear shows itself the wall goes 42 % towards its shade, so that the bear stands out.
+
+**The ground** (`Sim/Ground`, baked by `Road/Kit/Weave`): grass was a smear of noise, blurred beside crisp kids. Now it is 15,600 blades in tufts, dark at the root and light at the tip, painted once in about a quarter of a second for all lands. Its big patches are weak on purpose: strong ones show how the picture repeats. Slabs have soft worn patches and no pattern.
+
+**The ceiling of the storm** only comes when the storm grabs for the bus. Its edge was hidden by 26 lumps that were black, then flat; without them it is a jagged shelf. The painted wall is enough until then.

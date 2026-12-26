@@ -9,6 +9,7 @@ local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Craft = require(script.Parent.Places.Kit.Craft)
 local Mesh = require(script.Parent.Kit.Mesh)
 local Goods = require(script.Parent.Folk.Goods)
+local Surface = require(script.Parent.Kit.Surface)
 
 local Twist = {}
 Twist.__index = Twist
@@ -259,7 +260,7 @@ local function breeze(): any
 		local leaf = i > 12
 		local p = Instance.new("Part")
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-		p.Material = Enum.Material.SmoothPlastic
+		Surface.put(p, "plain")
 		p.Size = if leaf then v3(0.7, 0.05, 0.45) else v3(7 + i % 4 * 2, 0.07, 0.07)
 		p.Color = if leaf then (if i % 2 == 0 then c(206, 118, 58) else c(190, 158, 70)) else c(236, 240, 244)
 		p.Parent = model
@@ -331,7 +332,7 @@ function Twist.set(self: any, now: any?)
 		self.kit.sound("body_creak")
 	end
 end
--- the mark on every bag: whose kid, which house
+-- the number on every bag: whose kid, which house
 function Twist.know(self: any, riders: { any })
 	for _, r in riders do
 		self.homes[r.rider.id] = r.rider.home

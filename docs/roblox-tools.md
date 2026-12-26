@@ -26,7 +26,7 @@ round with the owner, each with a check that fails by itself:
 2. **Solid world**: a walker that tries to leave the map and to walk through walls.
 3. **Prompts**: one fixed place on the screen, never in the world; the reach is checked against walls.
 4. **Small pictures of figures** (ViewportFrame): nothing in them may change its size, or they flicker.
-5. **Faces**: dark button eyes, no whites, no teeth, thin brows. Whites only for whoever should be eerie.
+5. **Faces**: small black bead eyes with one light, no whites, no teeth, thin brows. Whites only for whoever should be eerie.
 6. **Waiting is the player's decision**: nobody is seated, pulled in or driven without a key.
 7. **Hidden Studio play tests and simulated crews**: how to run them, in `lab/`.
 

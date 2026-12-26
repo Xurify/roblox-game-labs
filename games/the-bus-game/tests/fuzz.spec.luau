@@ -42,6 +42,7 @@ local JOBS = {
 	"blanket",
 	"mop",
 	"broom",
+	"rag",
 	"rack",
 	"box",
 	"switch",
@@ -53,6 +54,7 @@ local JOBS = {
 	"fire",
 	"work:1",
 	"work:2",
+	"medicine",
 }
 local function job(rng, trip)
 	local k = rng:int(1, 12)
@@ -60,9 +62,9 @@ local function job(rng, trip)
 	if k == 1 then
 		return "kid:" .. any
 	elseif k == 2 then
-		return "grab:" .. any
+		return ({ "grab:", "check:", "leave:" })[rng:int(1, 3)] .. any
 	elseif k == 3 then
-		return "damp:" .. rng:int(1, 14)
+		return "damp:" .. rng:int(1, 14) + (if rng:chance(0.3) then 100 else 0)
 	elseif k == 4 then
 		return "window:" .. rng:int(0, 12)
 	elseif k == 5 then

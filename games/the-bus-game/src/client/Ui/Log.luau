@@ -32,6 +32,7 @@ local SHORT = {
 	alien = "aln",
 } :: { [string]: string }
 local INK = Color3.fromHex("22305F")
+local STYLE = { font = Look.HAND, line = 1.02, z = 3 } :: any
 
 function Log.build(p: Instance)
 	parent = p
@@ -50,11 +51,20 @@ local function plain(f: Frame, x: number, y: number, w: number, h: number)
 	p.BackgroundTransparency, p.BackgroundColor3 = 0, Color3.fromHex("F4E6C4")
 	Instance.new("UICorner", p).CornerRadius = UDim.new(0, 6)
 end
-local function page(f: Frame, id: string, x: number, y: number)
-	if Goods.size["log_" .. id] then
-		Set.image(f, "log_" .. id, x, y - 92, 3, 1.05)
+-- one page inside its margins: x, y = its middle, w = the width of the words. The drawing with the words under it, and
+-- the words alone in the middle where there is no drawing
+local function page(f: Frame, id: string, x: number, y: number, w: number, big: number)
+	local size = Goods.size["log_" .. id]
+	local words = 122 * big
+	local l: TextLabel
+	if size then
+		local tall, gap = 190 * big, 14 * big
+		local top = y - (tall + gap + words) / 2
+		Set.image(f, "log_" .. id, x, top + tall / 2, 3, tall / 220)
+		l = Set.text(f, text(id), 34 * big, INK, x, top + tall + gap + words / 2, w, words, STYLE)
+	else
+		l = Set.text(f, text(id), 38 * big, INK, x, y, w, words * 1.8, STYLE)
 	end
-	local l = Set.text(f, text(id), 38, INK, x, y + 108, 340, 130, { font = Look.HAND, line = 1.02, z = 3 })
 	l.Rotation = -1
 end
 
@@ -79,7 +89,7 @@ function Log.new_(id: string)
 	Move.scale(s, 1.2)
 	plain(s, 150, 186, 262, 330)
 	Set.image(s, "kidpaper", 150, 186, 1)
-	page(f, id, 196, 226)
+	page(f, id, 200, 236, 244, 1)
 	Set.image(f, "pin", 196, 28, 6, 1.1)
 	Move.sound("signs_page", 0.8)
 	Move.delay(7, function()
@@ -139,7 +149,7 @@ function Log.show(pages: { string }?)
 		for i = 0, 1 do
 			local id = pages[at + i]
 			if id then
-				page(f, id, if i == 0 then 240 else 660, 240)
+				page(f, id, if i == 0 then 246 else 658, 262, 310, 1.2)
 			end
 		end
 		d.jolt(5)

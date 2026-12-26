@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Lobby = require(script.Parent.Lobby)
 local Save = require(script.Parent.Save)
 local Trip = require(script.Parent.Trip)
 
@@ -29,11 +30,15 @@ local drive = Instance.new("UnreliableRemoteEvent") -- server: where the bus is 
 drive.Name = "Drive"
 drive.Parent = folder
 
-Trip.start(function(player, topic, data)
+local function tell(player: Player, topic: string, data: any)
 	say:FireClient(player, topic, data)
-end, function(data)
-	drive:FireAllClients(data)
+end
+Trip.start(tell, function(riding, data)
+	for _, player in riding do
+		drive:FireClient(player, data)
+	end
 end)
+Lobby.start(tell)
 folder.Parent = ReplicatedStorage
 
 local function ghost(c: Model)
@@ -65,10 +70,10 @@ ask.OnServerEvent:Connect(function(player: Player, topic: any, a: any, b: any)
 		return
 	end
 	if topic == "test" then
-		if RunService:IsStudio() then
+		if RunService:IsStudio() and not Lobby.testing(player, a, b) then
 			Trip.testing(player, a, b)
 		end
-	else
+	elseif not Lobby.act(player, topic, a, b) then
 		Trip.act(player, topic, a, b)
 	end
 end)
@@ -78,22 +83,23 @@ end)
 
 local function join(player: Player)
 	player.CharacterAdded:Connect(ghost)
-	Trip.join(player)
+	Lobby.join(player)
 end
 Players.PlayerAdded:Connect(join)
 Players.PlayerRemoving:Connect(function(player)
 	spent[player] = nil
-	Trip.leave(player)
+	Lobby.leave(player)
 end)
 for _, p in Players:GetPlayers() do
 	task.spawn(join, p)
 end
 game:BindToClose(function()
 	for _, p in Players:GetPlayers() do
-		Trip.leave(p)
+		Lobby.leave(p)
 	end
 	Save.flush(20)
 end)
 RunService.Heartbeat:Connect(Trip.step)
+RunService.Heartbeat:Connect(Lobby.step)
 
 print(string.format("[%s] server ready (%s)", Config.Title, Config.Build))

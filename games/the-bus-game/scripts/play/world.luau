@@ -476,8 +476,8 @@ return function(Lab)
 							boxes += x:IsA("BasePart") and 1 or 0
 						end
 						Lab.log("BOXES", id, boxes)
-						for i, p in BusPlan.CARD_SPOTS do
-							reach(id .. " card " .. i, { p })
+						for i in BusPlan.CARD_SPOTS do
+							reach(id .. " card " .. i, { BusPlan.cardSpot(stop, i) })
 						end
 						for i, p in BusPlan.CREW_OUT do
 							reach(id .. " crew " .. i, { p })

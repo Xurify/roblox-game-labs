@@ -1,6 +1,9 @@
 --!strict
 -- Look: light, air and colour of a landscape, and the mist that hides the change from one to the next.
 local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoftLight = require(ReplicatedStorage.Shared.Sim.SoftLight)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Look = {}
 
@@ -99,7 +102,7 @@ local DEEP: { [string]: any } = {
 	sun = Vector3.new(0.22, 1, -0.24).Unit,
 	moon = 1.25,
 	moonColor = Color3.fromRGB(122, 186, 206),
-	ambient = Color3.fromRGB(70, 92, 112),
+	ambient = Color3.fromRGB(98, 110, 120),
 	outdoor = Color3.fromRGB(70, 112, 134),
 	exposure = 0.2,
 	density = 0.56,
@@ -124,12 +127,50 @@ local INK: { [string]: any } = {
 	mist = Color3.fromRGB(8, 22, 36),
 	saturation = -0.06,
 }
+-- a dark stretch with fog in it (Later/Cockpit). One sees the next lamp post, never nothing
+local MURK: { [string]: any } = {
+	moon = 0.42,
+	ambient = Color3.fromRGB(46, 48, 70),
+	outdoor = Color3.fromRGB(50, 56, 84),
+	density = 0.62,
+	haze = 2.8,
+	air = Color3.fromRGB(96, 104, 132),
+	decay = Color3.fromRGB(70, 76, 108),
+	mist = Color3.fromRGB(104, 112, 140),
+	saturation = -0.08,
+}
+local murk = 0
 Look.wet = 0 -- read it: how far the camera is under water
+-- The engine colours far fog with the painted sky, and works a new sky in side by side over many frames. So right after the
+-- dive the fog is still as pink as the evening. For that moment everything is seen through sea water. Counted in frames
+local PLUNGE = { hold = 40, frames = 80, tint = Color3.fromRGB(166, 222, 228) }
+local plunge = 0
 Look.black = 0 -- read it: how black the water is
 Look.surge = 0 -- a wave of the big storm goes through the street under water: 0 to 1 (Water/Deep)
 local yaw = 0 -- how far the bus has turned, degrees
 Look.gloom = 0 -- read it: 0 golden evening, 1 the storm has eaten all colour
-local function mixed(l: Light): Light
+local function soften(l: Light): Light
+	if Surface.light ~= "soft" then
+		return l
+	end
+	local k = SoftLight.calm({ gloom = gloom, wet = Look.wet, murk = murk, hall = hall })
+	if k <= 0 then
+		return l
+	end
+	local out = table.clone(l)
+	local a = l.ambient
+	out.ambient = Color3.fromRGB(SoftLight.shadow(a.R * 255, a.G * 255, a.B * 255, k))
+	out.exposure = l.exposure + SoftLight.EXPOSURE * k
+	local m, o = l.moonColor, l.outdoor
+	local power, r, g, b = SoftLight.sun(l.moon, m.R * 255, m.G * 255, m.B * 255, k)
+	out.moon, out.moonColor = power, Color3.fromRGB(r, g, b)
+	out.outdoor = Color3.fromRGB(SoftLight.sky(o.R * 255, o.G * 255, o.B * 255, k))
+	out.saturation = SoftLight.colour(l.saturation, k)
+	out.contrast = SoftLight.contrast(l.contrast, k)
+	out.bloom = SoftLight.bloom(l.bloom or 0.32, k)
+	return out
+end
+local function blended(l: Light): Light
 	l = crossed(l)
 	local storm = l.storm
 	if storm and gloom > 0 then
@@ -164,6 +205,14 @@ local function mixed(l: Light): Light
 		out.moon *= 1 - 0.5 * gloom * Look.wet
 		l = out
 	end
+	if murk > 0 then
+		local out = table.clone(l :: any)
+		for name, there in MURK do
+			local here = out[name]
+			out[name] = if typeof(there) == "Color3" then here:Lerp(there, murk) else here + (there - here) * murk
+		end
+		l = out
+	end
 	if hall <= 0 then
 		return l
 	end
@@ -180,6 +229,9 @@ local function mixed(l: Light): Light
 		out[name] = if typeof(there) == "Color3" then here:Lerp(there, hall) else here + (there - here) * hall
 	end
 	return out :: any
+end
+local function mixed(l: Light): Light
+	return soften(blended(l))
 end
 -- under a bridge: 0 to 1, how much of the light of the sky is gone. Lamps stay as they are
 local shade = 0
@@ -238,9 +290,24 @@ function Look.under(k: number, black: number?)
 	if math.abs(k - Look.wet) < 0.002 and math.abs(b - Look.black) < 0.002 and (k == Look.wet or k > 0 and k < 1) then
 		return
 	end
+	if k > 0.2 and Look.wet <= 0.2 then
+		plunge = PLUNGE.frames
+	elseif k <= 0.2 then
+		plunge = 0
+	end
 	Look.wet, Look.black = k, b
 	if last then
 		Look.apply(last, lastVeil)
+	end
+end
+-- how dark and foggy it is: 0 to 1
+function Look.murk(k: number)
+	k = math.clamp(k, 0, 1)
+	if k ~= murk then
+		murk = k
+		if last then
+			Look.apply(last, lastVeil)
+		end
 	end
 end
 -- lightning: 0 to 1, for one moment brighter and colder than everything
@@ -283,7 +350,16 @@ function Look.cross(seconds: number)
 		cross, crossFor = 0, seconds
 	end
 end
+local function tint(l: Light)
+	local k = math.clamp(plunge / (PLUNGE.frames - PLUNGE.hold), 0, 1)
+	local grade = get("ColorCorrectionEffect", "RoadGrade") :: ColorCorrectionEffect
+	grade.TintColor = (l.tint or Color3.new(1, 1, 1)):Lerp(PLUNGE.tint, k * k * (3 - 2 * k))
+end
 function Look.step(dt: number)
+	if plunge > 0 and last then
+		plunge -= 1
+		tint(mixed(last))
+	end
 	if was and last then
 		cross = math.min(1, cross + dt / crossFor)
 		if cross >= 1 then
@@ -314,13 +390,14 @@ function Look.apply(l: Light, veil: number)
 	light(l)
 	Lighting.ColorShift_Top = l.moonColor
 	Lighting.EnvironmentDiffuseScale = 0
-	Lighting.EnvironmentSpecularScale = l.shine or 0.35
+	-- in D everything is smooth plastic: what it gives back of the sky would be a shine on all of it
+	Lighting.EnvironmentSpecularScale = if Surface.version == "D" then 0 else l.shine or 0.35
 	bloom.Intensity = l.bloom or 0.32
 	bloom.Size = 28
 	bloom.Threshold = 1.3
 	grade.Contrast = l.contrast
 	grade.Saturation = l.saturation
-	grade.TintColor = l.tint or Color3.new(1, 1, 1)
+	tint(l)
 	Look.veil(last :: Light, veil)
 end
 
@@ -380,5 +457,11 @@ function Look.veil(l: Light, veil: number)
 	air.Color = l.air:Lerp(l.mist, veil)
 	air.Decay = l.decay:Lerp(l.mist, veil)
 end
+
+Surface.onChange(function()
+	if last then
+		Look.apply(last, lastVeil)
+	end
+end)
 
 return Look

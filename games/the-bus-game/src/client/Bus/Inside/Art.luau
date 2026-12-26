@@ -9,6 +9,7 @@ local Batch = require(client.Kit.Batch)
 local Carve = require(Kit.Carve)
 local Paint = require(Kit.Paint)
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
+local Surface = require(script.Parent.Parent.Parent.Kit.Surface)
 
 local Art = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
@@ -17,8 +18,10 @@ local pi, sin, cos, floor, noise, abs = math.pi, math.sin, math.cos, math.floor,
 local smooth, fbm = Paint.smooth, Paint.fbm
 
 Art.colour = {
-	oak = c(146, 88, 50), -- frames, boxes
-	honey = c(206, 142, 80), -- the light wood hands have polished
+	oak = c(148, 91, 54), -- frames, boxes
+	mahogany = c(124, 68, 43), -- cupboards and long fronts
+	caramel = c(158, 95, 54), -- tops and thin frames
+	honey = c(166, 102, 56), -- the light wood hands have polished. In Roblox it was orange, so it is darker than it should look
 	bark = c(92, 54, 36),
 	brass = c(232, 176, 82),
 	old = c(176, 122, 58), -- brass nobody polishes
@@ -30,12 +33,13 @@ Art.colour = {
 	plum = c(124, 70, 104),
 	coral = c(218, 82, 60),
 	mustard = c(240, 172, 54),
+	bottle = c(28, 86, 66), -- the green of the seats
 	cream = c(246, 230, 194),
 	navy = c(44, 54, 104),
 	rose = c(226, 142, 128),
-	coat = c(250, 196, 44), -- the yellow of the game
+	coat = c(244, 179, 48), -- the yellow of the game
 	coatDeep = c(222, 150, 28),
-	burn = c(154, 112, 70), -- a lit lamp as Neon, which comes out far brighter than its colour
+	burn = c(172, 156, 126), -- a lit lamp as Neon, which comes out far brighter than its colour
 	out = c(62, 60, 78), -- a lamp that is out
 }
 local C = Art.colour
@@ -69,6 +73,9 @@ Art.once = once
 
 -- Thick woven cloth, nearly white: the colours of the mesh show through it.
 function Art.weave(): Content?
+	if not Surface.woven() then
+		return nil -- streaks and threads belong to the old look (docs/look.md)
+	end
 	return once("weave", function()
 		local n = 192
 		return Paint.image(n, n, function(px: number, py: number)
@@ -87,8 +94,8 @@ end
 function Art.curtain(fine: boolean): Content?
 	return once(if fine then "curtainFine" else "curtainPlain", function()
 		local n = 256
-		local base = if fine then c(250, 226, 178) else c(222, 118, 82)
-		local inks = if fine then { C.coral, C.teal, C.mustard, C.petrol } else { c(246, 206, 150), c(178, 74, 56) }
+		local base = if fine then c(250, 226, 178) else c(240, 226, 194)
+		local inks = if fine then { C.coral, C.teal, C.mustard, C.petrol } else { c(226, 206, 164), c(218, 194, 150) }
 		return Paint.image(n, n, function(px: number, py: number)
 			local col, k = base, 1 + noise(px * 0.5, py * 0.5, 2) * 0.05 + sin(px * 2) * 0.025 + sin(py * 2) * 0.025
 			local cell = 64
@@ -276,7 +283,11 @@ local BATCH_STATIC: { [string]: string } = {
 	ToyToad = "InsidePlastic",
 	Cups = "InsidePlastic",
 	Nets = "InsidePlastic",
-	Dash = "InsideWood",
+	Dash = "InsidePlastic",
+	Panel = "InsidePlastic",
+	PanelFace = "InsidePlastic",
+	FuseBox = "InsidePlastic",
+	RowSigns = "InsidePlastic",
 	Counter = "InsideWood",
 	Rack = "InsideWood",
 	LostBox = "InsideWood",

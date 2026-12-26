@@ -1,9 +1,12 @@
 --!strict
---[[ Air: what there is to do only in the air (trips 16 to 20). A piece of Sim/Trip: H is what Trip lends it.
+--[[ Air: what the kids do in the air (trips 16 to 20, and some from 21 on; the balloon itself is Sim/Blimp). A piece of Sim/Trip: H is what Trip lends it.
 Kids float up. Whoever sits quietly rises out of the seat and hangs under the ceiling until somebody pulls it down by its foot, one
 short hold. Nobody comes: after a while it bumps its head and drops into its seat, frightened. A fake never floats.
-Trip 20: the broken school bus of the fakes. Three things to fix, one hold each. The fakes work on it too, slowly, so it is always
-finished. Then everybody from the Lost and Found box gets on, and it flies home. ]]
+Trip 20: the second bus, a year in the rain. Three things to fix, one hold each. The fakes work on it too, slowly, so it is always
+finished. Then the crew decides with a lever (Sim/Fakes): everybody from the Lost and Found box gets a real card and rides home with us,
+or goes with the ship. ]]
+local Fakes = require("./Fakes") :: any
+local Stories = require("./Stories") :: any
 
 return function(H: any): any
 	local Air: any = {}
@@ -15,6 +18,10 @@ return function(H: any): any
 	local function wreckHere(self: any): boolean
 		local l = self.plan.legs[self.leg]
 		return self.phase == "stop" and l ~= nil and l.stop.kind == "wreck"
+	end
+	local function chooses(self: any): boolean
+		local w: any = self.wreck
+		return wreckHere(self) and w ~= nil and w.step == "choose"
 	end
 	local function up(self: any): { any }
 		return H.list(self, function(r: any)
@@ -30,8 +37,11 @@ return function(H: any): any
 		self.wreck = nil
 		self.stats.aloft, self.stats.pulled, self.stats.bumped = 0, 0, 0
 	end
-	function Air.leg(self: any)
+	function Air.leg(self: any, l: any)
 		self.aloftAt = nil
+		if l.stop.kind == "wreck" then
+			H.say(self, "t20_rad_01", "radio")
+		end
 	end
 
 	local function rise(self: any): boolean
@@ -42,6 +52,7 @@ return function(H: any): any
 				and not r.arms
 				and not r.helps
 				and not r.bag
+				and not r.water -- a full bowl is heavy
 				and self.t > r.busy
 		end)
 		if #kids == 0 then
@@ -65,7 +76,16 @@ return function(H: any): any
 			self.coins += self.tune.PAY.mend
 		end
 	end
-	local function wreckStep(self: any)
+	-- both ends pay the same
+	local function decided(self: any)
+		H.photo(self, "wreck")
+		self.coins += self.tune.PAY.wreck
+		H.setLead(self, self.tune.RESCUE, "rescue")
+		for _, m in self.members do
+			H.braver(self, m, self.tune.SONG, "calm")
+		end
+	end
+	local function wreckStep(self: any, dt: number)
 		local w = self.wreck
 		if not w then
 			w = { done = {}, step = "broken", since = self.t }
@@ -83,6 +103,7 @@ return function(H: any): any
 			end
 			H.tell(self, "wreck", { step = "broken", box = w.box })
 			H.say(self, "t20_aln_0" .. self.rng:int(1, 2), "wreck")
+			H.say(self, "t20_rad_02", "radio")
 			return
 		end
 		if w.step == "broken" then
@@ -93,8 +114,11 @@ return function(H: any): any
 				end
 			end
 			if left == 0 then
-				w.step, w.since = "boards", self.t
-				H.tell(self, "wreck", { step = "boards" })
+				w.step, w.since = "choose", self.t
+				Fakes.begin(w)
+				w.force = if self.on.stories then nil else Stories.SHIP -- switched off: as it always was
+				H.tell(self, "wreck", { step = "choose" })
+				H.say(self, "t20_aln_03", "wreck")
 			elseif self.t - w.since > self.tune.MEND_SELF * (Air.MENDS - left + 1) then
 				for n = 1, Air.MENDS do
 					if w.done[n] < 1 then
@@ -103,19 +127,39 @@ return function(H: any): any
 					end
 				end
 			end
-		elseif w.step == "boards" and self.t - w.since > self.tune.WRECK_BOARDS then
+		elseif w.step == "choose" then
+			local how = Fakes.step(self, H, w, dt)
+			if how then
+				local ship = how == Stories.SHIP or how == "home"
+				w.step, w.since, w.how = if ship then "boards" else "stays", self.t, how
+				self.holds["fakes:1"], self.holds["fakes:2"] = nil, nil
+				self.fakes = how
+				H.tell(self, "wreck", { step = "chosen", how = how })
+				H.tell(self, "wreck", { step = w.step })
+				-- the first of them is Benno: somebody has just called him, so he comes with us in any case
+				self.guests, self.benno = if ship then 1 else 2, true
+				H.tell(self, "story", { step = "guests", id = "fakes", n = self.guests, benno = true })
+				w.calls = Stories.calls(self)
+				if not ship then
+					H.say(self, "t20_end_b1", "wreck")
+					decided(self)
+				end
+			end
+		end
+		local call = w.calls and w.calls[1]
+		if call and self.t - w.since > call[1] then
+			table.remove(w.calls, 1)
+			H.say(self, call[2], call[3])
+		end
+		if w.step == "boards" and self.t - w.since > self.tune.WRECK_BOARDS then
 			w.step, w.since = "flies", self.t
 			H.tell(self, "wreck", { step = "flies" })
 			H.say(self, "t20_end_a" .. self.rng:int(1, 2), "wreck")
-			H.photo(self, "wreck")
-			self.coins += self.tune.PAY.wreck
-			H.setLead(self, self.tune.RESCUE, "rescue")
-			for _, m in self.members do
-				H.braver(self, m, self.tune.SONG, "calm")
-			end
-		elseif w.step == "flies" and self.t - w.since > self.tune.WRECK_FLIES then
+			decided(self)
+		elseif (w.step == "flies" or w.step == "stays") and self.t - w.since > self.tune.WRECK_FLIES then
 			w.step = "gone"
 			H.tell(self, "wreck", { step = "gone" })
+			H.say(self, "t20_rad_next", "radio")
 		end
 	end
 	-- nobody drives off before the little bus is up
@@ -129,7 +173,7 @@ return function(H: any): any
 	function Air.step(self: any, dt: number)
 		if wreckHere(self) then
 			-- the still eye of the storm: it does not come any closer here
-			wreckStep(self)
+			wreckStep(self, dt)
 			local w = self.wreck
 			w.lead = math.max(self.lead, w.lead or self.lead)
 			self.lead = w.lead
@@ -151,7 +195,7 @@ return function(H: any): any
 				H.want(self, r, "scared")
 			end
 		end
-		if self.danger or self.waving or self.pullTo or not self.driver then
+		if self.danger or self.waving or self.pullTo or self.hushed or not self.driver then
 			return
 		end
 		if not self.aloftAt then
@@ -175,6 +219,8 @@ return function(H: any): any
 				n += if k < 1 then 1 else 0
 			end
 			return n
+		elseif chooses(self) then
+			return 1
 		end
 		return nil
 	end
@@ -189,6 +235,8 @@ return function(H: any): any
 			if wreckHere(self) and w and w.step == "broken" and at and w.done[n] < 1 then
 				return { self.tune.MEND, at, 6 }
 			end
+		elseif kind == "fakes" and n and chooses(self) then
+			return Fakes.hold(self, n)
 		end
 		return nil
 	end
@@ -214,18 +262,37 @@ return function(H: any): any
 	function Air.state(self: any, state: any)
 		local w = self.wreck
 		if w then
-			state.wreck = { step = w.step, done = table.clone(w.done), box = w.box }
+			state.wreck = { step = w.step, done = table.clone(w.done), box = w.box, how = w.how }
 		end
 	end
-	function Air.test(self: any, what: string): boolean?
+	function Air.test(self: any, what: string, value: any): boolean?
 		if what == "aloft" and flies(self) and self.phase == "road" then
 			rise(self)
 			return true
+		elseif what == "fakes" then
+			-- straight to the little bus, everything mended, and it ends like this
+			for i, l in self.plan.legs do
+				if l.stop.kind == "wreck" and self.phase ~= "over" then
+					if self.leg ~= i or self.phase ~= "stop" then
+						H.legStart(self, i)
+						self.dist = H.length(self)
+					end
+					local w = { done = { 1, 1, 1 }, step = "choose", since = self.t, box = self.boxed, force = value }
+					self.wreck = w
+					Fakes.begin(w)
+					H.tell(self, "wreck", { step = "broken", box = w.box })
+					for n = 1, Air.MENDS do
+						H.tell(self, "wreck", { step = "mended", n = n })
+					end
+					H.tell(self, "wreck", { step = "choose" })
+					return true
+				end
+			end
 		elseif what == "wreck" then
 			for i, l in self.plan.legs do
 				if l.stop.kind == "wreck" and self.leg < i and self.phase == "road" then
 					H.legStart(self, i)
-					self.dist = math.max(0, H.length(self) - 420)
+					self.dist = math.max(0, H.length(self) - (tonumber(value) or 420))
 					return true
 				end
 			end

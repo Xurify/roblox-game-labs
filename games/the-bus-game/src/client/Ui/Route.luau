@@ -4,6 +4,7 @@ places come towards it from the right, and the storm hangs behind it: the gap is
   Route.new(parent, at: CFrame) -> r
   r.set(plan, state)     whenever something changes          r.lead(by)     a jump: a small ticket says how much
   r.step(dt, dist?, lead?)   Drive tells the newest of both  r.destroy() ]]
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Town = require(ReplicatedStorage.Shared.Town)
@@ -13,6 +14,7 @@ local Goods = require(script.Parent.Goods)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
 local Set = require(script.Parent.Set)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Route = {}
 local W, H = 904, 122 -- the glass, units
@@ -66,7 +68,7 @@ function Route.new(parent: Instance, at: CFrame): any
 	-- towards the passengers, bent down to the one at the wheel
 	part.CFrame = CFrame.lookAt(at.Position, at.Position + Vector3.new(0, -0.22, 1))
 	part.Color = Color3.fromHex("5A2E22")
-	part.Material = Enum.Material.Wood
+	Surface.put(part, "wood")
 	part.Transparency = 1
 	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
 	local gui = Instance.new("SurfaceGui")
@@ -108,7 +110,29 @@ function Route.new(parent: Instance, at: CFrame): any
 	Set.image(bus, "b_bus", 95, 52, 1)
 	local cloud = Set.frame(glass, "Cloud", 460, 220, 0, 50, 6)
 	Move.scale(cloud, 0.66)
-	Set.image(cloud, "b_cloud", 230, 110, 1)
+	Set.image(cloud, "b_cloud", 230, 110, 2)
+	-- once somebody has seen what it is, it has ears and two sleepy lights here, too
+	local bear: { GuiObject } = {}
+	local function dot(x: number, y: number, size: number, color: Color3, z: number, of: Instance): Frame
+		local f = Instance.new("Frame")
+		f.AnchorPoint, f.Position, f.Size = Vector2.new(0.5, 0.5), UDim2.fromOffset(x, y), UDim2.fromOffset(size, size)
+		f.BackgroundColor3, f.BorderSizePixel, f.ZIndex = color, 0, z
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = f
+		f.Parent = of
+		return f
+	end
+	local lids: { Frame } = {}
+	for i, x in { 318, 404 } do
+		local ear = dot(x, 34 + i * 6, 50, Color3.fromRGB(58, 56, 88), 1, cloud)
+		dot(25, 27, 24, Color3.fromRGB(38, 36, 62), 2, ear)
+		local lamp = dot(x + (if i == 1 then 16 else -14), 92, 20, Color3.fromRGB(255, 208, 122), 3, cloud)
+		lids[i] = lamp
+		table.insert(bear, ear)
+		table.insert(bear, lamp)
+	end
+	local known: boolean? = nil
 	Set.image(all, "stripglass", 500, 75, 7)
 	Set.image(all, "stripcase", 500, 75, 8)
 	-- what a good or a bad thing was worth
@@ -140,7 +164,7 @@ function Route.new(parent: Instance, at: CFrame): any
 			if s.kind == "home" then
 				Set.image(f, "b_walls", 60, 60, 1, 1, Set.colour(s.home))
 				Set.image(f, "b_home", 60, 60, 2)
-				Set.mark(f, s.home or "lantern", 60, 66, 40, 3)
+				Set.number(f, s.home, 60, 78, 66, 54, 3)
 			elseif s.kind == "rescue" then
 				Set.image(f, "b_tree", 60, 60, 1)
 			elseif s.kind == "wreck" then
@@ -149,7 +173,7 @@ function Route.new(parent: Instance, at: CFrame): any
 			else
 				Set.image(f, "b_" .. s.kind, 60, 60, 1)
 				if s.kind == "lantern" then
-					Set.mark(f, "lantern", 60, 50, 38, 3)
+					Set.number(f, "lantern", 60, 76, 56, 50, 3)
 				end
 			end
 			local list = kids[i]
@@ -290,6 +314,20 @@ function Route.new(parent: Instance, at: CFrame): any
 		cloud.Position =
 			UDim2.fromOffset(edge - 460 * 0.33 + 6 + sway, 48 + (if calm then 0 else math.sin(clock * 0.9) * 2))
 		dark.Size = UDim2.fromOffset(math.max(0, edge - 10), H)
+		local seen = Players.LocalPlayer:GetAttribute("BearSeen") == true
+		if seen ~= known then
+			known = seen
+			for _, f in bear do
+				f.Visible = seen
+			end
+		end
+		if seen then
+			-- it blinks, slowly
+			local shut = math.clamp(1 - math.abs(clock % 7 - 3.5) / 0.4, 0, 1)
+			for _, lamp in lids do
+				lamp.Size = UDim2.fromOffset(20, 20 - 17 * shut)
+			end
+		end
 		local moving = s.phase == "road" or s.phase == "caught"
 		bus.Position =
 			UDim2.fromOffset(BUS, H - 41 + (if moving and not calm then math.abs(math.sin(clock * 9)) * -1.6 else 0))

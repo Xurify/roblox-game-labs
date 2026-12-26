@@ -43,6 +43,7 @@ local Machine = require(script.Parent.Machine)
 local Move = require(script.Parent.Move)
 local Noise = require(script.Parent.Noise)
 local Over = require(script.Parent.Over)
+local Pictures = require(script.Parent.Pictures)
 local Pins = require(script.Parent.Pins)
 local Portrait = require(script.Parent.Portrait)
 local Price = require(script.Parent.Price)
@@ -60,6 +61,7 @@ local Trip = require(script.Parent.Trip)
 local Signs = {}
 Signs.__index = Signs
 Signs.PLAN = 2
+Signs.yard = false -- we are in the yard of the depot: no gauges and no next step of a trip
 
 type Hanging = Act.Target
 export type Signs = typeof(setmetatable(
@@ -78,14 +80,18 @@ export type Signs = typeof(setmetatable(
 ))
 
 local layer: ScreenGui? = nil
--- the cog for a finger. With keys P does it, on a gamepad the button beside the middle
+-- the cog: for a finger below Roblox's own buttons, with keys beside them and with its letter, because a hidden mouse cannot
+-- press it. On a gamepad the button beside the middle
 local tab: TextButton? = nil
+local tabKey: Frame? = nil
 local papers: { [Model]: TripTypes.Card } = {}
 local reading: TripTypes.Card? = nil
 local known: { [string]: boolean }? = nil
 local function pause(self: any)
 	if Board.isOpen() then
-		if Board.sheet() == "pause" then
+		-- the key that opened it closes it, also from the pages behind it
+		local page = Board.sheet()
+		if page == "keys" or page == "settings" or page == "audio" or page == "leave" then
 			Board.show(nil)
 		end
 	elseif not self:busy() and self.kit.me ~= nil then
@@ -110,6 +116,7 @@ local function gui(): ScreenGui
 	-- what is only there for rare moments is painted when somebody looks at it
 	Goods.lazy = true
 	Shelf.fill()
+	Pictures.fill()
 	Goods.lazy = false
 	-- the title hangs there first, then the first things in the bus
 	local first = { "badge", "eye", "tin", "label_job", "cog", "round", "bulb_on", "bulb_off", "bokeh" }
@@ -155,7 +162,9 @@ function Signs.new(kit: any): Signs
 		told = nil :: number?,
 	}, Signs)
 	UserInputService.InputBegan:Connect(function(i, used)
-		if not used and (i.KeyCode == Enum.KeyCode.P or i.KeyCode == Enum.KeyCode.ButtonSelect) then
+		-- Tab lies beside the hand that walks. P stays for whoever knows it
+		local key = i.KeyCode
+		if not used and (key == Enum.KeyCode.Tab or key == Enum.KeyCode.P or key == Enum.KeyCode.ButtonSelect) then
 			pause(s)
 		end
 	end)
@@ -177,6 +186,11 @@ function Signs.new(kit: any): Signs
 		pause(s)
 	end, cog)
 	cog.Visible = false
+	local letter = Set.frame(cog, "Key", 60, 40, 94, 32, 3)
+	letter.BackgroundTransparency, letter.BackgroundColor3 = 0, Color3.fromHex("F2B63A")
+	Instance.new("UICorner", letter).CornerRadius = UDim.new(0, 9)
+	Set.text(letter, "Tab", 25, Color3.fromHex("2A2145"), 30, 20, 54, 34, { z = 4 })
+	tabKey = letter
 	local play: any = kit.sound
 	if play then
 		Move.sound = function(name: string, volume: number?)
@@ -203,8 +217,8 @@ function Signs.new(kit: any): Signs
 end
 
 -- ---------------------------------------------------------------- in the world
-function Signs.card(self: Signs, card: TripTypes.Card): Model
-	local m = Card.model(card, self.trip)
+function Signs.card(_: Signs, card: TripTypes.Card): Model
+	local m = Card.model(card)
 	papers[m] = card
 	return m
 end
@@ -218,7 +232,11 @@ end
 function Signs.lead(self: Signs, by: number)
 	self.strip.lead(by)
 end
-function Signs.want(_: Signs, figure: any, want: string?, gave: boolean?)
+function Signs.want(self: Signs, figure: any, want: string?, gave: boolean?)
+	local rings = (self :: any).rings
+	if rings and want ~= "frozen" then
+		rings[figure] = nil -- it may also come home, or be carried off, before the clock is over
+	end
 	Over.want(figure, want, gave)
 end
 function Signs.doubt(_: Signs, figure: any, on: boolean)
@@ -236,6 +254,13 @@ function Signs.clock(_: Signs, what: any, k: number?)
 		Storm.gate(what)
 	end
 end
+-- the same for a kid stiff with cold: it runs down by itself from now on. Ride only says when it begins
+function Signs.ring(self: Signs, figure: any, seconds: number?)
+	local running = self :: any
+	running.rings = running.rings or {}
+	running.rings[figure] = seconds and { left = seconds, all = math.max(seconds, Tune.FROZEN_TIME) } or nil
+	Over.ring(figure, if seconds then running.rings[figure].left / running.rings[figure].all else nil)
+end
 function Signs.price(_: Signs, item: Price.Item, at: Vector3 | CFrame): Price.Tag
 	return Price.new(item, at)
 end
@@ -245,9 +270,10 @@ end
 local function look(self: any, cam: Camera, hide: boolean)
 	local best: TripTypes.Card? = nil
 	local most = 0.982
-	-- whoever can be stopped or let on now: that one, wherever its card is
+	-- whoever can be stopped, let on or grabbed now: that one, wherever its card is
 	local mean: Hanging? = self.mean
-	local asked = if mean and mean.icon == "card_stop" and not hide then mean.at else nil
+	local asks = mean ~= nil and (mean.icon == "card_stop" or mean.icon == "grab_kid")
+	local asked = if mean and asks and not hide then mean.at else nil
 	if asked then
 		local near = 7
 		for m, card in papers do
@@ -279,8 +305,8 @@ local function look(self: any, cam: Camera, hide: boolean)
 		self:read(best)
 	end
 end
-function Signs.read(self: Signs, card: TripTypes.Card?)
-	Card.read(card, self.trip)
+function Signs.read(_: Signs, card: TripTypes.Card?)
+	Card.read(card)
 end
 function Signs.bubble(self: Signs, line: string, by: any, words: { [string]: any }?)
 	if by == "radio" or by == nil then
@@ -364,12 +390,23 @@ function Signs.over(_: Signs, data: any, done: (string) -> ())
 	Talk.clear()
 	Trip.over(data, done)
 end
-function Signs.title(self: Signs, done: () -> ())
+-- The title before there is a bus: kit needs only `state` ({ crew, reached, best }) and `ask`
+function Signs.early(kit: any): Signs
+	return setmetatable({ kit = kit, gui = gui() } :: any, Signs)
+end
+-- there: the first picture has shown the same name and buttons, so nothing slides in
+function Signs.title(self: Signs, done: () -> (), there: boolean?, others: (() -> ())?)
+	if Start.isOpen() then
+		return
+	end
 	local me = people(self)
 	local state: any = now_(self)
 	local reached = if state then state.reached or 1 else 1
+	local best = if state then state.best else nil
 	local ask: any = self.kit.ask
 	Start.title(done, reached, {
+		there = there,
+		others = others,
 		animal = me.animal,
 		stripe = me.stripe,
 		coat = function()
@@ -382,19 +419,22 @@ function Signs.title(self: Signs, done: () -> ())
 			end)
 		end,
 		set = function()
-			Board.show("settings")
+			Board.show("audio")
 		end,
 		stage = function()
-			Start.stages(reached, function(n)
-				if n and ask then
-					(ask :: any)("begin", n)
+			Start.stages(reached, best, function(n)
+				if n then
+					if ask then
+						(ask :: any)("begin", n)
+					end
+					Start.drive()
 				end
 			end)
 		end,
 	})
 end
 function Signs.stages(_: Signs, reached: number, done: (number?) -> ())
-	Start.stages(reached, done)
+	Start.stages(reached, nil, done)
 end
 -- the roll comes down: Trip 4
 function Signs.newTrip(_: Signs, n: number)
@@ -489,6 +529,7 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 	dt = math.min(dt, 0.1) / Move.slow
 	local busy = self:busy() or Trip.covers()
 	local outside = Hands.outside > 0.5
+	local quiet = busy or Signs.yard
 	Act.step(dt, if busy or outside then nil else self.mean, self.one, self.two)
 	local cam = workspace.CurrentCamera
 	local state: any = now_(self)
@@ -498,16 +539,16 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 			self.since = 0
 			local plan: any = self.kit.plan
 			local id = Players.LocalPlayer.UserId
-			local playing = not busy and self.kit.me ~= nil
+			local playing = not quiet and self.kit.me ~= nil
 			if playing then
 				Sense.guide(state, if plan then (plan :: any)() else nil, id)
 				Sense.urgent(state, workspace:GetServerTimeNow(), id, false)
 			end
 		end
-		Sense.step(dt, cam, busy)
+		Sense.step(dt, cam, quiet)
 		Dash.step(dt, state, function()
 			return self:kids(state)
-		end, Players.LocalPlayer.UserId, not busy and not outside and self.kit.me ~= nil)
+		end, Players.LocalPlayer.UserId, not quiet and not outside and self.kit.me ~= nil)
 	end
 	if cam and next(papers) then
 		look(self, cam, busy or Trip.isOpen())
@@ -521,7 +562,7 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 		if mean then mean.alt else nil
 	)
 	-- a new trip: its number rolls down once, on the first piece of road
-	if state and state.phase == "road" and not busy and self.kit.me ~= nil then
+	if state and state.phase == "road" and not quiet and self.kit.me ~= nil then
 		local plan: any = self.kit.plan
 		local p: any = if plan then (plan :: any)() else nil
 		if p and p.trip and self.told ~= p.trip then
@@ -532,9 +573,17 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 		end
 	end
 	if tab then
-		(tab.Parent :: Frame).Visible = not busy
-			and self.kit.me ~= nil
-			and UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		local input = UserInputService.PreferredInput
+		local cog = tab.Parent :: Frame
+		cog.Visible = not busy and self.kit.me ~= nil and input ~= Enum.PreferredInput.Gamepad
+		local finger = input == Enum.PreferredInput.Touch
+		if tabKey then
+			tabKey.Visible = not finger
+		end
+		local free = GuiService.TopbarInset
+		cog.Position = if finger
+			then UDim2.fromOffset(46, 108)
+			else UDim2.fromOffset(free.Min.X + 40, math.max(32, (free.Min.Y + free.Max.Y) / 2))
 	end
 	self.strip.step(dt, if drive then drive.dist else nil, if drive then drive.lead else nil)
 	Over.patience = Tune.WAIT
@@ -544,15 +593,22 @@ function Signs.step(self: Signs, dt: number, drive: { dist: number?, lead: numbe
 		local leg = if p and p.legs then p.legs[state.leg or 0] else nil
 		Over.hold = state.phase ~= "road" or (leg ~= nil and leg.wave ~= nil)
 	end
+	if not state or state.phase ~= "caught" then -- the rules stop this clock in the storm as well
+		for figure, r in (self :: any).rings or {} do
+			r.left = math.max(0, r.left - dt)
+			Over.ring(figure, r.left / r.all)
+		end
+	end
 	Over.step(dt)
 	Card.step(dt)
 	Talk.step(dt)
 	Storm.step(dt)
 	Keep.step(dt, self:busy()) -- also over the report: that is when the trip is being saved
 end
-function Signs.clear(_: Signs)
+function Signs.clear(self: Signs)
+	(self :: any).rings = nil
 	Over.clear()
-	Card.read(nil, 1)
+	Card.read(nil)
 	Dash.clear()
 	Talk.clear()
 	Sense.clear()

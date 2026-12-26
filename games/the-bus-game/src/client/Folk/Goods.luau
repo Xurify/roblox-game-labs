@@ -7,7 +7,10 @@ local Paint = require(script.Parent.Kit.Paint)
 local Carve = require(script.Parent.Carve)
 local Shape = require(script.Parent.Shape)
 local Dress = require(script.Parent.Dress)
+local Own = require(script.Parent.Own)
+local Walkie = require(script.Parent.Walkie)
 local Town = require(game:GetService("ReplicatedStorage").Shared.Town)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Goods = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
@@ -125,7 +128,7 @@ local function wrapped(): BasePart?
 	for i = from + 1, #b.p do
 		b.u[i] = v2(0.21, 0.07) -- a light spot
 	end
-	return Shape.bake(b, { smooth = 70, material = Enum.Material.Fabric, name = "Blanket" }, Goods.quilt())
+	return Shape.bake(b, { smooth = 70, of = "cloth", name = "Blanket" }, Goods.quilt())
 end
 
 local MUG = hex("F7EFDC")
@@ -142,7 +145,7 @@ local MAKE: { [string]: () -> BasePart? } = {
 				b.u[k] = v2((p.X + 0.6) * 0.42 + i * 0.13, (p.Z + 0.4 + p.Y * 0.8) * 0.42)
 			end
 		end
-		return Shape.bake(b, { smooth = 60, material = Enum.Material.Fabric, name = "Folded" }, Goods.quilt())
+		return Shape.bake(b, { smooth = 60, of = "cloth", name = "Folded" }, Goods.quilt())
 	end,
 	mug = function()
 		-- enamel with a blue rim. Origin: the middle of the mug
@@ -181,6 +184,85 @@ local MAKE: { [string]: () -> BasePart? } = {
 			b:box(v3(0.1, 0.08, 0.1), 0.03, cf(cos(a) * 0.08, 0.2, sin(a) * 0.08) * ang(0.3 * i, a, 0.2), hex("FFF4EC"))
 		end
 		return Shape.shine(b, "Cocoa", 0.05)
+	end,
+	medicine = function()
+		-- a teal bottle with a cork and a heart on its label, the spoon leans on it
+		local b = Mesh.new()
+		b:lathe({
+			v2(0, 0),
+			v2(0.15, 0),
+			v2(0.17, 0.03),
+			v2(0.17, 0.3),
+			v2(0.07, 0.4),
+			v2(0.07, 0.48),
+			v2(0, 0.48),
+		}, 18, nil, hex("3E9C94"))
+		b:lathe({ v2(0, 0.46), v2(0.075, 0.46), v2(0.085, 0.58), v2(0, 0.59) }, 12, nil, hex("C99B63"))
+		for side = -1, 1, 2 do
+			b:box(v3(0.22, 0.18, 0.02), 0.01, cf(0, 0.16, side * 0.165), hex("FFF6E0"))
+			b:blob(v3(0.1, 0.09, 0.02), 1, cf(0, 0.17, side * 0.178), hex("D9443A"))
+		end
+		b:tube({ v3(0.22, 0.02, 0), v3(0.24, 0.3, 0.01), v3(0.25, 0.44, 0.02) }, 0.02, 6, hex("E5B23C"))
+		b:blob(v3(0.12, 0.17, 0.05), 2, cf(0.255, 0.52, 0.02), hex("E5B23C"))
+		return Shape.shine(b, "Medicine", 0.06)
+	end,
+	jug = function()
+		-- the jug for the bowls of the fish: enamel like the mugs, a lip to pour from at -X, the handle at +X, a fish on both sides
+		local b = Mesh.new()
+		local blue = hex("3D6FA0")
+		b:lathe(
+			{ v2(0, 0), v2(0.2, 0), v2(0.25, 0.05), v2(0.265, 0.2), v2(0.215, 0.4), v2(0.17, 0.5), v2(0.19, 0.6) },
+			20,
+			nil,
+			MUG
+		)
+		b:lathe(
+			{ v2(0.19, 0.59), v2(0.21, 0.605), v2(0.208, 0.63), v2(0.18, 0.635), v2(0.158, 0.53), v2(0, 0.53) },
+			20,
+			nil,
+			{ blue, blue, blue, blue, hex("7CC8DC"), hex("9BDDEA") }
+		)
+		b:blob(v3(0.16, 0.12, 0.15), 2, cf(-0.2, 0.585, 0) * ang(0, 0, -0.5), MUG)
+		b:blob(v3(0.13, 0.035, 0.12), 2, cf(-0.225, 0.64, 0) * ang(0, 0, -0.3), blue)
+		b:tube(
+			Mesh.curve({ v3(0.17, 0.55, 0), v3(0.38, 0.54, 0), v3(0.42, 0.3, 0), v3(0.24, 0.15, 0) }, 5),
+			0.036,
+			7,
+			blue
+		)
+		for side = -1, 1, 2 do
+			local at = cf(0, 0.21, side * 0.262)
+			b:blob(v3(0.19, 0.12, 0.03), 2, at, hex("F2914A"))
+			for s = -1, 1, 2 do
+				b:blob(v3(0.1, 0.055, 0.025), 1, at * cf(0.115, s * 0.028, 0) * ang(0, 0, s * 0.5), hex("F6A65E"))
+			end
+			b:blob(v3(0.026, 0.026, 0.02), 1, at * cf(-0.052, 0.018, side * 0.012), Shape.INK)
+		end
+		return Shape.shine(b, "Jug", 0.05)
+	end,
+	waterfloat = function()
+		-- water that will not go into a bowl: a clear wobbly drop with small ones round it
+		local b = Mesh.new()
+		local blue = hex("4FB7D6")
+		b:blob(v3(0.52, 0.44, 0.52), 3, cf(0, 0.2, 0), blue, function(d)
+			return 1 + 0.09 * sin(d.X * 5 + 1) * cos(d.Z * 4) + 0.07 * sin(d.Y * 6)
+		end)
+		for _, d in
+			{
+				{ 0.32, -0.08, 0.05, 0.13 },
+				{ 0.36, 0.3, -0.1, 0.09 },
+				{ -0.35, 0.4, 0.08, 0.1 },
+				{ -0.2, -0.16, -0.1, 0.08 },
+			}
+		do
+			b:blob(Vector3.one * d[4], 2, cf(d[1], d[2], d[3]), blue)
+		end
+		b:blob(v3(0.1, 0.07, 0.04), 1, cf(-0.13, 0.31, -0.22) * ang(0.5, 0.5, 0.4), WHITE)
+		local part = Shape.shine(b, "WaterFloat", 0.1)
+		if part then
+			part.Transparency = 0.25
+		end
+		return part
 	end,
 	candy = function()
 		-- a wrapped storybook candy with twisted cream paper ends and warm coral stripes (matches Inside/Jar)
@@ -354,7 +436,7 @@ local MAKE: { [string]: () -> BasePart? } = {
 			)
 		end
 		b:shade({ low = 0.86, high = 1.04, under = 0.18, grain = 0.09 })
-		return Shape.bake(b, { smooth = 72, material = Enum.Material.Fabric, name = "Rag" })
+		return Shape.bake(b, { smooth = 72, of = "cloth", name = "Rag" })
 	end,
 	mop = function()
 		local b = Mesh.new()
@@ -427,11 +509,61 @@ local MAKE: { [string]: () -> BasePart? } = {
 	end,
 }
 
+-- what rolls into the aisle when somebody drives wildly (the satchel is the bag of the kid's own house, below)
+MAKE.lunchbox = function()
+	local b = Mesh.new()
+	b:box(v3(1.1, 0.62, 0.62), 0.12, cf(0, 0.34, 0), hex("D9604B"))
+	b:box(v3(1.14, 0.14, 0.66), 0.05, cf(0, 0.6, 0), hex("F7EBD0"))
+	b:tube(
+		Mesh.curve({ v3(-0.26, 0.66, 0), v3(-0.2, 0.86, 0), v3(0.2, 0.86, 0), v3(0.26, 0.66, 0) }, 4),
+		0.055,
+		6,
+		hex("1F6E6C")
+	)
+	for s = -1, 1, 2 do
+		b:box(v3(0.16, 0.2, 0.06), 0.025, cf(s * 0.3, 0.53, 0.33), hex("F0AC36"))
+	end
+	-- an apple somebody has painted on it
+	b:blob(v3(0.26, 0.25, 0.05), 1, cf(0, 0.27, 0.31), hex("F7EBD0"))
+	b:blob(v3(0.1, 0.06, 0.04), 1, cf(0.07, 0.42, 0.31) * ang(0, 0, 0.5), hex("7FAE5A"))
+	return Shape.felt(b, "Lunchbox")
+end
+MAKE.kidmug = function()
+	local b = Mesh.new()
+	b:lathe({
+		Vector2.new(0.26, 0),
+		Vector2.new(0.3, 0.06),
+		Vector2.new(0.3, 0.52),
+		Vector2.new(0.33, 0.58),
+		Vector2.new(0.28, 0.58),
+		Vector2.new(0.26, 0.1),
+		Vector2.new(0, 0.08),
+	}, 18, nil, hex("8FC9D6"))
+	b:lathe({ Vector2.new(0.31, 0.2), Vector2.new(0.31, 0.34) }, 18, nil, hex("F7EBD0"))
+	b:tube(
+		Mesh.curve({ v3(0.28, 0.46, 0), v3(0.5, 0.42, 0), v3(0.5, 0.2, 0), v3(0.28, 0.14, 0) }, 4),
+		0.05,
+		6,
+		hex("8FC9D6")
+	)
+	return Shape.felt(b, "KidMug")
+end
+function MAKE.walkie()
+	return Walkie.part(false)
+end
+function MAKE.walkie_nika()
+	return Walkie.part(true)
+end
+
 -- "bag_fam_01": the school bag of a kid from that house
 for home in Town.HOMES do
 	MAKE["bag_" .. home] = function()
 		return Dress.satchel(home)
 	end
+end
+
+for name, make in Own.MAKE do
+	MAKE[name] = make
 end
 
 local function template(name: string): BasePart?
@@ -478,7 +610,7 @@ local function buildExtinguisherExtras(model: Model, body: BasePart)
 
 	local fill = Instance.new("Part")
 	fill.Name = "ChargeFill"
-	fill.Material = Enum.Material.Neon
+	Surface.put(fill, "glow")
 	fill.Color = Color3.fromRGB(142, 232, 202)
 	fill.Size = v3(0.082, 0.58, 0.034)
 	fill.Anchored, fill.CanCollide, fill.CanTouch, fill.CanQuery, fill.CastShadow = true, false, false, false, false
@@ -487,7 +619,7 @@ local function buildExtinguisherExtras(model: Model, body: BasePart)
 
 	local glass = Instance.new("Part")
 	glass.Name = "ChargeGlass"
-	glass.Material = Enum.Material.Glass
+	Surface.put(glass, "glass")
 	glass.Color = Color3.fromRGB(224, 246, 250)
 	glass.Transparency = 0.62
 	glass.Size = v3(0.095, 0.6, 0.018)
@@ -498,7 +630,7 @@ local function buildExtinguisherExtras(model: Model, body: BasePart)
 
 	local needle = Instance.new("Part")
 	needle.Name = "GaugeNeedle"
-	needle.Material = Enum.Material.SmoothPlastic
+	Surface.put(needle, "plain")
 	needle.Color = Color3.fromRGB(42, 34, 42)
 	needle.Size = v3(0.022, 0.11, 0.016)
 	needle.Anchored, needle.CanCollide, needle.CanTouch, needle.CanQuery, needle.CastShadow =
@@ -568,13 +700,30 @@ local OF: { [string]: { string } } = {
 	blanket = { "folded" },
 	cocoa = { "mug", "cocoa" },
 	candy = { "candy" },
+	medicine = { "medicine" },
+	water = { "jug" },
 	extinguisher = { "extinguisher" },
 	rag = { "rag" },
 }
 function Goods.thing(what: string): Model
 	local m = Instance.new("Model")
 	m.Name = what
-	for _, name in OF[what] or { if MAKE[what] then what else "part" } do
+	-- something that belongs to a kid: "kite_fam_01"
+	local own = Own.pieces(what)
+	for _, x in own or {} do
+		local p, off = Goods.part(x.name)
+		if p then
+			local k = x.size or 1
+			p.Size *= k
+			p.CFrame = x.at * cf(off.Position * k)
+			if x.home then
+				p.Color = Own.colour(what)
+			end
+			p.Parent = m
+			m.PrimaryPart = m.PrimaryPart or p
+		end
+	end
+	for _, name in if own then {} else OF[what] or { if MAKE[what] then what else "part" } do
 		local p, off = Goods.part(name)
 		if p then
 			p.CFrame = off * cf(0, if what == "cocoa" then 0.19 else 0, 0)

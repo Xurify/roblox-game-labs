@@ -10,7 +10,7 @@ local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
 
 local Settings = {}
-Settings.values = { sound = 0.8, mouse = 0.4, calm = 0 }
+Settings.values = { sound = 0.5, mouse = 0.4, calm = 0 }
 Settings.changed = function(_: { [string]: number }) end
 type Hooks = { sound: (number) -> (), hold: (boolean) -> () }
 local hooks: Hooks

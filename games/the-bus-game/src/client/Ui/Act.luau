@@ -4,6 +4,7 @@ world (the owner, docs/playtest-1.md, A7). The thing you mean gets a warm rim, s
   Act.build(parent)
   Act.step(dt, target?, one, two)    target = { icon, alt?, at, rim?, note? } from Ride. one, two = the keys, "" for a finger.
                                      note = what stands behind the words: a price, how much is left
+  Act.lift(y?)                       stands higher for a while (over the control panel), nil = back in its place
   Act.work(done)                     0 to 1: a bar under the words fills while you hold
   Act.picture(icon)                  picture and enamel for the thumb buttons ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,9 +19,22 @@ export type Target = { icon: string, alt: string?, at: Vector3, rim: Instance?, 
 
 local PICTURE: { [string]: { string } } = {
 	drive = { "wheel" },
+	yard_sit = { "sit" },
+	yard_wheel = { "wheel" },
+	yard_drive = { "wheel", "badge_green" },
+	yard_stand = { "sit" },
+	yard_shut = { "do_lock" },
+	yard_open = { "do_lock" },
+	yard_invite = { "wave" },
+	yard_alone = { "wheel" },
 	card_stop = { "stop", "badge_red" },
 	card_accept = { "wave", "badge_green" },
+	caller_yes = { "wave", "badge_green" },
+	caller_no = { "stop", "badge_red" },
 	grab = { "paw", "badge_red" },
+	grab_kid = { "paw", "badge_red" },
+	check_card = { "book", "badge_green" },
+	leave = { "wave" },
 	carry = { "paw", "badge_green" },
 	lead_kid = { "paw" },
 	putdown = { "paw" },
@@ -33,12 +47,24 @@ local PICTURE: { [string]: { string } } = {
 	stand = { "sit" },
 	candy = { "candy", "badge_green" },
 	candy_take = { "candy" },
+	medicine_take = { "bottle" },
+	medicine_give = { "bottle", "badge_green" },
 	break_fight = { "paw" },
 	wake = { "bell" },
 	cake_fix = { "paw", "badge_green" },
 	wipe = { "mop" },
+	case_take = { "pencil" },
+	draw_give = { "pencil", "badge_green" },
+	draw_take = { "take", "badge_green" },
+	draw_pencil = { "pencil" },
+	draw_sharpen = { "pencil", "badge_green" },
+	draw_light = { "relight" },
+	draw_hang = { "take", "badge_green" },
 	lap_take = { "take" },
 	lap_give = { "take", "badge_green" },
+	own_take = { "take" },
+	own_give = { "take", "badge_green" },
+	shelf_put = { "shelfup", "badge_green" },
 	ext_take = { "spray" },
 	spray = { "spray" },
 	exting = { "spray", "badge_red" },
@@ -53,17 +79,46 @@ local PICTURE: { [string]: { string } } = {
 	cocoa_take = { "cocoa" },
 	cocoa_pour = { "drop" },
 	cocoa_give = { "cocoa", "badge_green" },
+	pump = { "jug" },
+	bowl_fill = { "bowl", "badge_green" },
 	window_shut = { "window" },
 	window_open = { "window" },
 	curtain_shut = { "curtain" },
 	curtain_open = { "curtain" },
 	mop_take = { "mop" },
+	broom_take = { "broom" },
+	rag_take = { "mop" },
+	sweep = { "broom" },
+	wipe_seat = { "mop" },
+	hatch_open = { "hatch", "badge_green" },
+	hatch_shut = { "hatch" },
+	rope_throw = { "rope", "badge_green" },
+	rope_pull = { "rope", "badge_green" },
 	lever_wheels = { "lever" },
 	lever_boat = { "lever" },
 	lever_up = { "lever" },
 	lights_off = { "switch" },
 	lever_sub = { "lever" },
-	lever_wings = { "lever" },
+	lever_blimp = { "lever" },
+	burner = { "relight", "badge_green" },
+	sew = { "bolt", "badge_green" },
+	strap = { "rope", "badge_green" },
+	sack = { "carry", "badge_green" },
+	lever_home = { "lever" },
+	lever_stay = { "lever" },
+	story_give = { "take", "badge_green" },
+	gift_take = { "take", "badge_green" },
+	story_crumbs = { "candy" },
+	story_punch = { "bolt" },
+	story_clasp = { "paw" },
+	story_tape = { "take" },
+	story_hang = { "take", "badge_green" },
+	story_lamp = { "paw", "badge_green" },
+	story_proof = { "take" },
+	story_drawing = { "take" },
+	story_back = { "paw", "badge_green" },
+	story_keep = { "heart" },
+	story_tell = { "bell" },
 	aloft = { "paw", "badge_green" },
 	mend = { "bolt", "badge_green" },
 	mud_push = { "shove" },
@@ -72,6 +127,33 @@ local PICTURE: { [string]: { string } } = {
 	buy = { "coin", "badge_green" },
 	getup = { "heart", "badge_green" },
 	getup_self = { "heart", "badge_green" },
+	panel = { "switch" },
+	heat_on_1 = { "switch", "badge_green" },
+	heat_off_1 = { "switch" },
+	heat_on_2 = { "switch", "badge_green" },
+	heat_off_2 = { "switch" },
+	heat_on_3 = { "switch", "badge_green" },
+	heat_off_3 = { "switch" },
+	heat_on_4 = { "switch", "badge_green" },
+	heat_off_4 = { "switch" },
+	heat_on_5 = { "switch", "badge_green" },
+	heat_off_5 = { "switch" },
+	panel_back = { "take" },
+	shut_all = { "window" },
+	lock = { "wheel", "badge_green" },
+	unlock = { "wheel" },
+	head_on = { "relight", "badge_green" },
+	head_off = { "relight" },
+	wipe_glass = { "window", "badge_green" },
+	bolt_on = { "hatch", "badge_green" },
+	bolt_off = { "hatch" },
+	radio_on = { "music", "badge_green" },
+	radio_off = { "music" },
+	red = { "paw" },
+	fuse = { "bolt", "badge_red" },
+	pick = { "take" },
+	["return"] = { "take", "badge_green" },
+	paw = { "paw", "badge_green" },
 	storm_pull = { "rope", "badge_green" },
 }
 function Act.picture(icon: string): (string, string)
@@ -210,6 +292,15 @@ function Act.build(parent: Instance)
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Enabled = false
 	rim.Parent = parent
+end
+
+-- somewhere else for a while, as a share of the screen: the control panel lies where the words stand. nil = back in their place
+local lifted: number? = nil
+function Act.lift(y: number?)
+	if y ~= lifted and holder then
+		lifted = y
+		holder.Position = UDim2.fromScale(0.5, y or 0.79)
+	end
 end
 
 function Act.press()

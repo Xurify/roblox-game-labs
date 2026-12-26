@@ -18,7 +18,7 @@ Three testers played the plan on paper, each on their own: a co-op designer (2,0
 | Work outside: 20 s alone, 10 s for two, no more for three | Then going together or leaving somebody inside is a real choice | paper | all troubles have the same length |
 | Needs every 10, 5.5, 3, 2.3 s for 1 to 4 players | One rate gave one player 3.2 open jobs and three players 0.46 | 10, 5.5 and 3 from 2,000 simulated legs; 2.3 is a guess | to be measured again with the real rules |
 | Roads of 15 to 35 s, two homes, Lantern House last | With 40 to 60 s and six homes a trip was 8:50 to 11 min and flat after the storm | paper, arithmetic of all three | less looking out of the window |
-| Homes known by one colour and one mark | "Who lives here?" after four minutes. The marks are all different, so nobody needs to see colours | paper; the marks are checked by a test | |
+| Homes known by one colour and one mark (replaced on 2026-12-25 by a number, see `decisions-signs.md`) | "Who lives here?" after four minutes. The marks are all different, so nobody needs to see colours | paper; the marks are checked by a test | |
 | A pedal: slow at the kerb, kids only on the right, a friend catches them | At 46 studs a second a kid is in reach for 0.35 s, and there is only one door | arithmetic | alone the bus has to stop |
 | Nobody at the wheel: it goes on at 60 %, for ever | The bus left the road after 12 s, a catch alone took 13 | paper | driving matters less |
 | The world never moves while somebody is outside; horn, 3 s, rope | The bus stands still and only the picture moves, so a player outside would stand on a road that slides through his legs | how our road works, `decisions-road.md` | no hanging on a rope behind a moving bus |
@@ -130,7 +130,7 @@ Asked for by the owner. The details are in `wear.md`.
 | Marge is a woman with a body and an office in Lou's hall | The owner. Until now nobody could see her | the owner | one more figure and room |
 | A boss who rides along, never punishes, and does not believe in aliens | The owner wants somebody who checks on us. In Animal Hospital Dr. Harlow [grades each shift](https://allthings.how/every-animal-hospital-character-in-roblox-explained/); ours is in the way while you work, and may be an alien himself | page read; that it is fun is a guess | another interruption, so only every fifth trip and never together with a danger |
 | Nikita (was Kevin) gets a decision in front of the boss, and both answers are good | What people remember of [Barney](https://allthings.how/barney-in-animal-hospital-every-request-and-both-police-endings/) is the decision. There one answer pays and the other does not, here both lead to a joke that stays | two pages read, they disagree about the shifts he comes in | with strangers one player may decide for all; a cocoa within 5 s stops it |
-| Sleeping kids are carried home instead of woken | In [the biggest Animal Hospital video](https://www.youtube.com/watch?v=8jpDxbX7t00) two of the four most replayed moments are carrying somebody who fainted. With us it is the heart of the game | YouTube's own curve and the pictures at those times | costs a pair of hands at a stop; stops may get longer |
+| ~~Sleeping kids are carried home instead of woken~~ Changed on 2026-12-24: nudged awake and walked home by the paw, see above | In [the biggest Animal Hospital video](https://www.youtube.com/watch?v=8jpDxbX7t00) two of the four most replayed moments are carrying somebody who fainted. With us it is the heart of the game | YouTube's own curve and the pictures at those times | costs a pair of hands at a stop; stops may get longer |
 | Every danger has a second, kinder answer that nobody tells you | About one in six of 760 top comments under Animal Hospital videos is a tip | counted with a word list, so roughly | more to build for each danger |
 | Friends can foam and box each other | Two of the replayed moments are friends' mistakes | the same | can annoy with strangers: 2 s, no loss, once in 10 s |
 | No AI pictures in the game | Animal Hospital's developer [had to apologise](https://www.gosugamers.net/entertainment/news/79296-roblox-s-animal-hospital-developer-apologises-for-using-ai-in-the-game-s-latest-update) | page read | our words are written with AI: the owner decides before release |
@@ -332,6 +332,8 @@ The owner, about the field guide: "Some of the animals arms in the guide look me
 
 Measured last: 18 of 288 poses over 5% (194 before), none deeper than 0.05 studs (146 before).
 ### 2026-12-24: trips 16 to 20, the bus flies
+**The wings were replaced by the blimp on 2026-12-25: [`decisions-blimp.md`](decisions-blimp.md).** The town in the sky, the floating kids and trip 20 stay as described here.
+
 The story already had wings and the fakes' broken bus for this stage ([`story.md`](story.md)); this is how they were built. The rules are in `Sim/SkyWay` and `Sim/Air`, so that the plans of trips 1 to 15 are never touched: a finished plan is lifted into the air, or left alone.
 
 | Choice | Why | How strong | Against it |
@@ -380,7 +382,7 @@ What `story.md` promises for trip 21: a twist on every trip, two from trip 30, o
 | Power cut: a lamp burns 120, 90, 75 or 60 s for 1 to 4 players, then you light it again. Kids get scared in the dark, but they do not complain about it at home | Lamps are your lives in the storm, so now you choose which rows stay lit. With the normal rule, 14 s in a dark row was a complaint and five calls ended the trip at the last stop | simulated, 120 trips alone: 109 finished before, 120 after, 653 s against 643 s without a twist | lots of small jobs for one player |
 | Asleep: kids nod off, a bump or the horn wakes them. At most two are carried at a stop, three at Lantern House | Carrying takes both paws. More than that was only walking | simulated | |
 | Class trip: real twins, who want the same thing at the same moment | Two alike was always a sign of a fake. Today it is not | guess | |
-| Bags: a bag has the mark of a house, brothers and sisters may have each other's | Two bags that look the same must count as the same, or the game says no and nobody knows why | our own rule, spec | |
+| Bags: a bag has the number and colour of a house (until 2026-12-25 its mark), brothers and sisters may have each other's | Two bags that look the same must count as the same, or the game says no and nobody knows why | our own rule, spec | |
 | Fakes: more fake cards, and three kids under the tree instead of one | More looking at the door. The three pay 12 coins each, not 25 | simulated | |
 | From trip 21 on: wheels to the school, the boat for two stops, then under water | `story.md`: "changes in the middle of the trip, all of them". Between the two levers lies an ordinary road, so no two roads in a row are alike | simulated, all nine twists | the submarine stage said "from 13 on everything is deep"; that now ends at 20 |
 | Fog: the mirror mists up after 30 s. Wipe it, or leave a window open | An open window makes kids cold, so both ways cost something | simulated | |
@@ -443,3 +445,29 @@ The owner wants 240 pictures a second and a world that is as pretty as before. L
 Pictures, before on the left: `docs/pictures/speed/frame-*.jpg`. Count again with `scripts/bench_speed/census.sh <place> <out> tour` and `pairs.py`.
 
 **240 pictures a second is not reached or proven.** The hidden Studio stops at 60 and does not tell how long the graphics card takes. On the quiet PC the main thread needed 5.7 ms for a middle frame of trip 1 and 10.6 ms of trip 6, half of it background building that takes more when frames are long; 240 leaves 4.17 ms.
+
+## The look of the mock-ups (2026-12-25)
+Everything about it, with the measurements and links: [`look.md`](look.md), "One place for every surface", "Light like the mock-up", "Colours and shapes". Nobody has seen it in Roblox yet.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Every surface comes from one table, in four versions, with a switch in Studio | Three guesses about the material were wrong. The next one has to be one word to change | the owner's brief | one more thing to know when you build a shape |
+| Default: a see-through skin of our own (C), and `Cardboard` when the engine refuses it | [Overlay shows the part's own colour where the map is see-through](https://create.roblox.com/docs/art/modeling/surface-appearance#overlay), and [the vertex colours tint that](https://devforum.roblox.com/t/surfaceappearence-colormap-does-not-respect-baked-vertex-colors/985602) | documentation and two forum threads; about 75 % | a roughness map alone gave white spots here, nobody knows why |
+| `Cardboard` and not `Rubber` for B | Fewest spread of colour and rougher; measured in Roblox's own pictures | measured | its picture is darker than plaster |
+| No knit, threads, brush strokes, hairs | "coats and hats have none", and the mock-up has none | the owner's brief | tartans went as well (back since 26 December, next table) |
+| More light in the shadow, weaker lamps, half the contrast | Dark mahogany was black, yellow burnt out | arithmetic on one real picture | **Guess** until photographed |
+| Mirror and portraits show things without the skin | [Painted colours do not always show in a ViewportFrame](https://devforum.roblox.com/t/viewport-issues-with-vertex-color/4433191) | one report | in the mirror a coat is a trace less matt |
+| Trees in three soft tones instead of a picture of leaves | From the road the picture was noise that shone at the edges | seen in our own drawings | close up a crown is plainer |
+
+**Dropped:** `TintMask` (it does not take the colour of the part), a `MaterialVariant` (its pictures cannot be set by a script while the game runs, so it would need uploads).
+
+## The second round on the look (2026-12-26)
+The owner's brief: [`briefs/cloud-beauty-two.md`](briefs/cloud-beauty-two.md). Drawn outside Roblox by our own code, nobody has seen it in Roblox yet.
+
+| Choice | Why | How strong | Against it |
+|---|---|---|---|
+| Tartans and stripes are back, as flat ink in the colour map of their own matt skin | They belong to a character, the grain does not. A shape can wear only one `SurfaceAppearance`, so the ink has to lie in the skin | the owner's brief; [somebody showed vertex colours through a half see-through map](https://devforum.roblox.com/t/vertex-coloring-support-for-surfaceappearance/3981469) | 1 MB of pictures |
+| Not in the vertex colours | Six bands with sharp edges around a coat need some 4,000 triangles for each kid, a picture needs none | counted | needs memory for a picture; without it the coat is plain |
+| Hitchhiker and Tapper are animals now, a llama and a greyhound | They were the last human faces in the game, with whites in the eyes and a moustache. "Dislikes: uncanny or human faces, white in the eyes" | the owner's brief of 25 December, newer than `decisions-folk.md`, which had left their eyes as they were | which animals: **Guess**. They are a little less strange |
+| The Other Bus is night blue instead of nearly black | A hole in the shape of a bus is no bus | seen in our own drawing | **Guess** for the light of the game |
+| Crowns are an eighth darker below than in the middle, once. Before, three layers of dark lay on each other | One stands under them, and there the engine gives no sun | seen in our own drawings | against real light, which is darkest there |

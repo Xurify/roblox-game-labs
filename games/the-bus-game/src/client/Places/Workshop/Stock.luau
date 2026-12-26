@@ -513,6 +513,25 @@ make.rackfan = {
 		b:box(v3(0.4, 0.3, 1.4), 0.06, cf(0, -1.1, 0.6), IRON)
 	end,
 }
+make.fuse4 = {
+	wood = function(b: B)
+		b:box(v3(2.5, 1.9, 0.3), 0.14, cf(0, 0, 0.15), PINE)
+		b:box(v3(2.2, 0.8, 0.12), 0.05, cf(0, 0.32, 0.34), TEAL)
+		b:box(v3(1.1, 0.42, 0.1), 0.045, cf(0, -0.5, 0.33), CREAM)
+	end,
+	metal = function(b: B)
+		-- three small lamps and the new one, bigger than them all
+		for i = 0, 3 do
+			local r = if i == 3 then 0.3 else 0.19
+			b:lathe(
+				{ v2(r, 0), v2(r, 0.1), v2(r * 0.8, 0.2), v2(r * 0.4, 0.28), v2(0, 0.3) },
+				16,
+				cf(-0.8 + i * 0.48 + (if i == 3 then 0.12 else 0), 0.32, 0.4) * ang(pi / 2, 0, 0),
+				if i == 3 then GOLD else CORAL
+			)
+		end
+	end,
+}
 make.rackup = {
 	wood = function(b: B)
 		-- hangs flat on two ropes that run over a wheel
@@ -719,6 +738,12 @@ Stock.PARTS = {
 		bus = RACK,
 		size = v3(4.2, 3, 2.4),
 		chalk = { rect(RACK * cf(0, -0.2, 2.5), 4.6, 3.6) },
+	},
+	fuse4 = {
+		wall = wall(F + 10.6, -13.7, OUT),
+		bus = BusPlan.PANEL * cf(0, 0.7, 0),
+		size = v3(2.6, 2, 0.8),
+		chalk = { rect(side(9.5, 5.4, -21), 2.4, 1.6, 0.4) },
 	},
 	rackup = {
 		wall = cf(28.4, F + 15.4, 5.5) * ang(0, -pi / 2, 0),

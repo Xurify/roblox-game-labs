@@ -517,18 +517,22 @@ do
 		Shape.bump(-0.45, 0.06, -0.9, -0.05, 0.09),
 	})
 	E.skull = SKULL
+	-- a pale heart around the eyes like the owl kids have, and dark hair combed back from it into her bun
 	local function paint(d: Vector3): Color3
-		local col = FEATHER
-		local speck = math.noise(d.X * 7, d.Y * 9, d.Z * 7)
-		col = col:Lerp(DARK, 0.45 * clamp((speck - 0.1) * 9, 0, 1)):Lerp(PALE, 0.5 * clamp((-speck - 0.18) * 9, 0, 1))
-		-- the two discs around the eyes, ring in ring; they run into each other over the beak, the same on both sides
-		local m = 0
-		for s = -1, 1, 2 do
-			m = max(m, Shape.near(d, v3(s * 0.46, 0.06, -0.9).Unit, 0.13))
+		local x, y = abs(d.X), d.Y
+		local h = -1
+		if d.Z < -0.05 then
+			local k = clamp((y + 0.74) / 0.8, 0, 1)
+			h = max(0.5 - math.sqrt((x - 0.38) ^ 2 + (y - 0.12) ^ 2), math.min(0.84 * k ^ 0.7 - x, 0.1 - y))
 		end
-		local disc = clamp((m - 0.3) * 14, 0, 1)
-		col = col:Lerp(PALE:Lerp(FEATHER, 0.3 * (0.5 + 0.5 * sin(m * 44))), disc)
-		return col:Lerp(DARK, 0.8 * clamp(1 - abs(m - 0.3) * 22, 0, 1) * clamp((abs(d.X) - 0.12) * 9, 0, 1))
+		local hair = clamp((y - 0.22 + 0.16 * clamp(d.Z, -1, 1)) * 7, 0, 1)
+		local col = FEATHER:Lerp(DARK, 0.85 * hair)
+		col = col:Lerp(DARK, 0.5 * clamp(1 - abs(h + 0.03) / 0.075, 0, 1))
+		col = col:Lerp(PALE, clamp(h / 0.05, 0, 1))
+		for s = -1, 1, 2 do
+			col = col:Lerp(hex("EBA58C"), clamp(Shape.near(d, v3(s * 0.7, -0.38, -0.7).Unit, 0.024) * 1.1, 0, 0.6))
+		end
+		return col
 	end
 	local wear: Dress.Outfit = {
 		cloth = "knit",
@@ -551,7 +555,7 @@ do
 			eyes = E,
 			mouth = v3(0, 0.62, -0.86),
 			nose = v3(0, 0.72, -1.0),
-			brow = v3(0.44, 1.44, -0.72),
+			brow = v3(0.44, 1.38, Shape.front(SKULL, 0.44, 1.38) - 0.03),
 			jaw = cf(0, 0.7, -0.8),
 			face = 0.95,
 			stride = 1.4,
@@ -592,17 +596,16 @@ do
 		jobs = function()
 			local function tuft(s: number): Mesh.Builder
 				local b = Mesh.new()
-				for i = 0, 3 do
-					Carve.tuft(
-						b,
-						v3(s * i * 0.05, -0.08, i * 0.05),
-						v3(s * (0.25 + i * 0.22), 1, 0.1 * i),
-						0.52 - i * 0.07,
-						0.15,
-						FEATHER,
-						DARK
+				-- two round feathers, one in front of the other: soft, and they grow out of the hair
+				for i = 0, 1 do
+					b:blob(
+						v3(0.3 - i * 0.05, 0.62 - i * 0.14, 0.2),
+						3,
+						ang(0, 0, -s * (0.42 + i * 0.5)) * cf(0, 0.12, i * 0.05),
+						DARK:Lerp(FEATHER, i * 0.45)
 					)
 				end
+				b:shade({ low = 0.95, high = 1.03, grain = 0.02, under = 0.06 })
 				return b
 			end
 			return Big.join(
@@ -632,18 +635,6 @@ do
 						make = function()
 							local b = Mesh.new()
 							Shape.sculpt(b, SKULL.size, 4, SKULL.at, SKULL.bumps, paint)
-							for i = 0, 11 do
-								local a = (i - 5.5) * 0.34
-								Carve.tuft(
-									b,
-									v3(sin(a) * 0.76, 0.24, -cos(a) * 0.6),
-									v3(sin(a), -0.55, -cos(a)),
-									0.36,
-									0.13,
-									FEATHER,
-									PALE
-								)
-							end
 							b:shade({ low = 0.92, high = 1.05, grain = 0.03, under = 0.12 })
 							-- a small hooked beak between the eyes
 							b:blob(v3(0.3, 0.42, 0.42), 3, cf(0, 0.78, -0.94) * ang(0.35, 0, 0), BEAK, function(d)
@@ -660,10 +651,13 @@ do
 								table.insert(rim, rim[1])
 								b:tube(rim, 0.026, 5, hex("F0C668"))
 								b:tube(
-									Mesh.curve(
-										{ at * v3(s * 0.27, 0, 0), v3(s * 0.98, 0.52, -0.36), v3(s * 0.96, 0.16, 0.1) },
-										6
-									),
+									Mesh.curve({
+										at * v3(s * 0.27, 0, 0),
+										v3(s * 1.0, 0.56, -0.4),
+										v3(s * 0.96, 0.24, 0.12),
+										v3(s * 0.6, 0.0, 0.42),
+										v3(0, -0.06, 0.52),
+									}, 6),
 									0.018,
 									5,
 									hex("F0C668")
@@ -676,9 +670,10 @@ do
 								hex("F0C668")
 							)
 							-- a bun with a pencil through it
-							b:blob(v3(0.7, 0.56, 0.66), 3, cf(0, 1.78, 0.2), DARK, Mesh.rough(0.04, 5, 2))
-							b:tube({ v3(-0.52, 1.7, 0.16), v3(0.52, 1.92, 0.2) }, 0.045, 6, hex("D9604B"))
-							b:tube({ v3(0.52, 1.92, 0.2), v3(0.62, 1.94, 0.204) }, 0.035, 6, hex("F6E0B8"))
+							b:blob(v3(0.7, 0.6, 0.66), 4, cf(0, 1.84, 0.16), DARK:Lerp(FEATHER, 0.12))
+							Shape.ring(b, 1.66, 0.27, 0.25, 0.05, wear.trim, 0.16, 0, 7)
+							b:tube({ v3(-0.52, 1.76, 0.12), v3(0.52, 1.98, 0.16) }, 0.045, 6, hex("D9604B"))
+							b:tube({ v3(0.52, 1.98, 0.16), v3(0.62, 2.0, 0.164) }, 0.035, 6, hex("F6E0B8"))
 							return Shape.felt(b, "Head")
 						end,
 					},

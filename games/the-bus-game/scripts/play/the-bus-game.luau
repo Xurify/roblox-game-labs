@@ -334,7 +334,10 @@ return function(Lab)
 			return go(Vector3.new(14, 0, -16), 1.4) and false -- off the steps first, not into the edge of the door
 		end
 		if inside then
-			to = Vector3.new(math.clamp(to.X, -4, 4), 0, math.clamp(to.Z, -19, 19))
+			to = BusPlan.stand(Vector3.new(to.X, 0, math.clamp(to.Z, -19, 19)))
+			if math.abs(p.X) > BusPlan.AISLE_X and BusPlan.stand(p).X ~= p.X and math.abs(p.Z) < 18 then
+				return go(Vector3.new(0, 0, p.Z), 1.5) and false -- got up from a bench: out from between the rows first
+			end
 			if math.abs(p.Z - to.Z) > 4 and math.abs(p.X) > 2.4 then
 				return go(Vector3.new(0, 0, p.Z + (to.Z > p.Z and 2 or -2)), 1) and false
 			end
@@ -558,7 +561,7 @@ return function(Lab)
 	local handoverPause = 0
 	local watchUntil = 0
 	local watchPos: Vector3? = nil
-	local RACK = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(1, 4.4, 0)
+	local RACK = (BusPlan.SEATS[1].at.Position + BusPlan.SEATS[2].at.Position) / 2 + Vector3.new(-0.3, 4.4, 0)
 	local function board()
 		-- the door: whoever shows a strange card is stopped
 		local s = Ride.now()
@@ -575,7 +578,7 @@ return function(Lab)
 		for _, w in stop.waiting do
 			local spot = s.cards[w.rider.id]
 			if spot and not (s.figures[w.rider.id] and s.figures[w.rider.id].seat) then
-				local at = BusPlan.CARD_SPOTS[stop.kind == "rescue" and 2 or spot] + Vector3.new(0, 1.8, 0)
+				local at = BusPlan.cardSpot(stop, spot) + Vector3.new(0, 1.8, 0)
 				local fake = (w.card.alive or w.card.line) and stop.kind ~= "rescue"
 				if OPTIONS.refuseReal and s.state.leg == 1 and w.rider.id == 1 then
 					if use(at, "card_stop", true) then
@@ -876,7 +879,7 @@ return function(Lab)
 		end
 		if s.pull then
 			local icon = s.pull == "dry" and "lever_wheels"
-				or s.pull == "air" and "lever_wings"
+				or s.pull == "air" and "lever_blimp"
 				or s.pull == "dive" and "lever_sub"
 				or s.state.water == "dive" and "lever_up"
 				or "lever_boat"
@@ -895,7 +898,19 @@ return function(Lab)
 						-- two real kids can be alike too: grabbed twice and still there, then it is one
 						if (seen[a] or 0) < 2 then
 							shot("two-alike")
-							if use(BusPlan.SEATS[a.seat].at.Position + Vector3.new(0, 1.6, 0), "grab", true) then
+							local spot = BusPlan.SEATS[a.seat].at.Position + Vector3.new(0, 1.6, 0)
+							local looks = false
+							for _, c in s.state.checks or {} do
+								looks = looks or c.by == me
+							end
+							if not looks then
+								if not use(spot, "check_card") then
+									use(spot, "check_card", true)
+								end
+								return true
+							end
+							shot("check-card")
+							if use(spot, "grab_kid") then
 								seen[a] = (seen[a] or 0) + 1
 								Lab.log("GRABS", a.id, "beside", a == f and o.id or f.id)
 							end
@@ -1136,7 +1151,7 @@ return function(Lab)
 			end
 		end)
 	end
-	-- the wings going out, and what the driver sees up there
+	-- the balloon filling, and what the driver sees up there
 	tell.OnClientEvent:Connect(function(what, d)
 		if what == "mode" and d.pull == "done" then
 			for i = 1, 4 do

@@ -29,6 +29,39 @@ local PUSH: { [string]: (list: { Shape.Bump }) -> () } = {
 	fox = function(list)
 		Shape.pair(list, 0.42, 0.85, -0.3, 0.2, 0.012)
 	end,
+	goldfish = function(list)
+		Shape.pair(list, 0.94, 0.06, 0.02, 0.09, 0.03)
+	end,
+	pufferfish = function(list)
+		Shape.pair(list, 0.94, 0.1, 0.02, 0.12, 0.03)
+		Shape.pair(list, 0.5, 0.78, 0.2, 0.05, 0.018)
+	end,
+	seahorse = function(list)
+		table.insert(list, Shape.bump(0, -0.2, -0.98, 0.2, 0.035))
+		table.insert(list, Shape.bump(0, 1, 0, 0.12, 0.018))
+	end,
+	cat = function(list)
+		Shape.pair(list, 0.62, 0.76, -0.05, 0.17, 0.012)
+	end,
+	mouse = function(list)
+		Shape.pair(list, 0.8, 0.6, 0.05, 0.26, 0.03)
+	end,
+	owl = function(list)
+		Shape.pair(list, 0.55, 0.82, 0.02, 0.11, 0.009)
+		table.insert(list, Shape.bump(0, -0.12, -1, 0.1, 0.012))
+	end,
+	cow = function(list)
+		Shape.pair(list, 0.86, 0.38, 0.05, 0.16, 0.016)
+		Shape.pair(list, 0.5, 0.86, 0.02, 0.09, 0.006)
+		table.insert(list, Shape.bump(0, -0.26, -0.97, 0.13, 0.05))
+	end,
+	frog = function(list)
+		Shape.pair(list, 0.5, 0.8, -0.3, 0.2, 0.03)
+	end,
+	shark = function(list)
+		table.insert(list, Shape.bump(0, 1, 0.06, 0.24, 0.02)) -- the fin
+		Shape.pair(list, 0.96, -0.12, 0.1, 0.06, 0.03)
+	end,
 	duckling = function(list)
 		table.insert(list, Shape.bump(0, -0.16, -1, 0.24, 0.045))
 		table.insert(list, Shape.bump(0.06, 1, -0.1, 0.13, 0.012))
@@ -300,7 +333,7 @@ local function carved(lit: boolean): BasePart?
 	end
 	return Shape.bake(b, {
 		smooth = 60,
-		material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+		of = if lit then "glow" else "sweet",
 		name = if lit then "Glow" else "Face",
 	})
 end
@@ -434,6 +467,7 @@ function Costume.wrap(kid: any): any
 		size = size,
 		turn = 0.36,
 		iris = 0.86,
+		full = true, -- a small bead would get lost in the hole
 		tip = -0.05,
 		skull = Shape.skull(k.size * 1.018, k.at, bumps),
 	}
@@ -445,6 +479,7 @@ function Costume.wrap(kid: any): any
 		size = v3(size.X * 1.28, size.Y * 1.26, size.Z),
 		turn = e.turn,
 		iris = 1,
+		full = true,
 		tip = e.tip,
 		skull = k,
 	}
@@ -456,6 +491,7 @@ function Costume.wrap(kid: any): any
 	rig.shoulder = v3(0.52, 0.42, -0.16)
 	rig.arm, rig.foreLong = 0.9, nil
 	rig.wingArm = nil
+	rig.capBall = nil -- a bowl would be under the sheet: nobody sees it
 	rig.trunk = nil -- its arms come out from under a sheet
 	rig.mouth = v3(0, 0.3, -0.85)
 	rig.nose = v3(0.03, 0.42, -0.86)

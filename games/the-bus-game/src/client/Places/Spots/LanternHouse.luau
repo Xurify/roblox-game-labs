@@ -90,6 +90,7 @@ function Spot.tower(s: Set)
 			end
 		end, nil, { low = 0.8, high = 1.04, under = 0.2, grain = 0.05 })
 		if k == 1 or k == -1 then
+			table.insert(s.panes, { at * cf(0, 5.4, 0.8), 2.6, 3.8 })
 			s:put("wood", function(b)
 				b:box(v3(3.4, 4.6, 0.6), 0.16, at * cf(0, 5.4, 0.1), IRON)
 			end)
@@ -592,11 +593,12 @@ function Spot.yard(s: Set)
 	end
 end
 
-function Spot.carve(s: Set, _: Color3, _: string)
+function Spot.carve(s: Set, amber: Color3, mark: string)
 	Spot.tower(s)
 	Spot.porch(s)
 	Spot.wings(s)
 	Spot.yard(s)
+	Yard.mailbox(s, cf(-4.1, 0, 8.8), amber, mark)
 end
 
 -- a string of lanterns between two points that hangs through: one mesh, it swings around the line between its ends
@@ -640,7 +642,7 @@ Spot.STRINGS = {
 function Spot.pieces(amber: Color3, mark: string): { [string]: () -> MeshPart? }
 	local list: { [string]: () -> MeshPart? } = {
 		Door = function()
-			return House.leaf(c(196, 110, 52), TRIM, Marks.of(mark))
+			return House.leaf(amber, TRIM, Marks.of(mark))
 		end,
 		Lantern = Bits.lanternOf(1.5, c(255, 206, 128)),
 		Shield = function()

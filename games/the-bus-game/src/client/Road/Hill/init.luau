@@ -35,7 +35,6 @@ local WALK = -1.44 -- everybody steps on -1.5
 local LOW = -2.1
 local RAIL = Scenes.DECK
 local SUN = v3(-0.88, 0.27, -0.46).Unit
-local MATT = Enum.Material.Concrete -- under a painted picture it only takes the shine away
 
 local kit: { [string]: MeshPart } = {}
 local cobbles: Content?, cloth: Content?, felt: Content?, leaf: Content? = nil, nil, nil, nil
@@ -114,7 +113,7 @@ local function finish(name: string, b: Carve.Builder, o: Mesh.BuildOptions?, beh
 end
 local NEON: Mesh.BuildOptions = { material = Enum.Material.Neon, color = GLOW }
 
-local LEAF: Mesh.BuildOptions = { smooth = 60, material = MATT, uv = 8 }
+local LEAF: Mesh.BuildOptions = { smooth = 60, of = "leaf", uv = 8 }
 local FLOWERS = {
 	{ c(250, 240, 220), c(250, 214, 120) },
 	{ c(214, 88, 74), c(240, 150, 96) },
@@ -200,7 +199,13 @@ local function banks(): Carve.Builder
 		{ -27, LOW - 0.2, tone(G, 1.05) },
 		{ -13.4, LOW + 0.35, G },
 	}, 0.14)
-	Carve.ribbon(b, straight(BANK + 26, 6), {
+	return b
+end
+-- the right one is short: where a lake is, whole pieces of it are left out (Road, `bank`)
+local function garden(): Carve.Builder
+	local b = Mesh.new()
+	local G = Green.GRASS
+	Carve.ribbon(b, straight(BANK / 2 + 26, 6), {
 		{ 13.4, LOW, G },
 		{ 28, LOW, tone(G, 1.04) },
 		{ 60, LOW - 0.1, tone(Green.STRAW, 0.9) },
@@ -269,31 +274,6 @@ local function bench(): Carve.Builder
 		b:tube({ v3(1.1, 1.5, z), v3(1.5, 0, z) }, 0.17, 6, c(70, 62, 84))
 	end
 	b:shade({ low = 0.7, high = 1.06 })
-	return b
-end
-
--- little flags from house to lamp
-local function flags(): Carve.Builder
-	local b = Mesh.new()
-	local cols = { c(222, 82, 62), c(250, 228, 186), c(240, 180, 72), c(94, 152, 156), c(214, 132, 152) }
-	local function rope(x: number): number
-		return -3 * (1 - (x / 23) ^ 2)
-	end
-	local pts = {}
-	for i = 0, 16 do
-		local x = -23 + i / 16 * 46
-		pts[i + 1] = v3(x, rope(x), 0)
-	end
-	b:tube(pts, 0.07, 4, c(240, 220, 190))
-	for i = 0, 20 do
-		local x = -21.5 + i * 2.15
-		local y, col = rope(x), cols[i % 5 + 1]
-		local z = sin(i * 1.7) * 0.25
-		local p, q, r =
-			b:vert(v3(x - 0.85, y, 0), col), b:vert(v3(x + 0.85, y, 0), col), b:vert(v3(x, y - 2, z), tone(col, 1.1))
-		b:tri(p, r, q)
-		b:tri(p, q, r)
-	end
 	return b
 end
 
@@ -568,19 +548,6 @@ local function washing(t: Put, along: number)
 	})
 	t.put(kit.poplar1, cf(-22, LOW, 0), 1.06, nil, { wide = 4, along = along })
 end
-local function bunting(t: Put, along: number)
-	local phase = t.rng:NextNumber(0, 6)
-	t.put(kit.flags, cf(2, 30, 0), nil, nil, {
-		wide = 22,
-		along = along,
-		move = function(ahead: number, time: number): CFrame
-			local wild = Look.gloom
-			local rush = math.exp(-((ahead + 6) / 22) ^ 2) * 0.3
-			return ang(sin(time * (1.1 + wild * 6) + phase) * (0.06 + wild * 0.34) + rush - wild * 0.6, 0, 0)
-		end,
-	})
-	t.put(kit.poplar1, cf(-22, LOW, 0), 1.06, nil, { wide = 4, along = along })
-end
 local function plant(t: Put, name: string, x: number, along: number, scale: number?, wide: number?)
 	t.put(kit[name], cf(x, LOW, 0) * ang(0, t.rng:NextNumber(0, 6), 0), scale, nil, { wide = wide or 6, along = along })
 end
@@ -617,7 +584,7 @@ local function program(t: Put)
 			along += w + rng:NextNumber(4, 7)
 		end
 		washing(t, -40)
-		bunting(t, 60)
+		washing(t, 60)
 		trees(-110, 110, 66)
 	elseif what == "homes" then
 		for i = 0, 3 do
@@ -642,7 +609,7 @@ local function program(t: Put)
 		home(t, n + 1, 0, 74, 0)
 		home(t, n + 2, 46, 30, -0.35)
 		t.put(kit.cart, cf(33, WALK, 0) * ang(0, 0.7, 0), nil, nil, { wide = 4, along = -24 })
-		bunting(t, 20)
+		washing(t, 20)
 		plant(t, "poplar2", 27, -80)
 		plant(t, "poplar1", 27, 80)
 		trees(-108, -70, 40)
@@ -948,10 +915,11 @@ local land: Types.Land = {
 		moon = 2.7,
 		moonColor = c(255, 196, 120),
 		ambient = c(96, 86, 116),
-		outdoor = c(128, 120, 164),
+		-- clear air and real shadows: chosen from four lights at the same spots (docs/look.md)
+		outdoor = c(113, 106, 144),
 		exposure = 0.12,
-		density = 0.27,
-		haze = 0.9,
+		density = 0.19,
+		haze = 0.55,
 		air = c(246, 200, 176),
 		decay = c(214, 140, 140),
 		mist = c(255, 226, 184),
@@ -999,10 +967,10 @@ local land: Types.Land = {
 			moon = 1.25,
 			moonColor = c(255, 158, 128),
 			ambient = c(84, 72, 112),
-			outdoor = c(112, 98, 152),
+			outdoor = c(100, 87, 136),
 			exposure = 0.1,
-			density = 0.3,
-			haze = 1.1,
+			density = 0.22,
+			haze = 0.7,
 			air = c(196, 136, 156),
 			decay = c(112, 88, 142),
 			mist = c(150, 134, 178),
@@ -1025,6 +993,57 @@ local land: Types.Land = {
 				contrast = 0.14,
 				saturation = -0.16,
 				tint = c(232, 248, 240),
+			},
+		},
+	},
+	-- once in a run the storm has a hole, and it is an ordinary afternoon
+	day = {
+		sky = {
+			zenith = c(92, 156, 218),
+			mid = c(158, 204, 236),
+			horizon = c(232, 240, 236),
+			ground = c(182, 198, 178),
+			stars = 0,
+			clouds = 0.36,
+			cloudLight = c(255, 253, 246),
+			cloudDark = c(208, 222, 236),
+			glowAt = v3(-0.5, 0.2, -0.4),
+			glow = c(255, 246, 214),
+			seed = 47,
+		},
+		light = {
+			sun = v3(-0.56, 0.78, -0.3).Unit,
+			clock = 12,
+			latitude = 24,
+			moon = 3,
+			moonColor = c(255, 243, 218),
+			ambient = c(122, 124, 136),
+			outdoor = c(146, 156, 176),
+			exposure = 0.08,
+			density = 0.2,
+			haze = 0.4,
+			air = c(200, 222, 236),
+			decay = c(176, 204, 228),
+			mist = c(234, 242, 246),
+			contrast = 0.07,
+			saturation = 0.1,
+			tint = c(255, 253, 248),
+			bloom = 0.28,
+			shine = 0.4,
+			storm = {
+				sun = v3(-0.5, 0.8, 0.3).Unit,
+				moon = 0.75,
+				moonColor = c(150, 190, 160),
+				ambient = c(58, 68, 74),
+				outdoor = c(92, 112, 108),
+				exposure = 0.1,
+				density = 0.33,
+				haze = 1.6,
+				air = c(70, 92, 88),
+				decay = c(54, 74, 76),
+				contrast = 0.14,
+				saturation = -0.2,
+				tint = c(232, 248, 236),
 			},
 		},
 	},
@@ -1061,13 +1080,11 @@ local land: Types.Land = {
 			table.insert(jobs, f)
 		end
 		job(function()
-			Carve.dress(
-				finish("street", street(), { smooth = 80, uv = TILE, material = Enum.Material.Concrete }),
-				cobbles
-			)
-			finish("walk1", walk(3))
-			Carve.dress(finish("banks", banks(), { smooth = 60, material = MATT, uv = 26 }, 240), felt)
-			Carve.dress(finish("meadow", meadow(), { smooth = 60, material = MATT, uv = 26 }, 420), felt)
+			Carve.dress(finish("street", street(), { smooth = 80, uv = TILE, of = "matt" }), cobbles)
+			Carve.dress(finish("walk1", walk(3), { smooth = 30, uv = 15 }), Weave.stone())
+			Carve.dress(finish("garden", garden(), { smooth = 60, of = "matt", uv = 26 }, 240), felt)
+			Carve.dress(finish("banks", banks(), { smooth = 60, of = "matt", uv = 26 }, 240), felt)
+			Carve.dress(finish("meadow", meadow(), { smooth = 60, of = "matt", uv = 26 }, 420), felt)
 		end)
 		for i = 1, math.min(2, #Street.ALL) do
 			local make = Street.ALL[i]
@@ -1119,7 +1136,7 @@ local land: Types.Land = {
 		for i, o in KNOLLS do
 			job(function()
 				local b, g = Green.knoll(o)
-				Carve.dress(finish("knoll" .. i, b, { smooth = 50, material = MATT, uv = 20 }, 330), cloth)
+				Carve.dress(finish("knoll" .. i, b, { smooth = 50, of = "matt", uv = 20 }, 330), cloth)
 				finish("knoll" .. i .. "Lit", g, NEON, 330)
 			end)
 		end
@@ -1149,7 +1166,7 @@ local land: Types.Land = {
 				end
 			end
 			Carve.dress(
-				finish("land", ground, { smooth = 180, uv = LAND, material = Enum.Material.Grass }),
+				finish("land", ground, { smooth = 180, uv = LAND, of = "turf" }),
 				Weave.land(Valley.CLOTH, c(96, 112, 62))
 			)
 		end)
@@ -1232,7 +1249,6 @@ local land: Types.Land = {
 			finish("letterbox", letterbox())
 			finish("churns", churns())
 			finish("bench", bench())
-			finish("flags", flags())
 			finish("birds", birds(), nil, 300)
 		end)
 		job(function()
@@ -1254,7 +1270,7 @@ local land: Types.Land = {
 		for i = 1, 5 do
 			job(function()
 				local b, g = Valley.quilt(i * 11, -CELL / 2, CELL / 2, 3, 1 + i % 2)
-				Carve.dress(finish("quilt" .. i, b, { smooth = 60, material = MATT, uv = 20 }, 520), cloth)
+				Carve.dress(finish("quilt" .. i, b, { smooth = 60, of = "matt", uv = 20 }, 520), cloth)
 				finish("quilt" .. i .. "Lit", g, NEON, 520)
 			end)
 		end
@@ -1296,6 +1312,14 @@ local land: Types.Land = {
 			behind = 300,
 			slot = function(t)
 				t.put(kit.banks, cf(0, (t.i % 2) * 0.04, 0), nil, nil, { ground = true })
+			end,
+		},
+		{
+			every = BANK / 2,
+			ahead = 900,
+			behind = 300,
+			slot = function(t)
+				t.put(kit.garden, cf(0, (t.i % 2) * 0.04, 0), nil, nil, { ground = true, bank = BANK / 4 + 13 })
 			end,
 		},
 		{

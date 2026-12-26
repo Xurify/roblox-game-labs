@@ -26,18 +26,22 @@ local Client = Places.Parent
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
 local Mesh = require(Client.Kit.Mesh)
+local Paints = require(Client.Bus.Paints)
 local Craft = require(Places.Kit.Craft)
 local Live = require(Places.Kit.Live)
 local Solid = require(Client.Solid)
 local Tune = require(ReplicatedStorage.Shared.Sim.Tune)
 local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
+local Ahead = require(script.Ahead)
 local Hall = require(script.Hall)
 local Front = require(script.Front)
 local Board = require(script.Board)
+local Painting = require(script.Painting)
 local Gates = require(script.Gates)
 local Nook = require(script.Nook)
 local Office = require(script.Office)
 local Stock = require(script.Stock)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Shop = {}
 Shop.__index = Shop
@@ -388,7 +392,8 @@ function Shop.new(kit: TripTypes.Kit): any
 	self.rope = Instance.new("Part")
 	self.rope.Name = "Rope"
 	self.rope.Size = v3(0.14, 1, 0.14)
-	self.rope.Color, self.rope.Material = c(150, 126, 96), Enum.Material.Fabric
+	self.rope.Color = c(150, 126, 96)
+	Surface.put(self.rope, "cloth")
 	self.rope.Anchored, self.rope.CanCollide, self.rope.CanQuery, self.rope.CanTouch = true, false, false, false
 	self.rope.CastShadow = false
 	self.rope.Parent = model
@@ -533,8 +538,15 @@ function Shop.lights(self: any)
 		beam.FaceCamera = true
 		beam.Color = ColorSequence.new(c(255, 214, 150))
 		beam.LightEmission, beam.LightInfluence = 1, 0
-		beam.Segments = 1
+		beam.Segments = 8
+		beam.TextureMode, beam.TextureLength, beam.TextureSpeed = Enum.TextureMode.Stretch, 1, 0
 		beam.Parent = a
+		task.spawn(function() -- without its picture a Beam is a pane of glass with hard sides
+			local soft = Paints.beam()
+			if soft then
+				(beam :: any).TextureContent = soft
+			end
+		end)
 		table.insert(self.shafts, { beam, a, d })
 	end
 	local anchor = Instance.new("Part")
@@ -637,7 +649,6 @@ function Shop.gate(self: any, k: number)
 	end
 end
 -- the pictures of today's twists: { "cake" }, { "cake", "dark" }, or none
-Shop.pictures = {} :: { [string]: MeshPart }
 function Shop.twist(self: any, ids: { string }?)
 	local list = ids or {}
 	local key = table.concat(list, " ")
@@ -656,21 +667,85 @@ function Shop.twist(self: any, ids: { string }?)
 		local places = Board.places(#list)
 		for i, id in list do
 			-- the engine has room for a few open meshes only and says no when it is busy: ask again
-			local t = Shop.pictures[id] or Board.make(id)
+			local t = Board.make()
 			for _ = 1, 8 do
 				if t or self.twists ~= key then
 					break
 				end
 				task.wait(1)
-				t = Board.make(id)
+				t = Board.make()
 			end
 			if self.twists ~= key then
 				return
 			elseif t then
-				Shop.pictures[id] = t
-				table.insert(self.boards, { part = Mesh.place(t, CFrame.identity, self.model), at = places[i] })
+				local part = Mesh.place(t, CFrame.identity, self.model)
+				Painting.put(part, id, 0.25)
+				table.insert(self.boards, { part = part, at = places[i] })
 				self:gate(self.k)
 			end
+		end
+	end)
+end
+-- the board over the counter: the next five trips (Ahead). It hangs in the hall, so it rolls away with it
+function Shop.ahead(self: any, signs: { Ahead.Sign }?)
+	local list = signs or {}
+	local key = ""
+	for _, sign in list do
+		key ..= sign.trip .. ":" .. table.concat(sign.signs, "+") .. " "
+	end
+	if key == self.aheadKey then
+		return
+	end
+	self.aheadKey = key
+	task.spawn(function()
+		local new: { { part: MeshPart, at: CFrame } } = {}
+		local function hang(make: () -> MeshPart?, at: CFrame, k: number, id: string?)
+			local t = make()
+			for _ = 1, 8 do
+				if t or self.aheadKey ~= key then
+					break
+				end
+				task.wait(1) -- no room for another open mesh just now
+				t = make()
+			end
+			if t and self.aheadKey == key then
+				local p = Mesh.place(t, at, nil, k)
+				if id then
+					Painting.put(p, id)
+				end
+				table.insert(new, { part = p, at = p.CFrame })
+			end
+		end
+		if #list > 0 then
+			hang(function()
+				return Ahead.rack(list)
+			end, Ahead.AT, 1)
+			for _, q in Ahead.places(list) do
+				hang(Ahead.sign, Ahead.AT * q.at, q.k, q.id)
+			end
+		end
+		if self.aheadKey ~= key then
+			for _, q in new do
+				q.part:Destroy()
+			end
+			return
+		end
+		-- the old one hangs until the new one is whole
+		for _, p in self.aheads or {} do
+			if self.home then
+				self.home[p] = nil
+			end
+			p:Destroy()
+		end
+		self.aheads = {}
+		local base = self.model:GetPivot()
+		for _, q in new do
+			q.part.CFrame = base * q.at
+			q.part.Parent = self.model
+			if self.home then
+				self.home[q.part] = q.at
+			end
+			table.insert(self.aheads, q.part)
 		end
 	end)
 end
@@ -778,7 +853,7 @@ function Shop.crane(self: any, id: string?)
 	self.craneFor = id
 	self.kit.sound(if id then "places_crane_on" else "places_crane_off", self.hookAt)
 end
-local STAGE: { [string]: number } = { stairs = 1, floor2 = 1, boat = 2, floats = 2, dive = 3, submarine = 3, wings = 4 }
+local STAGE: { [string]: number } = { stairs = 1, floor2 = 1, boat = 2, floats = 2, dive = 3, submarine = 3, blimp = 4 }
 function Shop.sheet(self: any, id: string?)
 	if self.cloth then
 		self.cloth:Destroy()
@@ -842,6 +917,7 @@ function Shop.ground(self: any, dt: number)
 		self.planned = plan
 		road:plan(plan)
 		self:twist(plan.twists)
+		self:ahead(plan.ahead)
 	end
 	local dist: number? = nil
 	if self.model.Parent then
@@ -903,8 +979,8 @@ function Shop.step(self: any, dt: number)
 			local k = math.max(0, 1 - self.dusk * 1.6)
 			q[1].Enabled = k > 0.02
 			q[1].Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1 - 0.1 * k),
-				NumberSequenceKeypoint.new(0.5, 1 - 0.07 * k),
+				NumberSequenceKeypoint.new(0, 1 - 0.17 * k),
+				NumberSequenceKeypoint.new(0.5, 1 - 0.12 * k),
 				NumberSequenceKeypoint.new(1, 1),
 			})
 		end
@@ -914,7 +990,7 @@ function Shop.step(self: any, dt: number)
 		local k = 0.86 + 0.1 * sin(t * 11) * sin(t * 7.3) + 0.08 * sin(t * 23.7)
 		self.glow.Brightness = (1.1 + 0.8 * self.dusk) * k
 		if self.fire then
-			self.fire.Color = c(255, 236, 220):Lerp(c(200, 150, 130), (1 - k) * 2)
+			self.fire.Color = c(255, 236, 220):Lerp(c(200, 150, 130), math.max(1 - k, 0) * 2) -- below 0 the red ran over 255: green fire
 		end
 	end
 	if self.prop then

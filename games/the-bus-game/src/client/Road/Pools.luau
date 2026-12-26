@@ -7,6 +7,7 @@ same place upside down, and a dark film of water lies over it.
   Pools.flip(builder, y) -> builder                   any builder upside down
 One puddle: { x, z, long, wide, turn } ]]
 local Mesh = require(script.Parent.Kit.Mesh)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Pools = {}
 -- big: size of the dry pieces. paint: a colour for each corner
@@ -178,7 +179,7 @@ end
 -- the water itself
 function Pools.wet(part: MeshPart?, clear: number?)
 	if part then
-		part.Material = Enum.Material.SmoothPlastic
+		Surface.put(part, "sweet")
 		part.Color = Color3.fromRGB(16, 22, 44)
 		part.Transparency = clear or 0.5
 		part.Reflectance = 0

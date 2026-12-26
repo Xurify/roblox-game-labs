@@ -7,6 +7,15 @@ local Guide = require("../src/client/Ui/Guide")
 local Plain = require("./plain")
 local Crews = require("../src/shared/Sim/Crews")
 
+-- what the lamps of the panel say, as text
+local function rowsOf(p: any): { string }
+	local l = { tostring(p.out), tostring(p.motor), tostring(p.power) }
+	for _, on in p.rows do
+		table.insert(l, tostring(on))
+	end
+	return l
+end
+
 return function(t)
 	local P = luau.load(fs.readFile("src/shared/BusPlan.luau"), {
 		debugName = "BusPlan",
@@ -83,7 +92,7 @@ return function(t)
 		local at = { waiting = {}, spots = { { id = 7, spot = 1 } } }
 		local id, where = Guide.pick(state("stop", at), plan, 1, {}, P)
 		t.eq(id, "job_let_on")
-		t.eq(where, P.CARD_SPOTS[1])
+		t.eq(where, P.linePlace(plan.legs[1].stop, 1))
 	end)
 	t.test("every kind of trouble may come: every trouble names its fix, nothing falls over", function()
 		local expect = {
@@ -168,6 +177,20 @@ return function(t)
 		t.eq(#Guide.urgent(state("road"), 110, P), 0)
 		t.eq(#Guide.urgent(state("road"), 110, P, 1, true), 1)
 	end)
+	t.test("a danger heard as a message rings like one in the state: its place is never taken for a time", function()
+		for id, want in { fire = "urg_fire", lanternfish = "urg_lights" } do
+			local s = state("road", { lit = true })
+			for i, step in { "sign", "here" } do
+				Follow.hear(s, "danger", { id = id, step = step, at = P.TEA.Position })
+				local a = Guide.urgent(s, i * 100, P)
+				t.eq(a[1] and a[1].id, want)
+				t.eq(a[1].k, 1, "a new step has all its time")
+				t.ok(Guide.urgent(s, i * 100 + 5, P)[1].k < 1, "the ring runs out")
+			end
+			Follow.hear(s, "danger", { id = id, step = "gone" })
+			t.eq(#Guide.urgent(s, 300, P), 0)
+		end
+	end)
 	t.test("a bus that stands still always says what to do, whatever broke", function()
 		for id, want in
 			{
@@ -201,17 +224,39 @@ return function(t)
 		s.loo = nil
 		t.eq(Guide.pick(s, nil, 1, {}, P), "job_drive_off")
 	end)
-	t.test("a frozen kid: to the heater, and once it is ice out of the door", function()
+	-- Changed on 25 December 2026: the kid is no longer carried to the heater under the drying rack, and the block of ice is no
+	-- longer thrown out (the owner). It stays in its seat; its row is heated or somebody brings something warm. So the way
+	-- leads to the blankets, then to the kid, and for whoever drives to the panel
+	t.test("a frozen kid: something warm for it, also when it is ice, and the panel for the driver", function()
 		local kid: any = { rider = { id = 4 }, seat = 5, mood = 0.6, want = "frozen" }
 		local s = state("road", { riders = { kid }, driver = 2 })
-		t.eq(Guide.pick(s, nil, 1, {}, P), "job_frozen")
-		t.eq(Guide.urgent(s, 5, P, 1)[1].id, "urg_frozen")
-		kid.arms = 1
-		local _, at = Guide.pick(s, nil, 1, {}, P)
+		local id, at = Guide.pick(s, nil, 1, {}, P)
+		t.eq(id, "job_frozen")
 		t.eq(at, P.BLANKETS.Position)
+		t.eq(Guide.urgent(s, 5, P, 1)[1].id, "urg_frozen")
+		s.crew[1].item = "blanket"
+		id, at = Guide.pick(s, nil, 1, {}, P)
+		t.eq(at, P.SEATS[5].at.Position)
+		s.crew[1].item, s.driver = nil, 1
+		id, at = Guide.pick(s, nil, 1, {}, P)
+		t.eq(id, "job_frozen", "alone at the wheel")
+		t.eq(at, P.PANEL.Position)
 		Follow.hear(s, "thaw", { id = 4, late = true })
 		t.eq(Guide.pick(s, nil, 1, {}, P), "job_ice")
 		t.eq(#Guide.urgent(s, 6, P, 1), 0)
+	end)
+	t.test("the fuse is said to everybody, and the locked wheel only in its last seconds", function()
+		local s = state("road", { panel = { out = true } })
+		t.eq(Guide.urgent(s, 5, P, 1)[1].id, "urg_fuse")
+		s.panel.out = false
+		Follow.hear(s, "lock", { seconds = 10, by = 1 })
+		t.eq(Guide.pick(s, nil, 1, {}, P), nil, "the bus holds its way alone: nobody is sent to the wheel")
+		t.eq(#Guide.urgent(s, 6, P, 1), 0)
+		Follow.hear(s, "lock", { left = 3 })
+		t.eq(Guide.pick(s, nil, 1, {}, P), "job_nobody_drives")
+		t.eq(Guide.urgent(s, 7, P, 1)[1].id, "urg_lock")
+		Follow.hear(s, "lock", { seconds = 0 })
+		t.eq(s.lock, nil)
 	end)
 	t.test("what a screen knows of the kids stays what the server knows, through whole trips", function()
 		local wishes, told = 0, {} :: { [string]: boolean }
@@ -231,6 +276,7 @@ return function(t)
 						return
 					end
 					local s = trip:state()
+					Guide.urgent(seen, trip.t, P)
 					-- riders come and go in Ride itself; their wishes and arms are what Follow keeps
 					local here: { [any]: any } = {}
 					for _, r in seen.riders do
@@ -260,6 +306,14 @@ return function(t)
 						wrong = "danger " .. tostring(seen.danger and seen.danger.id)
 					elseif seen.packer ~= s.packer then
 						wrong = "packer"
+					elseif seen.panel and table.concat(rowsOf(seen.panel)) ~= table.concat(rowsOf(s.panel)) then
+						wrong = "panel"
+					elseif #(seen.loose or {}) ~= #s.loose then
+						wrong = "things in the aisle"
+					elseif (seen.rover and seen.rover.id) ~= (s.rover and s.rover.id) then
+						wrong = "the kid that walks about"
+					elseif (seen.lock ~= nil) ~= (s.lock ~= nil) then
+						wrong = "the locked wheel"
 					end
 					waits = if wrong then waits + 1 else 0
 					t.ok(waits < 10, tostring(wrong) .. " in trip " .. trip.plan.trip)
@@ -356,6 +410,12 @@ return function(t)
 		Follow.replay(ws, "leak", { n = 1, open = false })
 		t.eq(#ws.leaks, 0)
 	end)
+	t.test("a fake that shows itself is no rider any more, also when it had a wish", function()
+		local state = { riders = { { rider = { id = 5 }, want = "thirsty" }, { rider = { id = 6 } } } }
+		Follow.replay(state, "plop", { id = 5, at = vector.create(0, 0, 0) })
+		t.eq(#state.riders, 1)
+		t.eq(state.riders[1].rider.id, 6)
+	end)
 	t.test("client Follow.replay state never drifts from server Guide.pick across real simulated trips", function()
 		local checks, sustained = 0, 0
 		local samples = {} :: { string }
@@ -425,7 +485,8 @@ return function(t)
 				continue
 			end
 			local lower = string.lower(line)
-			if string.find(lower, "alien", 1, true) then
+			-- (the town may laugh about them: docs/kyuti-story.md. The word for the job stays "fake")
+			if string.find(lower, "alien", 1, true) and id ~= "rad_town_03" then
 				table.insert(bad, id .. ": contains alien")
 			end
 			if string.find(lower, "warm oil", 1, true) or string.find(lower, "leaned against my gate", 1, true) then

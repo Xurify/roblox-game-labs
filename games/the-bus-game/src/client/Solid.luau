@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
+local Surface = require(script.Parent.Kit.Surface)
 
 local Solid = {}
 local v3, cf = Vector3.new, CFrame.new
@@ -181,8 +182,9 @@ end
 Solid.EDGE = {
 	workshop = Rect.new(-33, -54, 41, 43),
 	home = Rect.new(-16.2, -58, 29.2, 28),
+	dock = Rect.new(-16.2, -58, 59, 28), -- out on the boards to the very end
 	lantern = Rect.new(-16.2, -58, 29.2, 28),
-	school = Rect.new(-16.2, -58, 33, 28),
+	school = Rect.new(-16.2, -58, 57.5, 28), -- up the path and the steps to the open door
 	shelter = Rect.new(-16.2, -48, 38, 16),
 	rescue = Rect.new(-16.2, -58, 30, 28),
 	petrol = Rect.new(-16.2, -44, 40, 38),
@@ -201,6 +203,9 @@ local function wanted(): Rect?
 	elseif phase == "stop" then
 		local plan = kit.plan()
 		local leg = plan and plan.legs[state.leg]
+		if leg and leg.stop.home == "fam_16" and leg.stop.level ~= "dive" then
+			return Solid.EDGE.dock
+		end
 		return Solid.EDGE[if leg then leg.stop.kind else "road"] or Solid.EDGE.road
 	elseif phase == "trouble" then
 		return if state.work and state.work.id == "petrol" then Solid.EDGE.petrol else Solid.EDGE.road
@@ -242,7 +247,7 @@ local function putCones(r: Rect?)
 					then Enum.PartType.Block
 					elseif n == 5 then Enum.PartType.Ball
 					else Enum.PartType.Cylinder
-				p.Material = if n == 5 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+				Surface.put(p, if n == 5 then "glow" else "plain")
 				p.Color = c[3]
 				p.Size = if n == 1 or n == 5 then c[1] else v3(c[1].Y, c[1].X, c[1].Z)
 				p.CFrame = cf(x, y + c[2], z)
@@ -338,6 +343,9 @@ local function look(dt: number)
 	elseif folder and not stands then
 		folder:Destroy()
 		passing = nil
+	end
+	if Players.LocalPlayer:GetAttribute("Yard") then
+		return -- far away from the bus, and that is right
 	end
 	-- nobody is lost: a step behind the edge and you are back beside the bus
 	local c = Players.LocalPlayer.Character

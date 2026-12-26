@@ -5,6 +5,7 @@ local Kit = script.Parent.Parent.Kit
 local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local Homes = require(Kit.Homes)
+local Leaf = require(script.Parent.Parent.Parent.Kit.Leaf)
 
 local Green = {}
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
@@ -26,17 +27,31 @@ function Green.sprig(b: B, at: Vector3, out: Vector3, long: number, col: Color3,
 	local pose = CFrame.lookAt(at, at + out)
 		* ang(rng:NextNumber(-0.9, 0.9), rng:NextNumber(-0.9, 0.9), rng:NextNumber(0, 6))
 	local w = long * 0.3
-	local a, d = b:vert(pose.Position, tone(col, 0.7)), b:vert(pose * v3(0, w * 0.3, -long), tone(col, 1.16))
-	local e, f = b:vert(pose * v3(w, 0, -long * 0.45), col), b:vert(pose * v3(-w, 0, -long * 0.45), tone(col, 0.92))
+	local a, d = b:vert(pose.Position, tone(col, 0.9)), b:vert(pose * v3(0, w * 0.3, -long), tone(col, 1.07))
+	local e, f = b:vert(pose * v3(w, 0, -long * 0.45), col), b:vert(pose * v3(-w, 0, -long * 0.45), tone(col, 0.97))
 	b:tri(a, e, d)
 	b:tri(a, d, f)
 	b:tri(a, d, e)
 	b:tri(a, f, d)
 end
 
+-- one leaf that lies on a crown; its tip stands off a little. up: away from the crown, along: where it points
+function Green.leaf(b: B, at: Vector3, up: Vector3, along: Vector3, long: number, col: Color3)
+	local pose = CFrame.lookAt(at, at + along, up)
+	local ids = {}
+	for i, q in
+		{ v3(0, 0, long * 0.4), v3(long * 0.3, 0.05, 0), v3(0, 0.24 * long, -long * 0.6), v3(-long * 0.3, 0.05, 0) }
+	do
+		ids[i] = b:vert(pose * q, col)
+	end
+	b:quad(ids[1], ids[2], ids[3], ids[4])
+	b:quad(ids[4], ids[3], ids[2], ids[1])
+end
+
 -- a ball of leaves: many small tufts on a round body, lit from above
 local function crown(b: B, at: Vector3, r: Vector3, n: number, col: Color3, rng: Random)
-	b:blob(r * 1.75, 2, cf(at), tone(col, 0.6), Mesh.rough(0.08, 2, rng:NextNumber(0, 9)))
+	local from = #b.p + 1
+	b:blob(r * 1.75, 2, cf(at), tone(col, 0.8), Mesh.rough(0.08, 2, rng:NextNumber(0, 9)))
 	for i = 1, n do
 		-- spread evenly round the ball
 		local y = 1 - (i - 0.5) / n * 1.75
@@ -48,20 +63,16 @@ local function crown(b: B, at: Vector3, r: Vector3, n: number, col: Color3, rng:
 			v3(size, size * 0.86, size),
 			2,
 			cf(p) * ang(rng:NextNumber(0, 3), a, 0),
-			tone(col, 0.78 + 0.26 * (y + 1) / 2 + rng:NextNumber(-0.03, 0.04))
+			tone(col, 0.94 + rng:NextNumber(-0.05, 0.07))
 		)
-		for _ = 1, 4 do
-			local way = (v3(rng:NextNumber(-1, 1), rng:NextNumber(-0.5, 1), rng:NextNumber(-1, 1)) + (p - at).Unit).Unit
-			Green.sprig(
-				b,
-				p + way * size * 0.46,
-				way,
-				rng:NextNumber(0.35, 0.6),
-				tone(col, 0.8 + 0.3 * (y + 1) / 2 + rng:NextNumber(-0.1, 0.12)),
-				rng
-			)
+		-- two large leaves that lie on the ball and stand over its edge. Four small ones, in all directions, were dark crumbs
+		for _ = 1, 2 do
+			local out = (v3(rng:NextNumber(-1, 1), rng:NextNumber(-0.2, 1), rng:NextNumber(-1, 1)) + (p - at).Unit).Unit
+			local along = out:Cross(v3(rng:NextNumber(-1, 1), 1, rng:NextNumber(-1, 1)))
+			Green.leaf(b, p + out * size * 0.47, out, along, rng:NextNumber(0.7, 1), tone(col, 1.05))
 		end
 	end
+	Leaf.paint(b, from, at, r.Y * 1.05)
 end
 
 function Green.tree(seed: number, col: Color3, apples: boolean): B
@@ -93,7 +104,7 @@ function Green.tree(seed: number, col: Color3, apples: boolean): B
 			b:blob(Vector3.one * 0.95, 1, cf(bend + cos(a) * f * 6.1, 10.6 + y * 4.4, sin(a) * f * 5), c(214, 52, 44))
 		end
 	end
-	b:shade({ low = 0.78, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
+	b:shade({ low = 0.92, high = 1.12, under = 0.06, grain = 0.04, tint = c(150, 84, 90) })
 	return b
 end
 
@@ -103,7 +114,7 @@ function Green.poplar(seed: number, col: Color3): B
 	b:tube({ v3(0, -1, 0), v3(0.1, 4, 0), v3(0, 9, 0) }, 0.7, 7, BARK)
 	crown(b, v3(0, 13, 0), v3(3.1, 9, 3.1), 26, col, rng)
 	crown(b, v3(0.2, 23, 0), v3(1.9, 6, 1.9), 12, tone(col, 1.06), rng)
-	b:shade({ low = 0.78, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
+	b:shade({ low = 0.92, high = 1.12, under = 0.06, grain = 0.04, tint = c(150, 84, 90) })
 	return b
 end
 
@@ -402,6 +413,17 @@ function Green.cottage(b: B, g: B, at: CFrame, k: number, seed: number)
 			at:VectorToWorldSpace(v3(0, 0, s))
 		)
 	end
+	for i = 1, 3 do -- painted boards
+		b:box(v3(w + 0.08 * k, 0.14 * k, d + 0.08 * k), 0.02, at * cf(0, h * i / 4, 0), tone(wall, 0.86))
+	end
+	for _, s in { -1, 1 } do -- and a row of tiles on either side that catches the light
+		b:box(
+			v3(0.6 * k, 0.16 * k, z * 2),
+			0.02,
+			at * cf(s * w * 0.38, h + up * 0.2, 0) * ang(0, 0, -s * 0.9),
+			tone(roof, 1.2)
+		)
+	end
 	b:box(v3(1.3, up, 1.3) * k, 0.03, at * cf(w * 0.24, h + up * 0.62, -d * 0.2), c(176, 104, 84))
 	b:box(v3(1.9, 3.8, 0.3) * k, 0.02, at * cf(-w * 0.24, 1.9 * k, d / 2), tone(roof, 0.8))
 	for i = 0, 1 do
@@ -539,8 +561,10 @@ function Green.knoll(o: Knoll): (B, B)
 			local col = Green.LEAVES[(i + o.seed) % 4 + 1]
 			local at = v3(p.X, height(p.X, p.Z), p.Z)
 			b:tube({ at - v3(0, 1, 0), at + v3(0, 4, 0) }, 0.6, 5, BARK)
-			b:blob(v3(r * 2, r * 1.8, r * 2), 2, cf(at + v3(0, 2.6 + r, 0)), tone(col, 0.86), Mesh.rough(0.06, 2, i))
+			local from = #b.p + 1
+			b:blob(v3(r * 2, r * 1.8, r * 2), 2, cf(at + v3(0, 2.6 + r, 0)), tone(col, 0.96), Mesh.rough(0.06, 2, i))
 			b:blob(v3(r * 1.35, r * 1.2, r * 1.35), 1, cf(at + v3(r * 0.25, 3.2 + r * 1.6, 0.3)), col)
+			Leaf.paint(b, from, at + v3(0, 2.6 + r * 1.2, 0), r * 1.3)
 		end
 	end
 	local top = v3(0, height(0, 0), 0)

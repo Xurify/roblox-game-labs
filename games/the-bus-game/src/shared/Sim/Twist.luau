@@ -99,7 +99,7 @@ function Twist.piece(H: any): any
 	end
 
 	-- ------------------------------------------------------------ a jolt: bump, hard brake
-	-- real kids in their seats, nobody carries them, they do not get off just now
+	-- real kids in their seats, nobody leads them, they do not get off just now
 	local function calm(self: any, ok: (any) -> boolean): { any }
 		return H.list(self, function(r: any)
 			return not r.alien
@@ -131,7 +131,8 @@ function Twist.piece(H: any): any
 			end))
 			for i = 1, math.min(2, #kids) do
 				wakes(self, kids[i], T.AWAKE)
-				H.want(self, kids[i], self.rng:pick({ "scared", "thirsty" }))
+				local what = self.rng:pick({ "scared", "thirsty" })
+				H.want(self, kids[i], if kids[i].water then "scared" else what)
 			end
 		end
 		if has(self, "hedgehogs") then
@@ -153,7 +154,7 @@ function Twist.piece(H: any): any
 			c.left -= 1
 			c.tilt = 0
 			c.side = -c.side
-			H.spill(self, self.bus.CAKE + H.vec(self, -2.4, 0))
+			H.spill(self, self.bus.CAKE + H.vec(self, -2.4, 0), if self.on.mess then "crumbs" else nil)
 			c.told = self.t
 			told(self)
 		end
@@ -172,7 +173,7 @@ function Twist.piece(H: any): any
 	end
 
 	-- ------------------------------------------------------------ bags
-	-- a bag wears the mark of a house, so brothers and sisters may have each other's: nobody could tell them apart
+	-- a bag wears the number of a house, so brothers and sisters may have each other's: nobody could tell them apart
 	local function fits(self: any, id: number, owner: number?): boolean
 		return owner ~= nil and (owner == id or self.bagHome[owner] == self.bagHome[id])
 	end
@@ -479,7 +480,20 @@ function Twist.piece(H: any): any
 			end
 		end
 	end
+	-- in the quiet stretch what counts down stands still
+	local function waits(self: any, dt: number)
+		for n, at in self.burns or {} do
+			self.burns[n] = at + dt
+		end
+		for _, key in { "afraidAt", "gustAt", "mistAt" } do
+			self[key] = self[key] and self[key] + dt
+		end
+	end
 	function Piece.step(self: any, dt: number)
+		if self.hushed and self.twists then
+			waits(self, dt)
+			return
+		end
 		for _, id in if self.twists then self.plan.twists else {} do
 			local f = STEP[id]
 			if f then

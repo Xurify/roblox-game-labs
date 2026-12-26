@@ -16,6 +16,7 @@ local Paints = require(script.Parent.Parent.Bus.Paints)
 local Stations = require(game:GetService("ReplicatedStorage").Shared.Sim.Stations)
 local Tune = require(game:GetService("ReplicatedStorage").Shared.Sim.Tune)
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Deep = {}
 Deep.__index = Deep
@@ -216,7 +217,7 @@ function Deep.new(parent: Instance, road: any): Deep
 		local p = Instance.new("Part")
 		p.Name = "Bubble"
 		p.Shape = Enum.PartType.Ball
-		p.Material = Enum.Material.Glass
+		Surface.put(p, "glass")
 		p.Color = c(206, 244, 246)
 		p.Transparency, p.Reflectance = 0.45, 0.25
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
@@ -243,16 +244,22 @@ function Deep.new(parent: Instance, road: any): Deep
 		beam.FaceCamera = true
 		beam.LightEmission, beam.LightInfluence = 0.8, 0
 		beam.Color = ColorSequence.new(c(206, 255, 244), c(96, 206, 206))
-		beam.Segments = 8
+		beam.Segments = 10
+		beam.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.75),
+			NumberSequenceKeypoint.new(0.15, 0.45),
+			NumberSequenceKeypoint.new(0.55, 0.6),
+			NumberSequenceKeypoint.new(1, 1),
+		})
 		beam.Attachment0, beam.Attachment1 = a, z
 		beam.Parent = stage
 		self.shafts[i] = {
 			beam = beam,
 			from = a,
 			to = z,
-			x = (i % 2 * 2 - 1) * (15 + (i * 37 % 46)),
+			x = (i % 2 * 2 - 1) * (34 + (i * 37 % 40)), -- so far off that none falls through the bus
 			s = i * 31,
-			wide = 9 + i * 7 % 11,
+			wide = 6 + i * 7 % 9,
 			phase = i * 1.7,
 		}
 	end
@@ -296,7 +303,7 @@ local function pocket(self: any, dist: number, shapes: { { any } }, key: string)
 		local p = Instance.new("Part")
 		p.Name = "Pocket"
 		p.Shape = Enum.PartType.Ball
-		p.Material = Enum.Material.ForceField
+		Surface.raw(p, Enum.Material.ForceField)
 		p.Color = c(186, 246, 246)
 		p.Transparency = -0.1
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false

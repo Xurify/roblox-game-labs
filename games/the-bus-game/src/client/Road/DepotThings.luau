@@ -9,6 +9,7 @@ local Carve = require(Kit.Carve)
 local Paint = require(Kit.Paint)
 local Hall = require(script.Parent.DepotHall)
 local Types = require(script.Parent.Types)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Things = {}
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
@@ -26,8 +27,8 @@ export type Moving = { [string]: any }
 -- the engine's own Fabric swallows colour, so cloth gets a woven picture of its own
 local weave: Content? = nil
 local function woven(p: MeshPart?): MeshPart?
-	if p and p.Material == Mat.Fabric and weave then
-		(p :: any).TextureContent = weave
+	if p and Surface.is(p, "cloth", "wool") and weave and Surface.woven() then
+		Surface.picture(p, weave)
 	end
 	return p
 end
@@ -843,47 +844,43 @@ function Things.build(model: Model): Moving
 	end
 	local jobs: { () -> () } = {
 		function()
-			set(stove(), "Stove", { smooth = 45, material = Mat.Metal })
+			set(stove(), "Stove", { smooth = 45, of = "metal" })
 		end,
 		function()
-			set(chair(), "Chair", { smooth = 60, material = Mat.Fabric, uv = 3 })
+			set(chair(), "Chair", { smooth = 60, of = "cloth", uv = 3 })
 		end,
 		function()
-			moving.cat = own(catBody(), "Cat", Things.CAT, { smooth = 70, material = Mat.Fabric, uv = 2 })
+			moving.cat = own(catBody(), "Cat", Things.CAT, { smooth = 70, of = "cloth", uv = 2 })
 			moving.head = own(
 				catHead(),
 				"CatHead",
 				Things.CAT * cf(-0.1, 1.05, -1.35) * ang(0.1, 0.25, 0.12),
-				{ smooth = 70, material = Mat.Fabric, uv = 2 }
+				{ smooth = 70, of = "cloth", uv = 2 }
 			)
-			moving.tail = own(
-				catTail(),
-				"CatTail",
-				Things.CAT * cf(0.55, 0.42, 1.45),
-				{ smooth = 70, material = Mat.Fabric, uv = 2 }
-			)
+			moving.tail =
+				own(catTail(), "CatTail", Things.CAT * cf(0.55, 0.42, 1.45), { smooth = 70, of = "cloth", uv = 2 })
 		end,
 		function()
 			local b, w = workshop()
-			set(b, "Tools", { smooth = 45, material = Mat.SmoothPlastic })
-			set(w, "Bench", { smooth = 35, material = Mat.Wood, uv = 6 })
+			set(b, "Tools", { smooth = 45, of = "plain" })
+			set(w, "Bench", { smooth = 35, of = "wood", uv = 6 })
 		end,
 		function()
-			set(luggage(), "Luggage", { smooth = 40, material = Mat.Leather, uv = 4 })
+			set(luggage(), "Luggage", { smooth = 40, of = "leather", uv = 4 })
 		end,
 		function()
 			local b, g = booth()
-			set(b, "Booth", { smooth = 35, material = Mat.Wood, uv = 6 })
+			set(b, "Booth", { smooth = 35, of = "wood", uv = 6 })
 			set(g, "BoothLight", { smooth = 20, material = Mat.Neon, color = AMBER })
 		end,
 		function()
-			set(board(), "Board", { smooth = 40, material = Mat.Wood, uv = 6 })
+			set(board(), "Board", { smooth = 40, of = "wood", uv = 6 })
 		end,
 		function()
-			set(cables(), "Cables", { smooth = 60, material = Mat.Metal })
-			set(clockArms(), "ClockArms", { smooth = 60, material = Mat.Metal })
-			local small = clockCase(4.6, 0.8):build({ smooth = 40, material = Mat.Metal, name = "Clock" })
-			local big = clockCase(8, 0.7):build({ smooth = 40, material = Mat.Metal, name = "GableClock" })
+			set(cables(), "Cables", { smooth = 60, of = "metal" })
+			set(clockArms(), "ClockArms", { smooth = 60, of = "metal" })
+			local small = clockCase(4.6, 0.8):build({ smooth = 40, of = "metal", name = "Clock" })
+			local big = clockCase(8, 0.7):build({ smooth = 40, of = "metal", name = "GableClock" })
 			for i, t in { small, big } :: { MeshPart? } do
 				if t then
 					Mesh.place(t, if i == 1 then Things.CLOCK else Things.GABLE, model)
@@ -902,8 +899,8 @@ function Things.build(model: Model): Moving
 				face.Name = "Face"
 				face.CastShadow = false
 				local long, short = hand(r * 0.86, r * 0.09), hand(r * 0.58, r * 0.12)
-				local lt = long:build({ smooth = 30, material = Mat.Metal, name = "Hand" })
-				local st = short:build({ smooth = 30, material = Mat.Metal, name = "Hand" })
+				local lt = long:build({ smooth = 30, of = "metal", name = "Hand" })
+				local st = short:build({ smooth = 30, of = "metal", name = "Hand" })
 				for _, s in { -1, 1 } do
 					local place = at * ang(0, if s > 0 then 0 else pi, 0) * cf(0, 0, if i == 1 then 0.86 else 0.76)
 					for k, t in { lt, st } :: { MeshPart? } do
@@ -923,7 +920,7 @@ function Things.build(model: Model): Moving
 		end,
 		function()
 			local b, g = shade()
-			local st = b:build({ smooth = 60, material = Mat.SmoothPlastic, name = "Shade" })
+			local st = b:build({ smooth = 60, of = "plain", name = "Shade" })
 			local gt = g:build({ smooth = 60, material = Mat.Neon, color = c(178, 138, 96), name = "Bulb" })
 			for _, p in Things.LAMPS do
 				if st then
@@ -939,7 +936,7 @@ function Things.build(model: Model): Moving
 	}
 	for _, s in SLEEPERS do
 		table.insert(jobs, function()
-			local rec = own(cover(s), "Cover", s.at, { smooth = 60, material = Mat.Fabric, uv = 7 })
+			local rec = own(cover(s), "Cover", s.at, { smooth = 60, of = "cloth", uv = 7 })
 			if rec then
 				table.insert(
 					moving.covers,
@@ -950,7 +947,7 @@ function Things.build(model: Model): Moving
 			for i, m in { b, g } do
 				local p = m:build({
 					smooth = 45,
-					material = if i == 1 then Mat.SmoothPlastic else Mat.Glass,
+					of = if i == 1 then "sweet" else "glass",
 					name = "Asleep",
 				})
 				if p then

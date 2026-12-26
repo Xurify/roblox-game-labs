@@ -18,7 +18,9 @@ local Mesh = require(client.Kit.Mesh)
 local Art = require(client.Bus.Inside.Art)
 local Goods = require(client.Folk.Goods)
 local Animals = require(script.Parent.Animals)
+local Badge = require(script.Parent.Badge)
 local Coat = require(script.Parent.Coat)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Figure = {}
 Figure.__index = Figure
@@ -28,6 +30,7 @@ local clamp, exp = math.clamp, math.exp
 local C = Art.colour
 local UP, FORE = 0.98, 0.8 -- how long the two halves of a sleeve are
 local THICK = 0.9 -- sleeves are made a little too big
+local SEWN = 0.352 -- so far from the middle of a sleeve lies a badge
 local BELT = 1.9
 local FAR = cf(0, -400, 0)
 
@@ -131,6 +134,9 @@ local function hatPart(): MeshPart?
 	return hats
 end
 
+-- a paw goes up to something over its head
+local REACHES: { [string]: boolean } =
+	{ lamp = true, window = true, curtain = true, burner = true, sew = true, sack = true, strap = true }
 Figure.goo, Figure.FORE, Figure.THICK = goo, FORE, THICK
 
 function Figure.load()
@@ -250,6 +256,7 @@ function Figure.new(parent: Instance, animal: string, stripe: number): any
 	for _, p in self.pieces do
 		(p :: Piece).part.CastShadow = p == self.jacket or p == self.skirt or p == self.head or p == self.ball
 	end
+	self.badges = {} -- on the sleeves (Badge)
 	self.extra = {} -- foam, goo, the hat: only while they are there
 	m.WorldPivot = CFrame.identity
 	m.PrimaryPart = self.jacket.part
@@ -259,6 +266,37 @@ function Figure.new(parent: Instance, animal: string, stripe: number): any
 end
 
 -- ---------------------------------------------------------------- things that happen to it
+-- so many badges are sewn on. May take a moment
+function Figure.sew(self: any, count: number)
+	if self.sewn == count then
+		return
+	end
+	self.sewn = count
+	task.spawn(function()
+		local list = {}
+		for i, slot in Badge.slots(count) do
+			list[i] = { slot = slot, template = Badge.get(slot.n) }
+		end
+		if self.sewn ~= count or not self.model.Parent then
+			return -- another one came in the meantime, or it has left
+		end
+		for _, x in self.badges do
+			x.part:Destroy()
+		end
+		self.badges = {}
+		for _, q in list do
+			if q.template then
+				local part = q.template:Clone()
+				part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow =
+					true, false, false, false, false
+				part.CFrame = FAR
+				part.Parent = self.model
+				local off = (part:GetAttribute("Offset") :: Vector3?) or Vector3.zero
+				table.insert(self.badges, { part = part, slot = q.slot, off = off })
+			end
+		end
+	end)
+end
 function Figure.hold(self: any, model: Model?, how: string?, size: number?)
 	if self.held and self.held ~= model then
 		self.held:Destroy()
@@ -294,7 +332,7 @@ function Figure.charge(self: any, k: number)
 	end
 end
 function Figure.action(self: any, kind: string, at: Vector3?)
-	local dur = if kind == "pour" or kind == "blind_shut" or kind == "blind_open" then 0.65 else 0.45
+	local dur = if kind == "up" or kind == "pour" or kind == "blind_shut" or kind == "blind_open" then 0.65 else 0.45
 	self.act = { kind = kind, at = at, t = 0, dur = dur }
 end
 function Figure.nozzleCFrame(self: any): CFrame?
@@ -342,10 +380,7 @@ local function away(self: any, name: string)
 	end
 end
 function Figure.sticky(self: any, seconds: number)
-	away(self, "goo")
-	put(self, goo(), "goo", 1.05)
-	put(self, goo(), "goo", 1.05)
-	self.gooey = seconds
+	self.sorry = seconds
 end
 function Figure.spit(self: any, seconds: number)
 	away(self, "spit")
@@ -376,7 +411,7 @@ function Figure.shine(b: BasePart, i: number, k: number, top: number, flicker: n
 	local on = clamp((k - (i - 1) * step) / step, 0, 1)
 	local dead = i * step > top + 0.01
 	b.Color = if dead then DEAD else DIM:Lerp(LIT, on * flicker)
-	b.Material = Enum.Material.SmoothPlastic
+	Surface.put(b, "plain")
 end
 function Figure.glow(self: any, k: number, top: number)
 	self.brave, self.top = k, top
@@ -390,6 +425,11 @@ end
 function Figure.rightHand(self: any): Vector3
 	local rightSide = self.side and self.side[2]
 	return if rightSide and rightSide.tip then rightSide.tip else self:grip().Position
+end
+
+function Figure.leftHand(self: any): Vector3
+	local leftSide = self.side and self.side[1]
+	return if leftSide and leftSide.tip then leftSide.tip else self:grip().Position
 end
 
 -- ---------------------------------------------------------------- the poses: where the two paws want to be, in body space
@@ -445,10 +485,17 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 		o.gripL, o.gripR = true, true
 		o.lean, o.look, o.tilt = 0.07, -0.12, -0.06
 	elseif how == "kid" or how == "alien" then
-		-- Holding hands: right paw reaches down and out to hold the kid or fake's paw while walking beside them
+		-- Holding hands: the paw on that side reaches down and out to hold the kid or fake's paw while walking beside them
 		local swingY = sin(ph) * 0.08 * walk
-		R.at, R.pole = v3(1.52 * wide, 1.94 + swingY, -0.44), v3(1, -0.35, 0.5)
-		o.gripR = true
+		local leads = if how == "kid" then self.leads else nil
+		if leads ~= "left" then
+			R.at, R.pole = v3(1.52 * wide, 1.94 + swingY, -0.44), v3(1, -0.35, 0.5)
+			o.gripR = true
+		end
+		if leads == "left" or leads == "both" then
+			L.at, L.pole = v3(-1.52 * wide, 1.94 - swingY, -0.44), v3(-1, -0.35, 0.5)
+			o.gripL = true
+		end
 		if how == "alien" then
 			-- the fake wriggles and tugs back
 			o.lean, o.brow = -0.12, 0.45
@@ -472,10 +519,10 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 		L.at, L.pole = v3(-0.12, 1.94, -1.52), v3(-1, -0.6, 0.2)
 		o.gripL, o.gripR = true, true
 	end
-	if self.gooey then
-		-- holds them far away from itself
+	if self.sorry then
+		-- both paws up: sorry, that was a real kid
 		for i, h in hands do
-			h.at = mirror(if i == 1 then -1 else 1, 1.25, 2.55 + sin(t * 10 + i) * 0.07, -1.35)
+			h.at = mirror(if i == 1 then -1 else 1, 1.25, 2.75 + sin(t * 2.2) * 0.02, -1.35)
 			h.pole = v3(if i == 1 then -1 else 1, -0.4, 0.4)
 		end
 		o.look, o.brow, o.tilt = -0.2, 0.7, 0.12
@@ -518,7 +565,7 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 				h.at, h.pole = v3(s * 0.32, 1.95, -1.42 + k * 0.42), v3(s, 0.1, 0.5)
 			end
 			o.brow = -0.4
-		elseif kind == "lamp" or kind == "window" or kind == "curtain" then
+		elseif REACHES[kind] then
 			local to = at or v3(0.6, 5.6, -0.9)
 			-- up beside its head, not through it
 			R.at, R.pole = v3(math.max(to.X, 0.95) + sin(t * 12) * 0.07, to.Y - 0.45, to.Z), v3(1, 0, 0.6)
@@ -580,6 +627,14 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 			local to = at or v3(0.4, 2, -1.7)
 			R.at, R.pole = to + v3(0.3, 0.35 + sin(t * 5) * 0.1, 0.1), v3(1, 0.4, 0.4)
 			L.at, L.pole = to + v3(-0.5, -0.2, 0.2), v3(-1, -0.2, 0.4)
+		elseif kind == "panel" then
+			-- bends over to the switches, one paw at them. The other one stays where it was: on the wheel, if it drives
+			local to = at or v3(1, 2.6, -3)
+			local from = v3(wide, 3.05, -0.2)
+			local far = to - from
+			R.at = from + far.Unit * (math.min(far.Magnitude, 2) + sin(t * 3.4) * 0.07) + v3(sin(t * 1.7) * 0.1, 0, 0)
+			R.pole = v3(1, -0.3, 0.4)
+			o.lean, o.look, o.yaw = -0.36, -0.2, clamp(-to.X * 0.12, -0.35, 0.35)
 		elseif kind == "leak" then
 			local k = abs(sin(t * 8))
 			o.lean, o.squat = -0.3, 0.6
@@ -618,6 +673,14 @@ function Figure.pose(self: any, body: CFrame, hands: { Hand }, dt: number): any
 			R.pole = v3(1, -0.1, 0.5)
 			o.gripR = a.kind == "grab" and q >= 0.25 and q <= 0.8
 			o.lean -= 0.1 * env
+		elseif a.kind == "up" then
+			-- onto a shelf or down from it, with both paws
+			for i, h in hands do
+				local s = if i == 1 then -1 else 1
+				h.at = h.at:Lerp(v3(s * 0.55, 4.55, -1.15), env)
+				h.pole = v3(s, 0.1, 0.5)
+			end
+			o.look += 0.35 * env
 		elseif a.kind == "give" then
 			R.at = R.at:Lerp(v3(0.5, 2.65, -1.85), env)
 			R.pole = v3(1, -0.2, 0.5)
@@ -715,11 +778,10 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 	local squash = spring(self.squash, 0, 210, 11, dt)
 	local round = self.curl >= 0.5
 	self.scream = math.max(0, self.scream - dt)
-	if self.gooey then
-		self.gooey -= dt
-		if self.gooey <= 0 then
-			self.gooey = nil
-			away(self, "goo")
+	if self.sorry then
+		self.sorry -= dt
+		if self.sorry <= 0 then
+			self.sorry = nil
 		end
 	end
 	if self.spat then
@@ -962,13 +1024,19 @@ function Figure.step(self: any, dt: number, foot: CFrame)
 		place(q.shut, P, nil, on and isShut)
 		q.tip = P * v3(0, -0.45, 0)
 		grip += q.tip
+		for _, x in self.badges do
+			local slot = x.slot
+			if slot.side == s then
+				local sew = Badge.on(if slot.arm == "fore" then F else U, body.RightVector * s, -0.36, SEWN)
+				table.insert(parts, x.part)
+				table.insert(frames, if on then sew * cf(x.off) else FAR)
+			end
+		end
 	end
 	self.middle = cf(grip / 2) * body.Rotation
 	for i, x in self.extra do
 		local at = head
-		if x.name == "goo" then
-			at = (self.side[if i % 2 == 0 then 1 else 2].paw.part :: BasePart).CFrame * cf(0, 0.32, 0)
-		elseif x.name == "spit" then
+		if x.name == "spit" then
 			local slot = i % 3
 			local sx = if slot == 0 then 0.35 elseif slot == 1 then -0.42 else 0.08
 			local sy = if slot == 0 then 2.85 elseif slot == 1 then 2.48 else 2.15

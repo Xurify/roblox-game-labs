@@ -317,44 +317,45 @@ function Office.carve(s: Set)
 end
 
 -- the pigeon: body (origin at its feet) and head (origin at the neck). It looks along +z
+local grey, pale, dark = c(132, 140, 160), c(176, 180, 194), c(84, 90, 112)
+function Office.body(b: B)
+	b:blob(v3(1.1, 1, 1.7), 2, cf(0, 0.85, -0.1) * ang(-0.35, 0, 0), grey, function(d)
+		return 1 - math.max(0, -d.Z) * 0.18
+	end)
+	b:blob(v3(0.94, 0.9, 0.8), 2, cf(0, 1, 0.42), pale)
+	-- the collar: a little green and violet, as pigeons have it, but dull
+	b:lathe(
+		{ v2(0.44, -0.2), v2(0.4, 0.05), v2(0.3, 0.24) },
+		12,
+		cf(0, 1.36, 0.42) * ang(0.2, 0, 0),
+		{ c(110, 134, 130), c(130, 110, 140), grey }
+	)
+	for _, e in { -1, 1 } do
+		b:blob(v3(0.24, 0.72, 1.4), 1, cf(e * 0.5, 0.92, -0.2) * ang(-0.3, 0, 0), vary(grey, 0.9))
+		for i = 0, 1 do
+			b:box(v3(0.08, 0.5, 0.12), 0.02, cf(e * 0.58, 0.9, -0.3 - i * 0.34) * ang(-0.4, 0, 0), dark)
+		end
+		b:tube({ v3(e * 0.2, 0.4, 0.1), v3(e * 0.22, 0, 0.14) }, 0.05, 4, c(214, 110, 90))
+		b:box(v3(0.3, 0.06, 0.4), 0.02, cf(e * 0.22, 0.03, 0.22), c(214, 110, 90))
+	end
+	b:box(v3(0.6, 0.1, 0.9), 0.04, cf(0, 0.62, -1.1) * ang(-0.2, 0, 0), dark)
+end
+function Office.head(b: B)
+	b:blob(v3(0.66, 0.7, 0.72), 2, cf(0, 0.36, 0.06), grey)
+	b:tube({ v3(0, 0.32, 0.36), v3(0, 0.24, 0.66) }, function(t)
+		return 0.1 * (1 - t) + 0.02
+	end, 6, c(230, 170, 110))
+	b:blob(v3(0.2, 0.12, 0.14), 1, cf(0, 0.4, 0.4), c(240, 226, 210))
+	for _, e in { -1, 1 } do
+		b:blob(Vector3.one * 0.22, 1, cf(e * 0.28, 0.44, 0.2), c(236, 150, 70))
+		b:blob(Vector3.one * 0.14, 1, cf(e * 0.35, 0.45, 0.23), c(40, 34, 44))
+		-- a lid that hangs a little: she is as tired as Marge
+		b:blob(v3(0.2, 0.12, 0.24), 1, cf(e * 0.31, 0.53, 0.2), vary(grey, 0.84))
+	end
+end
 function Office.pigeon(): (MeshPart?, MeshPart?)
-	local grey, pale, dark = c(132, 140, 160), c(176, 180, 194), c(84, 90, 112)
-	local body = Craft.piece("Pigeon", "soft", function(b)
-		b:blob(v3(1.1, 1, 1.7), 2, cf(0, 0.85, -0.1) * ang(-0.35, 0, 0), grey, function(d)
-			return 1 - math.max(0, -d.Z) * 0.18
-		end)
-		b:blob(v3(0.94, 0.9, 0.8), 2, cf(0, 1, 0.42), pale)
-		-- the collar: a little green and violet, as pigeons have it, but dull
-		b:lathe(
-			{ v2(0.44, -0.2), v2(0.4, 0.05), v2(0.3, 0.24) },
-			12,
-			cf(0, 1.36, 0.42) * ang(0.2, 0, 0),
-			{ c(110, 134, 130), c(130, 110, 140), grey }
-		)
-		for _, e in { -1, 1 } do
-			b:blob(v3(0.24, 0.72, 1.4), 1, cf(e * 0.5, 0.92, -0.2) * ang(-0.3, 0, 0), vary(grey, 0.9))
-			for i = 0, 1 do
-				b:box(v3(0.08, 0.5, 0.12), 0.02, cf(e * 0.58, 0.9, -0.3 - i * 0.34) * ang(-0.4, 0, 0), dark)
-			end
-			b:tube({ v3(e * 0.2, 0.4, 0.1), v3(e * 0.22, 0, 0.14) }, 0.05, 4, c(214, 110, 90))
-			b:box(v3(0.3, 0.06, 0.4), 0.02, cf(e * 0.22, 0.03, 0.22), c(214, 110, 90))
-		end
-		b:box(v3(0.6, 0.1, 0.9), 0.04, cf(0, 0.62, -1.1) * ang(-0.2, 0, 0), dark)
-	end, { low = 0.9, high = 1.05, under = 0.15, grain = 0.03 })
-	local head = Craft.piece("PigeonHead", "soft", function(b)
-		b:blob(v3(0.66, 0.7, 0.72), 2, cf(0, 0.36, 0.06), grey)
-		b:tube({ v3(0, 0.32, 0.36), v3(0, 0.24, 0.66) }, function(t)
-			return 0.1 * (1 - t) + 0.02
-		end, 6, c(230, 170, 110))
-		b:blob(v3(0.2, 0.12, 0.14), 1, cf(0, 0.4, 0.4), c(240, 226, 210))
-		for _, e in { -1, 1 } do
-			b:blob(Vector3.one * 0.22, 1, cf(e * 0.28, 0.44, 0.2), c(236, 150, 70))
-			b:blob(Vector3.one * 0.14, 1, cf(e * 0.35, 0.45, 0.23), c(40, 34, 44))
-			-- a lid that hangs a little: she is as tired as Marge
-			b:blob(v3(0.2, 0.12, 0.24), 1, cf(e * 0.31, 0.53, 0.2), vary(grey, 0.84))
-		end
-	end, { low = 0.95, high = 1.05, under = 0.1, grain = 0.02 })
-	return body, head
+	return Craft.piece("Pigeon", "soft", Office.body, { low = 0.9, high = 1.05, under = 0.15, grain = 0.03 }),
+		Craft.piece("PigeonHead", "soft", Office.head, { low = 0.95, high = 1.05, under = 0.1, grain = 0.02 })
 end
 Office.PIGEON = CFrame.new(39.5, Y + 5.2, -52.8) * ang(0, -0.9, 0)
 

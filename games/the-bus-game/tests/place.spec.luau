@@ -13,6 +13,9 @@ return function(t, ctx)
 		for _, name in { "Main", "Ride", "Hands", "Hud", "HudEnd", "HudIcons", "Tester", "Plain", "Stops" } do
 			t.ok(client:FindFirstChild(name), "Client." .. name)
 		end
+		for _, name in { "Draw", "Keeps", "Pencils", "Scratch", "Sketch" } do
+			t.ok(client.Cosy:FindFirstChild(name), "Client.Cosy." .. name)
+		end
 		local server = game:GetService("ServerScriptService").Server
 		for _, name in { "Main", "Trip", "Body", "Save" } do
 			t.ok(server:FindFirstChild(name), "Server." .. name)
@@ -35,7 +38,10 @@ return function(t, ctx)
 		local Town = require("../src/shared/Town")
 		local places = fs.readFile("src/client/Places/init.luau")
 		local fit = fs.readFile("src/client/Folk/Fit.luau")
-		local kinds = { hare = true, fox = true, hedgehog = true, duckling = true }
+		local kinds = {}
+		for _, kind in Town.ROUND[1] do
+			kinds[kind] = true
+		end
 		local count = 0
 		for _, homes in Town.houses(kinds) do
 			for _, home in homes do
@@ -44,7 +50,7 @@ return function(t, ctx)
 				t.ok(spot and fs.isFile("src/client/Places/Spots/" .. spot .. ".luau"), "no house for " .. home)
 			end
 		end
-		t.eq(count, 8, "houses the plan can choose from")
+		t.eq(count, 13, "houses the plan can choose from")
 		for kind in kinds do
 			t.ok(string.find(fit, "\t" .. kind .. " = {", 1, true), "no belt for " .. kind)
 		end

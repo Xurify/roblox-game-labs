@@ -201,7 +201,7 @@ function Demo.play(kit: any)
 		task.wait(0.6)
 	end)
 	scene("board", function()
-		for _, name in { "pause", "settings", "leave", "lost" } do
+		for _, name in { "pause", "keys", "settings", "leave", "lost" } do
 			s:board(name, {
 				book = function()
 					s:book()

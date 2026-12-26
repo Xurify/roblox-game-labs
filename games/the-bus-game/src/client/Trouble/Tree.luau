@@ -5,6 +5,7 @@ so that a saw that goes from left to right cuts through it. Built around the sta
 Two of them: an oak with an owl in a nightcap, and a white birch that has come down from the other side, with washing on the
 trunk and a squirrel that has saved nothing but its lamp.
   Tree.new(kit, box, seed) -> t: set(done, busy, pair), open(), step(dt, frame), destroy() ]]
+local Leaf = require(script.Parent.Parent.Kit.Leaf)
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Road = script.Parent.Parent.Road
 local Carve = require(Road.Kit.Carve)
@@ -322,13 +323,14 @@ local function crownHalf(): (B, { Vector3 })
 	branch(b, CUT + DIR * 2.6 + v3(0, 1.2, 0), v3(-0.12, 1, 0.05), 6.2, 0.5, 0, rng, tips)
 	return b, tips
 end
--- the same leaves as the trees of the hill: a dark body, tufts on it, single leaves that stand out
+-- the same leaves as the trees of the hill: a body, tufts on it, a few leaves that lie on them
 local function clump(b: B, at: Vector3, r: number, col: Color3, n: number, rng: Random)
+	local from = #b.p + 1
 	b:blob(
 		v3(r * 1.7, r * 1.45, r * 1.7),
 		2,
 		cf(at),
-		Homes.tone(col, if birch then 0.72 else 0.56),
+		Homes.tone(col, if birch then 0.84 else 0.8),
 		Mesh.rough(0.08, 2, at.X)
 	)
 	for i = 1, n do
@@ -344,20 +346,22 @@ local function clump(b: B, at: Vector3, r: number, col: Color3, n: number, rng: 
 			v3(size, size * 0.86, size),
 			1,
 			cf(p) * ang(a, i, 0),
-			Homes.tone(col, (if birch then 0.86 else 0.74) + 0.34 * (y + 1) / 2 + rng:NextNumber(-0.07, 0.09))
+			Homes.tone(col, (if birch then 0.92 else 0.9) + 0.16 * (y + 1) / 2 + rng:NextNumber(-0.04, 0.05))
 		)
-		for _ = 1, 6 do
-			local way = (rng:NextUnitVector() + (p - at).Unit + v3(0, 0.3, 0)).Unit
-			Green.sprig(
+		-- as on the standing trees: two leaves that lie on the ball. Six small ones on each were crumbs
+		for _ = 1, 2 do
+			local out = (rng:NextUnitVector() + (p - at).Unit + v3(0, 0.3, 0)).Unit
+			Green.leaf(
 				b,
-				p + way * size * 0.42,
-				way,
-				rng:NextNumber(0.6, 1.1),
-				Homes.tone(col, 0.84 + 0.3 * (y + 1) / 2),
-				rng
+				p + out * size * 0.47,
+				out,
+				out:Cross(rng:NextUnitVector()),
+				rng:NextNumber(0.6, 0.95),
+				Homes.tone(col, 1.02)
 			)
 		end
 	end
+	Leaf.paint(b, from, at, r * 0.8)
 end
 -- one mesh holds no more than 60,000 normals, and the whole crown has more: it comes in handfuls
 local HANDFUL = 9
@@ -574,14 +578,14 @@ function Tree.load(look_: number?)
 	local shade: Mesh.Shade = { low = 0.66, high = 1.1, grain = 0.05, tint = c(72, 44, 74) }
 	local b, g = rootHalf()
 	b:shade(shade)
-	kit.root = side(b):build({ smooth = 48, name = "Roots", material = Enum.Material.Concrete }) :: any
+	kit.root = side(b):build({ smooth = 48, name = "Roots", of = "bark" }) :: any
 	kit.lit = side(g):build({ material = Enum.Material.Neon, color = c(176, 122, 62), name = "Lit" }) :: any
 	local b2, tips = crownHalf()
 	b2:shade(shade)
-	kit.crown = side(b2):build({ smooth = 48, name = "Crown", material = Enum.Material.Concrete }) :: any
+	kit.crown = side(b2):build({ smooth = 48, name = "Crown", of = "bark" }) :: any
 	for n, handful in leaves(tips) do
 		kit["leaves" .. n] = Carve.dress(
-			side(handful):build({ smooth = 60, name = "Leaves", material = Enum.Material.Concrete, uv = 8 }),
+			side(handful):build({ smooth = 60, name = "Leaves", of = "leaf", uv = 8 }),
 			Weave.leaves()
 		) :: any
 	end

@@ -5,6 +5,7 @@ Everything faces -Z, sizes in studs, a head's origin is where the neck ends. ]]
 local Mesh = require(script.Parent.Kit.Mesh)
 local Paint = require(script.Parent.Kit.Paint)
 local Carve = require(script.Parent.Carve)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Shape = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
@@ -179,7 +180,7 @@ function Shape.bake(b: Mesh.Builder, o: Mesh.BuildOptions, picture: Content?): B
 	local part = b:build(o)
 	if part then
 		if picture then
-			part.TextureContent = picture
+			Surface.picture(part, picture)
 			part:SetAttribute("Dressed", true)
 		end
 		Carve.dress(part)
@@ -207,7 +208,6 @@ function Shape.bake(b: Mesh.Builder, o: Mesh.BuildOptions, picture: Content?): B
 	return ball
 end
 
-local FELT = Enum.Material.Fabric
 -- The light lining of an ear or a feeler, along the middle of `path` from t = from to t = to. Both ends are half circles
 -- that sink into the fur, never a straight cut. broad(t) = its width, high = its thickness, up = how far it lies before the middle
 function Shape.lining(
@@ -243,7 +243,7 @@ function Shape.lining(
 	b:loft(rings, col)
 end
 function Shape.felt(b: Mesh.Builder, name: string, uv: number?): BasePart?
-	return Shape.bake(b, { smooth = 75, material = FELT, name = name, uv = uv or 1.1 }, Shape.cloth("fur"))
+	return Shape.bake(b, { smooth = 75, of = "wool", name = name, uv = uv or 1.1 }, Shape.cloth("fur"))
 end
 -- soft light painted into fur: never grey, always towards a warmer, deeper version of its own colour
 function Shape.fur(b: Mesh.Builder, deep: Color3, k: number?)
@@ -286,7 +286,7 @@ end
 function Shape.shine(b: Mesh.Builder, name: string, reflect: number?): BasePart?
 	return Shape.bake(b, {
 		smooth = 70,
-		material = Enum.Material.SmoothPlastic,
+		of = "sweet",
 		reflectance = reflect or 0.03,
 		name = name,
 	})
@@ -296,6 +296,9 @@ end
 local pictures: { [string]: Content } = {}
 local painting: { [string]: boolean } = {}
 function Shape.cloth(what: string): Content?
+	if not Surface.woven() then
+		return nil -- streaks and threads belong to the old look (docs/look.md)
+	end
 	while painting[what] do
 		task.wait()
 	end
@@ -355,8 +358,11 @@ function Shape.plain(b: Mesh.Builder, from: number, to: number?)
 		b.u[i] = Shape.SPOT
 	end
 end
+-- a design that belongs to a character, not the grain of its cloth: Kit/Surface draws it in every version
+local DESIGNED = { plaid = "tartan", stripe = "striped" }
 function Shape.wear(b: Mesh.Builder, name: string, cloth: string, uv: number?): BasePart?
-	return Shape.bake(b, { smooth = 75, material = FELT, name = name, uv = uv or 1.4 }, Shape.cloth(cloth))
+	local of = DESIGNED[cloth] or "wool"
+	return Shape.bake(b, { smooth = 75, of = of, name = name, uv = uv or 1.4 }, Shape.cloth(cloth))
 end
 
 -- ---------------------------------------------------------------- small parts of a costume
@@ -439,7 +445,30 @@ export type Eyes = {
 	one: boolean?,
 	skull: Skull?, -- closed eyes lie on it
 	plain: boolean?, -- an old man: no lashes
+	full: boolean?, -- as large as `size` says: strangers with whites, and whoever looks through holes
 }
+-- Everybody kind has small beads for eyes. `size` is the hollow they lie in, which glasses and faces are measured by; the bead, its
+-- lid and its lashes are this much of it (the owner chose the bead out of five, 25 December). One big eye stays big
+local BEAD, SHUT_BEAD = 0.74, 0.88
+local beads: { [Eyes]: { [number]: Eyes } } = setmetatable({}, { __mode = "k" }) :: any
+local function bead(e: Eyes, k: number?): Eyes
+	if e.one or e.full then
+		return e
+	end
+	local m = k or BEAD
+	local mine = beads[e]
+	if not mine then
+		mine = {}
+		beads[e] = mine
+	end
+	local have = mine[m]
+	if not have then
+		have = table.clone(e)
+		have.size = v3(e.size.X * m, e.size.Y * m, e.size.Z)
+		mine[m] = have
+	end
+	return have
+end
 local function eyeAt(e: Eyes, s: number): CFrame
 	return cf(s * e.x, 0, 0) * ang(0, -s * e.turn, 0) * ang(e.tip or 0, 0, 0)
 end
@@ -486,14 +515,17 @@ local function patch(
 	end
 end
 
--- The eye of everybody who is kind: one dark, round, wet button without any white, warm where the light collects below, with two
--- soft lights. Human eyes in an animal's face are what made them eerie (the owner, 24 December). Whoever is meant to be eerie, the
+-- The eye of everybody who is kind: one small black bead without any white, with one soft light. The fake's one big eye is warm
+-- where the light collects below and has two lights. Human eyes in an animal's face are what made them eerie (the owner, 24 December). Whoever is meant to be eerie, the
 -- strangers on the road, still has whites: they give a colour
 local BUTTON, GLOW = hex("2B1A1E"), hex("7A4A3A")
-local function button(e: Eyes): BasePart?
-	local b = Mesh.new()
+local function button(own: Eyes): BasePart?
+	local b, e = Mesh.new(), bead(own)
 	for s = (if e.one then 1 else -1), 1, 2 do
 		patch(b, e, eyeAt(e, s), e.size.X / 2, e.size.Y / 2, 0, 0.16, function(k, t)
+			if not e.one then
+				return Shape.INK
+			end
 			local low = clamp(-sin(t) * k * 1.3 - 0.35, 0, 1)
 			return BUTTON:Lerp(GLOW, low * (1 - 0.6 * clamp((k - 0.8) * 5, 0, 1)))
 		end)
@@ -534,8 +566,8 @@ function Shape.whites(e: Eyes, c: Color3?, rim: Color3?): BasePart?
 end
 
 -- e.iris = its size: 1 is as wide as the eye
-function Shape.iris(e: Eyes, c: Color3, human: boolean?): BasePart?
-	local b = Mesh.new()
+function Shape.iris(own: Eyes, c: Color3, human: boolean?): BasePart?
+	local b, e = Mesh.new(), if human then own else bead(own)
 	local dark = c:Lerp(BLACK, 0.68)
 	local light = c:Lerp(hex("FFF1C9"), 0.6)
 	local r = min(e.size.X, e.size.Y) / 2 * e.iris
@@ -561,7 +593,9 @@ function Shape.iris(e: Eyes, c: Color3, human: boolean?): BasePart?
 		end
 		-- both eyes see the same lamp: the same two lights at the same place, well inside the colour
 		spark(0.3, 0.42, 0.5)
-		spark(-0.3, -0.36, 0.22)
+		if human or e.one then
+			spark(-0.3, -0.36, 0.22)
+		end
 	end
 	return Shape.shine(b, "Iris", 0.02)
 end
@@ -589,13 +623,14 @@ local function shell(e: Eyes, m: number, q: Vector3): Vector3
 	return v3(q.X * e.size.X * 0.54, q.Y * f * m, q.Z * f * m)
 end
 -- where the lid of side s hangs. roll: the inner corner up (worried, dear) or down (cross)
-function Shape.hinge(e: Eyes, s: number, roll: number): CFrame
+function Shape.hinge(own: Eyes, s: number, roll: number): CFrame
+	local e = bead(own)
 	local _, back = lidSize(e)
 	return cf(s * e.x, 0, 0) * ang(0, -s * e.turn, 0) * ang(e.tip or 0, 0, 0) * ang(0, 0, s * roll) * cf(0, 0, back)
 end
 -- shade: colour towards the edge, for a lady who takes her time in the morning
-function Shape.lid(e: Eyes, c: Color3, lash: Color3?, shade: Color3?): BasePart?
-	local b = Mesh.new()
+function Shape.lid(own: Eyes, c: Color3, lash: Color3?, shade: Color3?): BasePart?
+	local b, e = Mesh.new(), bead(own)
 	local m = lidSize(e)
 	local tilt = ang(math.rad(-38), 0, 0)
 	local rows = {}
@@ -635,8 +670,8 @@ function Shape.lid(e: Eyes, c: Color3, lash: Color3?, shade: Color3?): BasePart?
 end
 
 -- Long lashes at the outer corner. They hang on the lid of side s and go up and down with it.
-function Shape.lashes(e: Eyes, s: number, n: number, long: number): BasePart?
-	local b = Mesh.new()
+function Shape.lashes(own: Eyes, s: number, n: number, long: number): BasePart?
+	local b, e = Mesh.new(), bead(own)
 	local m = lidSize(e)
 	local tilt = ang(math.rad(-38), 0, 0)
 	for i = 1, n do
@@ -652,9 +687,11 @@ function Shape.lashes(e: Eyes, s: number, n: number, long: number): BasePart?
 	return Shape.shine(b, "Lashes", 0)
 end
 
--- Closed eyes, instead of the open ones: "joy" two little hills, "nap" two little bowls with lashes
-function Shape.joy(e: Eyes, c: Color3, nap: boolean?, fur: ((d: Vector3, p: Vector3) -> Color3)?): BasePart?
-	local b = Mesh.new()
+-- Closed eyes, instead of the open ones: "joy" two little hills, "nap" two little bowls. A bead closes to a line on the fur and
+-- nothing else; only the fake's one eye and whoever has no skull keep a ball with a lid over it
+-- c: the lid. Without it the lid has the fur around it, for somebody whose eyes lie in two colours
+function Shape.joy(own: Eyes, c: Color3?, nap: boolean?, fur: ((d: Vector3, p: Vector3) -> Color3)?): BasePart?
+	local b, e = Mesh.new(), bead(own, SHUT_BEAD) -- a little wider than the bead, or nobody in the mirror looks asleep
 	for s = (if e.one then 1 else -1), 1, 2 do
 		local at = eyeAt(e, s)
 		local rx, ry = e.size.X * 0.53, e.size.Y * 0.53
@@ -671,7 +708,8 @@ function Shape.joy(e: Eyes, c: Color3, nap: boolean?, fur: ((d: Vector3, p: Vect
 			end
 			return p + at.LookVector * 0.012
 		end
-		local n, m = 8, 28
+		local flat = e.skull ~= nil and not e.one and not e.full
+		local n, m = if flat then -1 else 8, 28
 		local ids: { { number } } = {}
 		for i = 0, n do
 			local k = i / n
@@ -679,10 +717,10 @@ function Shape.joy(e: Eyes, c: Color3, nap: boolean?, fur: ((d: Vector3, p: Vect
 			for j = 0, m - 1 do
 				local t = j / m * 2 * pi
 				local p = skin(k * rx * cos(t), k * ry * sin(t))
-				local tone = c
+				local tone: Color3 = c or WHITE
 				if fur and e.skull then
 					local d = (e.skull.at:PointToObjectSpace(p + v3(0, e.y, e.z)) / e.skull.size).Unit
-					tone = fur(d, p):Lerp(c, 0.55 * clamp((1 - k) * 2.2, 0, 1))
+					tone = fur(d, p):Lerp(tone, (if c then 0.55 else 0.12) * clamp((1 - k) * 2.2, 0, 1))
 				end
 				row[j + 1] = b:vert(p, tone:Lerp(Shape.RIM, 0.1 * max(0, sin(t)) * k * (1 - k) * 4))
 			end
@@ -699,16 +737,20 @@ function Shape.joy(e: Eyes, c: Color3, nap: boolean?, fur: ((d: Vector3, p: Vect
 			local u = k / 7
 			local x = u * rx * 0.86
 			local y = (if nap then -0.42 + 0.5 * u * u else 0.34 - 0.78 * u * u) * ry
-			line[k + 8] = skin(x, y) + v3(0, 0, -0.012)
+			local p = skin(x, y) + v3(0, 0, -0.012)
+			if flat and e.skull then
+				p = v3(p.X, p.Y, Shape.front(e.skull, p.X, p.Y + e.y) - e.z - 0.008)
+			end
+			line[k + 8] = p
 		end
 		b:tube(line, function(t)
 			return e.size.X * (0.03 + 0.04 * sin(t * pi)) * (if e.plain then 0.7 else 1)
 		end, 7, if e.plain then Shape.RIM else Shape.INK)
-		if nap and not e.plain then
+		if nap and e.one then
 			-- three short lashes at the outer corner, bent up
 			for i = 0, 2 do
-				local p = line[if s > 0 or e.one then 14 - i * 2 else 2 + i * 2]
-				local side = if e.one then 1 else s
+				local p = line[14 - i * 2]
+				local side = 1
 				local out = v3(side * (0.085 - i * 0.022), -0.045 - i * 0.022, -0.035) * (e.size.X / 0.42)
 				b:tube({ p, p + out * 0.6, p + out + v3(side * 0.012, 0.014, 0) }, function(t)
 					return e.size.X * 0.038 * (1 - t * 0.8)
@@ -905,7 +947,7 @@ function Shape.boot(b: Mesh.Builder, long: number, r: number, leg: Color3, boot:
 			}),
 			2
 		),
-		14,
+		22,
 		boot
 	)
 	Carve.skin(
@@ -913,9 +955,10 @@ function Shape.boot(b: Mesh.Builder, long: number, r: number, leg: Color3, boot:
 		Carve.slices({
 			{ -long * 0.9, r * 2.3, r * 3.35, -r * 0.55 },
 			{ -long * 0.985, r * 2.32, r * 3.4, -r * 0.55 },
-			{ -long, r * 2.1, r * 3.1, -r * 0.55 },
+			{ -long, r * 2.16, r * 3.2, -r * 0.55 },
+			{ -long * 1.012, r * 1.7, r * 2.6, -r * 0.55 },
 		}),
-		14,
+		22,
 		sole
 	)
 	Shape.ring(b, -long * 0.44, r * 1.02, r * 1.02, r * 0.16, boot:Lerp(WHITE, 0.3), 0, 0, 5)

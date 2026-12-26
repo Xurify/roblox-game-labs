@@ -45,7 +45,7 @@ local function shell(b: B, w: number, d: number, high: number, col: Color3)
 		local row: { { number } } = {}
 		for i = 0, n do
 			local y = i / n * high
-			local k = 0.62 + 0.46 * (i / n)
+			local k = 0.8 + 0.3 * (i / n) -- a darker foot, but never black: that is what stands beside the bus
 			row[i] = { b:vert(p + v3(0, y, 0), tone(col, k)), b:vert(q + v3(0, y, 0), tone(col, k * 0.97)) }
 		end
 		for i = 0, n - 1 do
@@ -209,6 +209,29 @@ local function start(o: Plan): Tall
 	return { wall = wall, b = b, lit = lit, wide = w, warp = warp }
 end
 
+-- the light of a window on the wet stones before it: warm at the wall, and gone before the kerb
+local STONES, WARM = c(112, 110, 142), c(238, 176, 118)
+local function spill(h: Tall, x: number, w: number, glow: number)
+	local b = h.b
+	local rows: { { number } } = {}
+	for i = 0, 3 do
+		local t = i / 3
+		rows[i + 1] = {}
+		for k, u in { -1, -0.55, 0.55, 1 } do
+			local soft = (if math.abs(u) == 1 then 0 else 1) * (1 - t) ^ 1.4
+			rows[i + 1][k] = b:vert(
+				v3(x + u * w * (0.56 + t * 0.4), 0.2 - 0.03 * t, 0.95 + t * 4.6),
+				STONES:Lerp(WARM, soft * clamp(glow * 1.1, 0, 0.8))
+			)
+		end
+	end
+	for i = 1, 3 do
+		for k = 1, 3 do
+			Carve.face(b, rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k], Vector3.yAxis)
+		end
+	end
+end
+
 type Win = { w: number?, h: number?, glow: number?, shut: Color3?, arch: boolean?, bars: number? }
 -- a tall thin window. glow: how bright, nil = nobody home
 local function window(h: Tall, x: number, y: number, o: Win?)
@@ -221,6 +244,9 @@ local function window(h: Tall, x: number, y: number, o: Win?)
 	local glow = q.glow
 	if glow then
 		card(h.lit, at * cf(0, 0, 0.23), w, tall, tone(WHITE, glow), tone(WHITE, glow * 0.62))
+		if y < 8 then
+			spill(h, x, w, glow)
+		end
 	end
 	for i = 1, q.bars or 1 do
 		b:box(v3(0.16, tall, 0.16), 0.02, at * cf((i / ((q.bars or 1) + 1) - 0.5) * w, 0, 0.28), WOOD)
@@ -306,7 +332,7 @@ local function finish(h: Tall): Tall
 		Carve.warp(b, h.warp)
 	end
 	h.b:paint(function(p, col)
-		return tone(col, 0.72 + 0.34 * clamp(p.Y / 30, 0, 1))
+		return tone(col, 0.86 + 0.2 * clamp(p.Y / 30, 0, 1))
 	end)
 	return h
 end
@@ -377,6 +403,7 @@ local function hatter(): Tall
 	-- a shop window like a stage: dim light behind the shelves
 	b:box(v3(7.4, 9.6, 0.8), 0.12, cf(-2.4 + 2.4, 5.8, -0.2), WOOD)
 	card(lit, cf(0, 6.1, 0.24), 6.4, 8.2, tone(WHITE, 0.62), tone(WHITE, 0.3))
+	spill(h, 0, 6.4, 0.7)
 	for i = 0, 3 do
 		b:box(v3(6.8, 0.2, 1.2), 0.03, cf(0, 1.7 + i * 2.75, 0.7), tone(WOOD, 1.3))
 	end
@@ -389,7 +416,7 @@ local function hatter(): Tall
 	door(h, 5.1, 1.5, c(56, 66, 100))
 	window(h, -3, 19.4, { w = 2.4 })
 	window(h, 3, 19.4, { w = 2.4 })
-	window(h, 0, 31.6, { w = 2.6, h = 6 })
+	window(h, 0, 31.6, { w = 2.6, h = 6, glow = 0.5 })
 	-- his sign
 	iron(h, 16.4, -4.6, 4)
 	b:lathe(
@@ -422,7 +449,7 @@ local function clocks(): Tall
 	})
 	local b = h.b
 	door(h, -2, 3.2, c(70, 58, 98))
-	window(h, 3, 6.4, { w = 2, h = 4.6, glow = 0.5 })
+	window(h, 3, 6.4, { w = 2, h = 4.6, glow = 0.66 })
 	window(h, 0, 20)
 	window(h, 0.4, 33)
 	for i, q in
@@ -524,7 +551,7 @@ local function boots(): Tall
 	})
 	local b = h.b
 	door(h, 2.4, 3.4, c(98, 80, 72), 10.5)
-	window(h, -2.8, 6.6, { w = 2.4, h = 5, glow = 0.4 })
+	window(h, -2.8, 6.6, { w = 2.4, h = 5, glow = 0.6 })
 	window(h, 0, 19)
 	window(h, 0, 30.4, { h = 5.6 })
 	for i, high in { 1, 1.3, 1.1, 1.6, 1.3, 5.4 } do
@@ -573,7 +600,7 @@ local function cage(): Tall
 	})
 	local b = h.b
 	door(h, -3, 3.2, c(60, 82, 100))
-	window(h, 3, 6.6, { w = 2.4, h = 5 })
+	window(h, 3, 6.6, { w = 2.4, h = 5, glow = 0.5 })
 	window(h, -3.4, 19, { w = 2.2 })
 	window(h, -3.2, 32, { w = 2.2, h = 5.4 })
 	window(h, 3.4, 32, { w = 2.2, h = 5.4 })
@@ -632,7 +659,7 @@ local function flower(): Tall
 	local b = h.b
 	door(h, 2, 3.2, c(64, 74, 108))
 	window(h, -3, 6.2, { w = 2, h = 4.4 })
-	window(h, 0, 19.4, { w = 4.4, h = 6, bars = 2 })
+	window(h, 0, 19.4, { w = 4.4, h = 6, bars = 2, glow = 0.45 })
 	window(h, 0, 31.8, { w = 3, h = 5.8 })
 	-- a window box in which something grew all the way down to the pavement, looking for the light
 	b:box(v3(5.6, 1.2, 1.4), 0.1, cf(0, 15.4, 0.8), c(104, 84, 86))
@@ -738,7 +765,7 @@ local function supper(): (Tall, B)
 		b:box(v3(0.3, tall, 3.6), 0.05, cf(s * (w / 2 + 1.1), tall / 2 + 0.6, 3.4) * ang(0, s * 0.3, 0), c(88, 72, 92))
 	end
 	window(h, -3.6, 19.4, { w = 2.3 })
-	window(h, 3.6, 19.4, { w = 2.3 })
+	window(h, 3.6, 19.4, { w = 2.3, glow = 0.5 })
 	window(h, 0, 30.6, { h = 5.4 })
 	chimney(h, v3(4, 41, -6), 12, 4)
 	Carve.warp(room, h.warp)

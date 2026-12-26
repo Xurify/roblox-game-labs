@@ -13,10 +13,12 @@ have the same distance on the glass. So the ten places (five rows, two sides) ca
   mirror:lamp(row, k)            how bright that row is
   mirror:benches(open)           as Inside
   mirror:sky(color), mirror:dark(k)   behind the windows; dark 1 = the storm is right behind
+  mirror:storm(look)             its two lights in the back window, and its head once it shows itself (Sim/Bear)
   mirror:seen(camera), mirror:step(dt, camera) ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local client = script.Parent.Parent
 local TweenService = game:GetService("TweenService")
@@ -286,10 +288,10 @@ local function wallsOf(world: Instance): { { { part: BasePart, color: Color3 } }
 				disc(0, 2.7, 1.8, 0.12, C.teal)
 				disc(0, 2.7, 1.35, 0.24, C.mustard)
 				for i, col in { C.oak, Color3.fromRGB(70, 90, 132) } do
-					local r_, out = if i == 1 then 1.45 else 1.12, (i - 1) * 0.12
-					disc(-1.6, 8, r_, out, col)
-					disc(1.6, 8, r_, out, col)
-					b:box(v3(3.2, r_ * 2, 0.12), 0.01, cf(0, 8, z1 - 0.26 - out), col)
+					local r_, out = if i == 1 then 1.3 else 1, (i - 1) * 0.12
+					disc(-1.6, 6.2, r_, out, col)
+					disc(1.6, 6.2, r_, out, col)
+					b:box(v3(3.2, r_ * 2, 0.12), 0.01, cf(0, 6.2, z1 - 0.26 - out), col) -- lower than in the bus, or the glass cuts it off
 				end
 				-- left in the bus is left in the glass: the flip has x turned round
 				b:box(v3(3.8, 2.9, 2.4), 0.1, cf(6.4, 1.5, z1 - 1.6), C.teal)
@@ -325,7 +327,7 @@ function Mirror.new(parent: Instance, room: any?, _: any?): Mirror
 		Carve.part(parent, v3(WIDE - 0.08, TALL - 0.08, 0.08), home * cf(0, 0, 0.08), Color3.fromRGB(196, 98, 58))
 	back.Name = "MirrorBack"
 	back.CastShadow = false
-	back.Material = Enum.Material.Wood
+	Surface.put(back, "wood")
 	task.spawn(frameOf, parent, home)
 
 	local gui = Instance.new("SurfaceGui")
@@ -384,6 +386,7 @@ function Mirror.new(parent: Instance, room: any?, _: any?): Mirror
 		Art.glow()
 	end)
 	local world = Instance.new("WorldModel")
+	Surface.bare(world)
 	world.Parent = view
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = FOV
@@ -401,7 +404,7 @@ function Mirror.new(parent: Instance, room: any?, _: any?): Mirror
 	if model then
 		for n = 1, 9 do
 			local row = BusPlan.SEATS[n * 2].row
-			for _, name in { "Bench", "Seat" } do
+			for _, name in { "Bench", "Seat", "Grab" } do
 				local p = model:FindFirstChild(name .. n)
 				if p and p:IsA("BasePart") then
 					local q = p:Clone()
@@ -604,6 +607,59 @@ end
 function Mirror.dark(self: Mirror, k: number)
 	self.night.ImageTransparency = k * 0.94
 	self.night.BackgroundColor3 = Color3.fromRGB(70, 86, 128):Lerp(Color3.fromRGB(6, 8, 14), k)
+end
+
+-- In the window at the back: two lamps far away, higher from trip to trip, and in the end ears round them
+function Mirror.storm(self: Mirror, look: any)
+	local me: any = self
+	local z = FAR[5] + 7.3
+	local b = me.bear
+	if not b then
+		local function ball(name: string, size: number, color: Color3, neon: boolean): BasePart
+			local p = Carve.part(me.world, Vector3.one * size, cf(0, 8, z), color)
+			p.Shape, p.Name, p.Transparency = Enum.PartType.Ball, name, 1
+			Surface.put(p, if neon then "glow" else "plain")
+			return p :: BasePart
+		end
+		local fur = Color3.fromRGB(150, 118, 160)
+		b = {
+			eyes = {
+				ball("StormEye", 0.42, Color3.fromRGB(255, 206, 120), true),
+				ball("StormEye", 0.42, Color3.fromRGB(255, 206, 120), true),
+			},
+			head = {
+				ball("StormHead", 1.7, fur, false),
+				ball("StormEar", 0.8, fur, false),
+				ball("StormEar", 0.8, fur, false),
+			},
+			key = "",
+		}
+		me.bear = b
+	end
+	-- a new picture only when something in it has changed
+	local function r(x: number): number
+		return math.floor(x * 24 + 0.5) / 24
+	end
+	local eyes, open, up, body = r(look.eyes), r(look.open), r(look.up), r(look.body)
+	local key = eyes .. " " .. open .. " " .. up .. " " .. body
+	if key == b.key then
+		return
+	end
+	b.key = key
+	local y = 5.75 + up * 0.6
+	for i, p in b.eyes do
+		local s = if i == 1 then -1 else 1
+		p.Size = v3(0.42, math.max(0.42 * open, 0.05), 0.3)
+		p.CFrame = cf(s * (0.3 + 0.16 * body), y, z - 0.5 - body * 0.9)
+		p.Transparency = 1 - eyes
+	end
+	for i, p in b.head do
+		p.CFrame = if i == 1
+			then cf(0, y - 0.35 - (1 - body) * 1.4, z)
+			else cf((i * 2 - 5) * 0.72, y + 0.62 - (1 - body) * 1.6, z)
+		p.Transparency = if body > 0.02 then 0 else 1
+	end
+	self.dirty = true
 end
 
 -- the old bus calls this for things that are bought; here it only asks for a new picture

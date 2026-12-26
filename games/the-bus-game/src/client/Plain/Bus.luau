@@ -48,15 +48,23 @@ function Bus.new(parent: Instance): Bus
 	for row, z in BusPlan.ROW_Z do
 		for _, side in { "L", "R" } do
 			local s = if side == "L" then -1 else 1
-			-- a bench for two along the wall; on the right of row 5, where the stairs will be, only trunks
+			-- a bench for two that looks ahead; on the right of row 5, where the stairs will be, only trunks
 			local red = { Material = Enum.Material.Fabric }
-			local x, top = s * BusPlan.SEAT_X, BusPlan.SEAT_Y
+			local b, top = BusPlan.BENCH, BusPlan.SEAT_Y
+			local x, mid = s * b.X, z + (b.FRONT + b.BACK) / 2
 			if row < 5 or side == "L" then
-				Make.part(model, v3(2.8, 0.6, 5.6), cf(x, top - 0.3, z), "B4473F", red)
-				Make.part(model, v3(0.4, 4 - top, 5.6), cf(s * 8.4, top + (4 - top) / 2, z), "B4473F", red)
-				Make.part(model, v3(2.4, top - 0.6, 5.2), cf(x, (top - 0.6) / 2, z), "5A3B2B")
+				Make.part(model, v3(b.WIDE, 0.6, b.BACK - b.FRONT), cf(x, top - 0.3, mid), "B4473F", red)
+				Make.part(
+					model,
+					v3(b.WIDE, b.TOP - 0.1, 0.4),
+					cf(x, (b.TOP - 0.1) / 2, z + b.BACK + 0.2),
+					"B4473F",
+					red
+				)
+				Make.part(model, v3(b.WIDE, b.TOP, 0.2), cf(x, b.TOP / 2, z + b.BACK + 0.5), "5A3B2B")
+				Make.part(model, v3(b.WIDE - 0.4, top - 0.6, 2), cf(x, (top - 0.6) / 2, mid + 0.1), "5A3B2B")
 			else
-				Make.part(model, v3(2.8, top, 4), cf(x, top / 2, z), "7A4B31", wood)
+				Make.part(model, v3(2.8, top, 4), cf(s * 7.2, top / 2, z), "7A4B31", wood)
 			end
 			glass[row .. side] = Make.part(
 				model,
@@ -88,7 +96,7 @@ function Bus.new(parent: Instance): Bus
 		pile[i] = Make.part(model, v3(2.6, 0.34, 1.2), BusPlan.BLANKETS * cf(0, 0.17 + i * 0.34, 0), CLOTH[i], fabric)
 	end
 	-- the drying rack over the first bench on the left, the heater under it
-	local rail = BusPlan.SEATS[1].at.Position:Lerp(BusPlan.SEATS[2].at.Position, 0.5) + v3(0.9, 7.6, 0)
+	local rail = BusPlan.SEATS[1].at.Position:Lerp(BusPlan.SEATS[2].at.Position, 0.5) + v3(-0.4, 7.6, 0)
 	local rod = Make.post(model, 5, 0.14, cf(rail) * CFrame.Angles(math.pi / 2, 0, 0), "C9A36B", wood)
 	for _, z in { -2.2, 2.2 } do
 		Make.part(model, v3(1.6, 0.14, 0.14), cf(rail + v3(-0.8, 0, z)), "2B2430")
@@ -170,8 +178,8 @@ function Bus.new(parent: Instance): Bus
 				mugs[n].Color = Color3.fromHex("F4EFE2"):Lerp(Color3.fromHex("6B3F24"), k)
 			end
 		end,
-		lever = function(_: any, k: number)
-			self.leverK = k
+		lever = function(_: any, water: string)
+			self.leverK = if water == "dry" then 0 else 1
 		end,
 		switch = function(_: any, on: boolean)
 			self.lit = on
@@ -198,8 +206,7 @@ function Bus.new(parent: Instance): Bus
 				p.Color = Color3.fromHex(CLOTH[i]):Lerp(dark, 0.45 * (1 - (dry or 1)))
 			end
 			for i, p in wet do
-				local seat = damp[i] and BusPlan.SEATS[damp[i]]
-				p.CFrame = if seat then seat.at * cf(0, 0.25, -0.7) else cf(0, -50, 0)
+				p.CFrame = if damp[i] then cf(BusPlan.damp(damp[i]) + v3(0, 0.25, 0)) else cf(0, -50, 0)
 				p.Color = Color3.fromHex(CLOTH[i]):Lerp(dark, 0.45)
 			end
 		end,
@@ -228,6 +235,7 @@ end
 function Bus.part(_: any, _: string, _: number) end
 function Bus.mode(_: any, _: string, _: number) end
 function Bus.hatch(_: any, _: number) end
+function Bus.hatchTurn(_: any, _: number) end
 function Bus.setSpeed(_: any, _: number) end
 function Bus.lean(_: any, _: number) end
 function Bus.setDoor(self: Bus, open: boolean)

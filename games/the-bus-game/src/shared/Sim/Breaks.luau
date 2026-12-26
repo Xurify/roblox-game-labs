@@ -80,6 +80,9 @@ return function(H: any): any
 			end
 			return
 		end
+		if self.hushed then
+			return
+		end
 		local l = self.plan.legs[self.leg]
 		local n = self.nail
 		if n and n.leg == self.leg and not self.broken and self.dist > n.at * H.length(self) then
@@ -115,7 +118,7 @@ return function(H: any): any
 		if self.broken == "door" and self.t > (self.windAt or 0) then
 			self.windAt = self.t + self.tune.JAM_WIND
 			local cold = H.list(self, function(r: any)
-				return not r.alien and not r.want and not r.up and not r.arms and not r.blanket
+				return not r.alien and not r.want and not r.up and not r.arms and not r.blanket and not r.water
 			end)
 			if #cold > 0 then
 				H.want(self, self.rng:pick(cold), "cold")

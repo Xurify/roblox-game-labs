@@ -12,6 +12,7 @@ local Goods = require(script.Parent.Goods)
 local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
 local Shelf = require(script.Parent.Shelf)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Wall = {}
 type Card = { part: BasePart, home: CFrame, size: Vector3, k: Move.Spring, out: number, big: number, moved: boolean }
@@ -112,6 +113,7 @@ function Wall.photos(kinds: { string }, folk: any?)
 					fade.Parent = cloth
 					cloth.BackgroundColor3 = Color3.new(1, 1, 1)
 					local stage = Instance.new("WorldModel")
+					Surface.bare(stage)
 					stage.Parent = view
 					local holder = Instance.new("Folder")
 					holder.Name = "Sitting"

@@ -3,9 +3,9 @@
 --[[ Boss: Arthur Cole, who comes and checks on us (docs/people.md). A very tall, thin, strict heron in a grey coat with a
 clipboard. Everything of him hops when the bus hops, except his head: the head has a place of its own in space, and the neck
 only reaches from the coat to wherever that is. It goes round a corner first and ducks under every lamp.
-f:start("write", 2.4) makes a tick. f.honest = false: an alien in his coat, and its head hops along. ]]
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local BusPlan = require(ReplicatedStorage:WaitForChild("Shared", 10):WaitForChild("BusPlan", 10) :: any) :: any
+f:start("write", 2.4) makes a tick. f.honest = false: an alien in his coat, and its head hops along.
+look 1 = Arthur Cole. The others are the false one of Sim/Caller, each with one thing wrong that the crew has seen before: 2 a badge of
+cardboard and tape like Benno's, 3 two rubber boots like the ones Benno wears for ears, 4 the green curl of the fakes. ]]
 local Folk = script.Parent.Parent
 local Mesh = require(Folk.Kit.Mesh)
 local Carve = require(Folk.Carve)
@@ -375,15 +375,70 @@ local function curve(a: Vector3, b: Vector3, c: Vector3, d: Vector3, t: number):
 	return a * (u * u * u) + b * (3 * u * u * t) + c * (3 * u * t * t) + d * (t * t * t)
 end
 
+local WRONG: { { [string]: Shape.Job } } = {
+	{},
+	{
+		body_badge = {
+			key = "heronpaperbadge",
+			make = function()
+				local b = Mesh.new()
+				local s = Carve.flow(Carve.slices(BODY), 3)
+				-- over the polished one of the company, and much bigger
+				Dress.paperBus(b, Dress.on(s, 1.42, 0.5, 0.1) * ang(0, 0, 0.16), 2.1)
+				return Shape.felt(b, "Badge")
+			end,
+		},
+	},
+	{
+		shin_boot = {
+			key = "heronrubber",
+			make = function()
+				local b = Mesh.new()
+				b:lathe({
+					v2(0, -1.44),
+					v2(0.2, -1.42),
+					v2(0.23, -1.3),
+					v2(0.215, -0.9),
+					v2(0.24, -0.72),
+					v2(0.27, -0.66),
+					v2(0.24, -0.62),
+					v2(0, -0.62),
+				}, 18, nil, hex("DB4A3E"))
+				b:blob(v3(0.56, 0.42, 1.16), 3, cf(0, -1.36, -0.26), hex("DB4A3E"))
+				b:blob(v3(0.6, 0.12, 1.2), 3, cf(0, -1.5, -0.26), hex("F4E8CE"))
+				Shape.ring(b, -0.66, 0.235, 0.235, 0.03, hex("F4E8CE"), 0, 0, 6)
+				return Shape.shine(b, "Boot", 0.08)
+			end,
+		},
+	},
+	{
+		head_curl = {
+			key = "herongreen",
+			make = function()
+				local b = Mesh.new()
+				local path = Mesh.curve(
+					{ v3(0, 0.95, -0.1), v3(-0.02, 1.2, -0.1), v3(-0.16, 1.4, -0.1), v3(-0.36, 1.42, -0.1) },
+					4
+				)
+				b:tube(path, function(t)
+					return 0.17 - 0.115 * t
+				end, 10, hex("B9F07C"))
+				b:blob(Vector3.one * 0.23, 3, cf(-0.42, 1.37, -0.1), hex("E4FFB4"))
+				return Shape.shine(b, "Curl", 0.06)
+			end,
+		},
+	},
+}
+
 return {
 	{
 		kind = "heron",
 		voice = "owl",
-		looks = 1,
+		looks = #WRONG,
 		rig = rig,
 		long = { write = 2.4 },
-		jobs = function()
-			return jobs
+		jobs = function(look: number)
+			return if next(WRONG[look]) then Big.join(jobs, WRONG[look]) else jobs
 		end,
 		-- where his head is: in the space of his feet, not of his body
 		headAt = function(self: any, head: CFrame, dt: number): CFrame
@@ -416,16 +471,6 @@ return {
 					end
 				end
 			end
-			-- under a lamp he has to bend
-			local over = root * want
-			local duck = 0
-			for _, lamp in BusPlan.LAMPS do
-				local far = ((lamp - over) * v3(1, 0, 1)).Magnitude
-				if abs(lamp.Y - over.Y) < 4 then
-					duck = max(duck, 1 - clamp((far - 2.4) / 1.8, 0, 1))
-				end
-			end
-			want += v3(0, -1.5, -0.55) * duck * duck * (3 - 2 * duck)
 			local spot = self.spot
 			if not spot or self.fresh then
 				spot = { p = want, v = Vector3.zero, yaw = 0 }

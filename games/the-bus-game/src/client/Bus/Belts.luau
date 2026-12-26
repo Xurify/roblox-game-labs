@@ -45,20 +45,20 @@ local function strap(): MeshPart?
 	for side = -1, 1, 2 do
 		b:box(v3(0.035, THICK + 0.014, 1), 0, cf(side * (WIDE / 2 - 0.012), 0, 0), STRAP:Lerp(SHELL, 0.55))
 	end
-	return b:build({ name = "Strap", material = Enum.Material.SmoothPlastic, smooth = 20 })
+	return b:build({ name = "Strap", of = "paint", smooth = 20 })
 end
 -- the half with the button. Y = out of the belly, Z = along the strap
 local function shell(): MeshPart?
 	local b = Mesh.new()
 	b:box(v3(0.4, 0.15, 0.36), 0.07, nil, SHELL)
 	b:lathe({ v2(0.105, 0), v2(0.105, 0.03), v2(0.07, 0.052), v2(0, 0.058) }, 18, cf(0, 0.07, 0.02), BUTTON)
-	return b:build({ name = "Buckle", material = Enum.Material.SmoothPlastic, smooth = 30 })
+	return b:build({ name = "Buckle", of = "paint", smooth = 30 })
 end
 local function tongue(): MeshPart?
 	local b = Mesh.new()
 	b:box(v3(0.31, 0.09, 0.2), 0.06, cf(0, 0, 0.06), SHELL)
 	b:box(v3(0.17, 0.05, 0.2), 0.03, cf(0, 0, -0.1), SHELL:Lerp(STRAP, 0.35))
-	return b:build({ name = "Tongue", material = Enum.Material.SmoothPlastic, smooth = 30 })
+	return b:build({ name = "Tongue", of = "paint", smooth = 30 })
 end
 
 -- the points of one half, from the crease of the bench to the buckle
@@ -73,7 +73,7 @@ local function half(belt: Belt, f: any, side: number, k: number): { Spot }
 		local at, n = belt.seat * flat, belt.seat:VectorToWorldSpace(up)
 		if fit and k > 0 then
 			local on, out = Fit.worn(fit, side, u)
-			-- its root stays where it is screwed to the bench
+			-- it comes out of the cushion beside the hip
 			local root = math.clamp(u * LINKS / 2, 0, 1)
 			local onAt = (belt.seat * Fit.ROOT(side)):Lerp(body * on, root)
 			local outer = body:VectorToWorldSpace(out)

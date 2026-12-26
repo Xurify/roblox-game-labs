@@ -9,6 +9,10 @@ local Goods = require(script.Parent.Goods)
 local StockMore = require(script.Parent.StockMore)
 local StockNew = require(script.Parent.StockNew)
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Town = require(ReplicatedStorage.Shared.Town)
+local Wears = require(script.Parent.Parent.Folk.Wears)
+
 local Stock = {}
 type Canvas = Canvas.Canvas
 type Shape = Canvas.Shape
@@ -33,22 +37,9 @@ local INK = hex("3A2230")
 
 Stock.KIDS = { "hare", "fox", "duckling", "hedgehog", "mole", "alien" }
 Stock.ODD = { "hare", "duckling", "hedgehog", "fox", "mole" }
+Stock.MORE = { "cat", "mouse", "owl", "frog", "cow" } -- not the first faces anybody sees: painted late, or when a card asks for one
+Stock.WET = { "goldfish", "pufferfish", "seahorse", "shark" } -- from trip 11 on: painted last, or when a card asks for one
 Stock.CREW = { "bear", "goose", "toad", "badger", "goat" }
-Stock.MARKS = {
-	"lantern",
-	"carrot",
-	"star",
-	"apple",
-	"bell",
-	"cheese",
-	"moon",
-	"candle",
-	"anchor",
-	"leaf",
-	"bread",
-	"shell",
-	"clock",
-}
 Stock.DO = {
 	"wave",
 	"stop",
@@ -68,6 +59,7 @@ Stock.DO = {
 	"switch",
 	"horn",
 	"lever",
+	"hatch",
 	"broom",
 	"bolt",
 	"carry",
@@ -87,6 +79,11 @@ Stock.DO = {
 	"balloon",
 	"phone",
 	"candy",
+	"bottle",
+	"shelfup",
+	"pencil",
+	"jug",
+	"bowl",
 }
 
 -- the storm wind of an old print: brush strokes over a sky
@@ -335,6 +332,26 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 		x = hex("F7EBCF"),
 		draw = "blanket" :: any,
 	},
+	-- stiff with cold, and its clock runs
+	frozen = {
+		ground = hex("DDF1FF"),
+		rim = hex("3E3A62"),
+		a = hex("2F78A8"),
+		b = hex("3E3A62"),
+		c = hex("C9432F"),
+		x = hex("F7EBCF"),
+		draw = "snow" :: any,
+	},
+	-- it shivers. Why, you have to look
+	shiver = {
+		ground = hex("F3E2BE"),
+		rim = hex("7A3B4E"),
+		a = hex("7A3B4E"),
+		b = hex("2F78A8"),
+		c = hex("C9432F"),
+		x = hex("F7EBCF"),
+		draw = "shiver" :: any,
+	},
 	hot = {
 		ground = hex("F9C46B"),
 		rim = hex("D9502E"),
@@ -362,6 +379,16 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 		c = hex("F7EBCF"),
 		x = hex("F3E2BE"),
 		draw = "cocoa" :: any,
+	},
+	-- a fish in the last inch of its water
+	dry = {
+		ground = hex("F7EBCF"),
+		rim = hex("2E8FA3"),
+		a = hex("2F78A8"),
+		b = hex("5DBAD0"),
+		c = hex("E8833A"),
+		x = hex("F7EBCF"),
+		draw = "bowl" :: any,
 	},
 	fight = {
 		ground = hex("F7D56A"),
@@ -400,12 +427,64 @@ local PATCH: { [string]: { [string]: Color3 } } = {
 		x = hex("BFE0E6"),
 		draw = "balloon" :: any,
 	},
+	-- its big thing should go up on a shelf ...
+	shelf = {
+		ground = hex("F5E6C4"),
+		rim = hex("2E7D74"),
+		a = hex("C8503C"),
+		b = hex("2E7D74"),
+		c = hex("8A5A34"),
+		x = hex("F5E6C4"),
+		draw = "shelfup" :: any,
+	},
+	-- ... or the thing up there is its own
+	mine = {
+		ground = hex("DCE9D0"),
+		rim = hex("B4552E"),
+		a = hex("C8503C"),
+		b = hex("B4552E"),
+		c = hex("8A5A34"),
+		x = hex("DCE9D0"),
+		draw = "shelfdown" :: any,
+	},
+	-- wants to draw
+	draw = {
+		ground = hex("DCE9C4"),
+		rim = hex("4F8C6A"),
+		a = hex("D9483B"),
+		b = hex("F3D7A4"),
+		c = hex("3A3440"),
+		x = hex("DCE9C4"),
+		draw = "pencil" :: any,
+	},
 }
-Stock.WISH = { "cold", "hot", "thirsty", "fight", "asleep", "scared", "tell", "aloft" }
+Stock.WISH = {
+	"cold",
+	"hot",
+	"thirsty",
+	"dry",
+	"fight",
+	"asleep",
+	"scared",
+	"tell",
+	"aloft",
+	"frozen",
+	"shiver",
+	"shelf",
+	"mine",
+	"draw",
+}
 
--- a small print on enamel in cream, for marks on the colour of a family
-local function mark(c: Canvas, name: string, x: number, y: number, r: number)
-	Goods.pictoEnamel(c, "mark_" .. name, x, y, r)
+-- a Painter works on another core, and there no module can be loaded
+local function worn(kind: string, look: number): Wears.Wear?
+	if Canvas.apart then
+		task.synchronize()
+	end
+	local ok, w = pcall(Wears.of, kind, look)
+	if Canvas.apart then
+		task.desynchronize()
+	end
+	return if ok then w else nil
 end
 
 function Stock.fill()
@@ -421,29 +500,6 @@ function Stock.fill()
 	end
 	paint("cap", 60, 40, 2.4, Faces.cap)
 	paint("capband", 60, 40, 2.4, Faces.band)
-	for _, name in Stock.MARKS do
-		paint("mark_" .. name, 64, 64, 1.8, function(c)
-			mark(c, name, 32, 32, 28)
-		end)
-	end
-	paint("disc", 80, 84, 1.6, function(c)
-		-- a button of enamel, white: the colour comes from the family
-		local s = circle(40, 40, 34)
-		Goods.shadow(c, s, 5, 0.45)
-		c:fill(s, function(x, y, d)
-			local k = 1.03 - (y - 6) / 68 * 0.2
-			local f = Goods.facing(s, x, y)
-			k += f * math.exp(-((d + 3) / 3) ^ 2) * 0.24
-			if d > -1.4 then
-				k *= 0.7
-			end
-			return k, k, k, 1
-		end)
-	end)
-	paint("discrim", 80, 84, 1.6, function(c)
-		c:fill(ring(40, 40, 31.5, 4), hex("FFF3DA"))
-		Goods.gloss(c, circle(40, 40, 34), 40, 40, 48, 62, 0.9)
-	end)
 	paint("buscard", 344, 224, 1.4, function(c)
 		-- waxed card, round corners, a hole for the string at the top
 		local s = box(172, 108, 160, 100, 14)
@@ -516,7 +572,7 @@ function Stock.fill()
 		dab(c, circle(12, 12, 8), hex("FFD257"), { y0 = 2, y1 = 26, line = 1.6 })
 		c:fill(circle(9.6, 9.2, 2.2), hex("FFF8DC"))
 	end)
-	StockMore.fill(PATCH)
+	StockMore.fill(PATCH, Stock.WISH)
 	-- ---------------------------------------------------- what you can do
 	for _, name in Stock.DO do
 		paint("do_" .. name, 64, 64, 1.7, function(c)
@@ -535,6 +591,32 @@ function Stock.fill()
 			Faces.draw[kind](c, "one")
 		end)
 	end
+	for _, kind in table.move(Stock.WET, 1, #Stock.WET, #Stock.MORE + 1, table.clone(Stock.MORE)) do
+		paint("face_" .. kind, 120, 120, 1.8, function(c)
+			Faces.draw[kind](c, "two")
+		end)
+		paint("odd_" .. kind, 120, 120, 1.7, function(c)
+			Faces.draw[kind](c, "one")
+		end)
+		paint("hand_" .. kind, 40, 58, 1.8, function(c)
+			Faces.paw(c, kind)
+		end)
+	end
+	-- every kid as it really looks. Only written down: painted when a card with that kid turns up
+	local lazy = Goods.lazy
+	Goods.lazy = true
+	for kid, info in Town.KIDS do
+		for _, kind in if info.kind == "hedgehog" then { "hedgehog" } else { info.kind, "hedgehog" } do
+			local name, look = Faces.name(kid, kind), Town.look(kid)
+			paint("face_" .. name, 120, 120, 1.8, function(c)
+				Faces.draw[kind](c, "two", worn(kind, look))
+			end)
+			paint("hand_" .. name, 40, 58, 1.8, function(c)
+				Faces.paw(c, kind, worn(kind, look))
+			end)
+		end
+	end
+	Goods.lazy = lazy
 	StockMore.late(sky, dab)
 	StockNew.fill()
 end

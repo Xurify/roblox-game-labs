@@ -5,11 +5,11 @@
   Folk.PLAN = 2
   Folk.load(list?)         makes figures beforehand, may take seconds. list = { { kind, look, home?, grown? } }, or Riders.
                            Without a list: the passengers of the old night game
-  Folk.new(parent, kind, look, { grown?, home?, costume? }?) -> f        waits when that figure has not been made yet
-       kinds: hare fox hedgehog duckling (grown = true: their parents), alien, tortoise, mole, teacher, hound (= marge), hitchhiker, tapper,
+  Folk.new(parent, kind, look, { grown?, home?, costume?, bowl? }?) -> f        waits when that figure has not been made yet
+       kinds: hare fox hedgehog duckling cat mouse owl frog cow (grown = true: their parents), alien, tortoise, mole, teacher, hound (= marge), hitchhiker, tapper,
        and every thing an alien can be ("extinguisher")
        heron = Arthur Cole, the boss: start("write", 2.4) makes a tick; f.honest = false: an alien in his coat, its head hops along
-       nikita, look 1 boots for ears, 2 on duty, 3 lunch boxes, 4 spare raincoat, 5 the boss's assistant: start("salute", 1.6)
+       trainee, look 1 boots for ears, 2 on duty, 3 lunch boxes, 4 spare raincoat, 5 the boss's assistant: start("salute", 1.6)
        costume = "ghost" on a kid (the other costumes are drawn as the ghost for now)
   Folk.thing(what) -> Model            things you hold or that stand around, foot at the pivot. A false one is the same model
   Folk.peek(box, n, size?) -> peek   the ones in the Lost and Found box; box = the middle of its opening, looks to the aisle.
@@ -21,10 +21,14 @@
   f:place(floor)           stands here now, looks where `floor` looks
   f:walk(points, done?, speed?)        f:sit(seat, now?)       f:up(done?)      climbs down in front of its seat
   f:jump(from, to, seconds, done?)     into somebody's arms, or up into the door
-  f:want(what?)            only the body: "cold" "thirsty" "scared" "asleep" "fight" "aloft"
+  f:want(what?)            only the body: "cold" "sick" "thirsty" "dry" "scared" "asleep" "fight" "aloft"
   f:fight(other?)  f:asleep(on)  f:sulk(on?)  f:mood(0 to 1)  f:wave(seconds?)  f:giggle()  f:proud()  f:offended()
-  f:receive(item, honest)  "blanket", "cocoa". honest = false: it hovers, it floats.   f:clear(what?)
-  f:card(model?)           holds it in front of its chest
+  f:receive(item, honest)  "blanket", "cocoa", "water". honest = false: it hovers, it floats.   f:clear(what?)
+  f:fill(level)            only fish: how full the bowl is, 3 full, 2 half, 1 nearly empty
+  f:bowl(on, by?, now?)    only a kid that lives under water and is no fish (new with bowl = true): its bowl of air. by = who helps
+  f:card(model?, side?, to?)   holds it in front of its chest. side = -1 left or 1 right: up beside its face, turned to the place
+                           that `to` gives, best from its seat
+  f:walkie(how?, nika?)    a toy walkie-talkie: "carry", "hands", "ear"; nil: away.  f:crackle()  f:hums(voice)   (Folk/Walkie)
   f:lean(x)  f:brake(k)    the bus
   f:become(kind, look, home?, done?)   a puff, and it is somebody or something else
   f:plop(done?)            out of the disguise: from now on it is the alien
@@ -43,6 +47,7 @@
   f:hold(kid, done?)       a mother takes the sleeping kid into her arms, rocks it, keeps it. f:hold(nil) gives it back
   f:frozen(k)              1 stiff with cold, frost on the cap, blue nose; falling while it thaws; 0: shivers and is free
   f:sniffle(on)  f:sneeze()      red nose, a sneeze every ten seconds; one sneeze now
+  f:sneak(on)  f:eager(on)      a fake bent low on its way; a real kid upright with one paw out for a button
   f:packed(on)             it wants to go home: its bag is full to bursting
   f:bag(what?)             the kid in the costume: what is in its pumpkin bag. nil = nothing
   f:twin(parent)           a copy that moves along, for a mirror
@@ -60,6 +65,9 @@ local Puff = require(script.Puff)
 local Sounds = require(script.Sounds)
 local Frost = require(script.Frost)
 local Costume = require(script.Costume)
+local Bowl = require(script.Bowl)
+local Town = require(ReplicatedStorage.Shared.Town)
+local Walkie = require(script.Walkie)
 
 local Folk = {}
 Folk.__index = Folk
@@ -127,7 +135,10 @@ end
 
 local function kindOf(kind: string, o: Options?): any
 	local k = (if o and o.grown then GROWN[kind] else nil) or Folk.KINDS[kind]
-	return if o and o.costume and k.coat then Costume.wrap(k) else k
+	if o and o.costume and k.coat then
+		return Costume.wrap(k)
+	end
+	return if o and o.bowl and not o.grown and Bowl.fits(k) then Bowl.wrap(k) else k
 end
 
 local function jobsOf(kind: string, look: number, o: Options?): { [string]: Shape.Job }
@@ -137,9 +148,9 @@ local function jobsOf(kind: string, look: number, o: Options?): { [string]: Shap
 	if k.rig.cap then
 		local home = (o and o.home) or ""
 		list.cap = {
-			key = "cap" .. home,
+			key = "cap" .. home .. (if k.rig.capBall then "ball" else ""),
 			make = function()
-				return Dress.cap(if home == "" then nil else home)
+				return Dress.cap(if home == "" then nil else home, k.rig.capBall)
 			end,
 		}
 	end
@@ -184,7 +195,16 @@ function Folk.load(list: { any }?)
 	for _, w in list do
 		local kind, look = w.kind or w[1], w.look or w[2] or 1
 		if Folk.KINDS[kind] or GROWN[kind] then
-			ready(kind, look, { home = w.home, grown = w.grown, costume = w.costume } :: any)
+			ready(
+				kind,
+				look,
+				{
+					home = w.home,
+					grown = w.grown,
+					costume = w.costume,
+					bowl = Town.airy(w),
+				} :: any
+			)
 		end
 	end
 	Goods.load()
@@ -334,6 +354,8 @@ function Folk.new(parent: Instance, kind: string, look: number, options: any?): 
 		cardModel = nil :: Model?,
 		cardParts = nil :: any,
 		cardK = 0,
+		cardSide = nil :: number?,
+		cardTo = nil :: (() -> Vector3?)?,
 		bend = 0,
 		stop = 0,
 		mouth = "",
@@ -383,6 +405,7 @@ function Folk.dress(self: any, kind: string, look: number, o: Options?)
 	self.kind, self.look, self.home = kind, look, o and o.home
 	self.info, self.rig, self.voice = k, k.rig, k.voice
 	self.mouth, self.item, self.beard, self.beardPart = "", nil, 0, nil
+	self.radio = nil
 	-- where the arms must not go: the mother in her skirt is another shape than the father
 	local rows: any = if k.rig.trunks then k.rig.trunks[(look - 1) % #k.rig.trunks + 1] else k.rig.trunk
 	self.trunk = if rows then Arms.trunk(rows) else nil
@@ -426,6 +449,7 @@ function Folk.dress(self: any, kind: string, look: number, o: Options?)
 			self.model.PrimaryPart = p.part
 		end
 	end
+	self.airy = nil
 	local setup: any = k.setup
 	if setup ~= nil then
 		(setup :: any)(self)
@@ -746,13 +770,33 @@ end
 -- Holds your paw and walks beside you on the ground. Sleeping kids wake up and walk; fakes wriggle and tug back.
 function Folk.lead(
 	self: any,
-	by: (() -> { foot: Vector3, right: Vector3, look: Vector3, hand: Vector3 })?,
+	by: ((
+	) -> {
+		foot: Vector3,
+		right: Vector3,
+		look: Vector3,
+		hand: Vector3,
+		at: Vector3?, -- walk there instead of on the right
+		mirror: boolean?, -- its right paw is held, not the left
+		other: Vector3?, -- ... and somebody else has the other one
+		swing: number?, -- 0 to 1: it flies up between the two (Sim/Beside)
+	})?,
 	tug: boolean?
 )
+	if self.flung then
+		self.flung, self.air = false, 0
+	end
 	self.holder, self.lying, self.lyingEar, self.lieFrom = nil, false, nil, nil
 	self.leader = by
 	self.tugging = by ~= nil and tug == true
+	self.via = nil
 	if by then
+		local seat: CFrame? = self.seat
+		if seat and -seat.LookVector.Z > 0.9 then
+			-- out of its row first, past the knees of its neighbour and not through them
+			local p = (seat * cf(0, -BusPlan.SEAT_Y, BusPlan.WAY_IN)).Position
+			self.via = { p, v3(BusPlan.stand(p).X, p.Y, p.Z) }
+		end
 		self.todo, self.seat, self.s, self.air = {}, nil, 0, 0
 		if self.wish == "asleep" then
 			self:asleep(false)
@@ -998,6 +1042,14 @@ end
 function Folk.giggle(self: any)
 	self:start("giggle")
 end
+-- a fake on its way to the switches: low and quick, paws at its chest
+function Folk.sneak(self: any, on: boolean?)
+	self.sneaks = on ~= false
+end
+-- a kid that wants to press a button: upright, with one paw out for it
+function Folk.eager(self: any, on: boolean?)
+	self.eagers = on ~= false
+end
 function Folk.proud(self: any)
 	self:start("proud")
 end
@@ -1059,6 +1111,9 @@ function Folk.clear(self: any, what: string?)
 		self:drop("mug")
 		self:drop("cocoa")
 	end
+	if what == "water" then
+		self:drop("cocoa")
+	end
 	if not what or what == "candy" then
 		self:drop("candy")
 	end
@@ -1067,7 +1122,8 @@ function Folk.clear(self: any, what: string?)
 	end
 end
 function Folk.receive(self: any, item: string, honest: boolean): number
-	if item == "candy" then
+	if item == "candy" or item == "medicine" then
+		-- a spoonful goes the same way as a candy
 		self:clear("cocoa")
 		self:clear("candy")
 		self.sulking = false
@@ -1076,11 +1132,23 @@ function Folk.receive(self: any, item: string, honest: boolean): number
 		if honest then
 			self:say("thanks")
 		end
-		local part, off = Goods.part("candy")
+		local part, off = Goods.part(item)
 		if part then
 			self:add(part, "candy", off)
 		end
 		return if honest then 2.2 else 2.8
+	end
+	if item == "water" and honest then
+		-- it is in the bowl (fill), nothing to hold: a splash, a wriggle and a thank-you nod
+		if self.wish == "dry" then
+			self:want(nil)
+		end
+		self.sulking = false
+		self.sq.v += 3
+		self:say("thanks")
+		self:start("nod")
+		Puff.drops(self:head() * v3(0, 1.5, -0.2), Color3.fromHex("8FD6E8"), 9, 3, 0.12)
+		return 2
 	end
 	self:clear()
 	if item == "tea" then
@@ -1093,6 +1161,13 @@ function Folk.receive(self: any, item: string, honest: boolean): number
 	self.item, self.honest, self.since = item, honest, 0
 	self.sq.v += 3
 	self:say("thanks")
+	if item == "water" then
+		local part, off = Goods.part("waterfloat")
+		if part then
+			self:add(part, "cocoa", off)
+		end
+		return 5
+	end
 	if item == "blanket" then
 		local part, off = Goods.wrapped()
 		if part then
@@ -1113,11 +1188,24 @@ function Folk.receive(self: any, item: string, honest: boolean): number
 	return 5
 end
 
-function Folk.card(self: any, model: Model?)
+-- how full the bowl of a fish is. Everybody else has none
+function Folk.fill(self: any, level: number)
+	local fill: any = self.info.fill
+	if fill ~= nil then
+		(fill :: any)(self, level)
+	end
+end
+
+function Folk.bowl(self: any, on: boolean, by: any?, now: boolean?)
+	Bowl.set(self, on, by, now)
+end
+
+function Folk.card(self: any, model: Model?, side: number?, to: (() -> Vector3?)?)
 	if self.cardModel and self.cardModel ~= model then
 		self.cardModel:Destroy()
 	end
 	self.cardModel, self.cardParts = model, nil
+	self.cardSide, self.cardTo = side, to
 	if model then
 		local list: { BasePart }, offs: { CFrame } = {}, {}
 		local pivot = model:GetPivot()
@@ -1131,6 +1219,52 @@ function Folk.card(self: any, model: Model?)
 		model.Parent = self.model
 		self.cardParts = { list = list, offs = offs, at = table.create(#list, CFrame.identity) }
 		self.cardK = 0
+	end
+end
+
+-- lean, only for "hands": -1 close to its own scarf, 1 held out to somebody on that side (-1 left, 1 right)
+function Folk.walkie(self: any, how: string?, nika: boolean?, lean: number?, side: number?)
+	local r = self.radio
+	if not how or r and r.nika ~= (nika == true) then
+		self:drop("walkie")
+		self.radio = nil
+	end
+	if not how then
+		return
+	elseif self.radio then
+		self.radio.how, self.radio.lean, self.radio.side = how, lean, side
+		return
+	end
+	self.radio = { how = how, nika = nika == true, noise = 0, lean = lean, side = side }
+	local part, off = Goods.part(if nika then "walkie_nika" else "walkie")
+	if part and self.radio and not self.gone then
+		self:drop("walkie") -- asked twice while it was being carved
+		self:add(part, "walkie", off)
+	end
+end
+-- the Buckley sisters hold paws (Kids/Cow), if they sit side by side
+function Folk.paws(self: any, seconds: number)
+	self.pawsTill = self.t + seconds
+end
+function Folk.crackle(self: any)
+	if self.radio then
+		self.radio.noise = 0.8
+		Walkie.crackle((self.J.walkie or self.root).Position)
+	end
+end
+-- the same without anybody who holds it: on a window sill, or behind a paw
+function Folk.humAt(at: Vector3, voice: string)
+	Walkie.song(function(): Vector3?
+		return at
+	end, voice)
+end
+-- somebody at the other end hums: voice = what animal that is
+function Folk.hums(self: any, voice: string)
+	if self.radio then
+		self.radio.noise = Walkie.BAR + 0.9
+		Walkie.song(function(): Vector3?
+			return if self.radio and not self.gone then (self.J.walkie or self.root).Position else nil
+		end, voice)
 	end
 end
 
@@ -1340,7 +1474,7 @@ function Folk.act(self: any, dt: number)
 			local a, b = step.from :: CFrame, low
 			local from, to = if up then a.Position else b.Position, if up then b.Position else a.Position
 			local p = from:Lerp(to, e)
-			-- in the air it turns to the aisle
+			-- in the air it turns to where the seat looks
 			local y0, y1 = yawOf(a), yawOf(low)
 			local turn = if up then y0 + wrap(y1 - y0) * ease(k * 1.2) else y1
 			self.root = cf(p) * ang(0, turn, 0)

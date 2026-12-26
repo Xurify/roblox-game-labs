@@ -58,6 +58,8 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Stations = require(Shared.Sim.Stations)
 local Tune = require(Shared.Sim.Tune)
 local SkyWay = require(Shared.Sim.SkyWay)
+local Standing = require(Shared.Sim.Standing)
+local Surface = require(script.Parent.Kit.Surface)
 
 local Road = {}
 Road.__index = Road
@@ -109,7 +111,7 @@ type Place = {
 }
 type Dropped = { model: Model, at: CFrame, s: number, gone: (() -> ())? }
 
-type Zone = { x0: number, x1: number, z0: number, z1: number, s: number, own: NumberRange? }
+type Zone = { x0: number, x1: number, z0: number, z1: number, s: number, own: NumberRange?, hole: boolean? }
 -- box: x and z as seen from the bus when it stands at dist. floor: what is lower than this may stay
 type Hold = { dist: number, box: Rect, floor: number, scene: Scene?, s: number }
 -- the ground people walk on at a stop: there the real size of a thing counts, not its middle
@@ -117,6 +119,19 @@ local YARD = { box = Rect.new(9.5, -52, 58, 34), floor = -1.3 }
 -- the same where the bus stands in the middle of a leg: planks and crowns lie on the pavement, a petrol station needs its yard
 local KERB = Rect.new(9.5, -64, 24, 26)
 local PUMPS = Rect.new(9.5, -52, 64, 48)
+local LANE = Rect.new(-38, -90, -12, 90) -- where the Other Bus drives beside us
+local WIDE = Rect.new(9.5, -52, 64, 230) -- the wrong one has to be seen from afar
+local LEFT = Rect.new(-34, -90, -9.5, 90) -- two lights, one on each side: nothing may stand before them
+local RIGHT = Rect.new(9.5, -90, 34, 90)
+-- how much room somebody who stands there needs: true = a petrol station, "both" = both sides
+local function room(kind: any): { Rect }
+	return if kind == "both"
+		then { LEFT, RIGHT }
+		elseif kind == "far" then { WIDE }
+		elseif kind == "left" then { LANE }
+		elseif kind then { PUMPS }
+		else { KERB }
+end
 export type Road = typeof(setmetatable(
 	{} :: {
 		folder: Folder,
@@ -126,6 +141,8 @@ export type Road = typeof(setmetatable(
 		pools: { [MeshPart]: { BasePart } },
 		scene: Scene?,
 		waiting: { kind: string, seed: number, length: number, halts: { number }? }?,
+		standing: Standing.Standing,
+		sunny: boolean, -- the quiet trip (Sim/Sunny)
 		from: number, -- where the leg begins on the path
 		length: number,
 		raw: number, -- what setTravel said last, and what it said when the leg began
@@ -143,6 +160,7 @@ export type Road = typeof(setmetatable(
 		frame: CFrame,
 		moved: boolean,
 		veil: number,
+		mist: Look.Light?, -- what one sees outside while this land is not made yet
 		place: Place?,
 		carried: { Place },
 		bumpItems: { any },
@@ -170,7 +188,7 @@ export type Road = typeof(setmetatable(
 		zones: { Zone },
 		nextZone: Zone?,
 		holds: { [string]: Hold },
-		pumps: { [number]: boolean }, -- the halts that are petrol stations
+		pumps: { [number]: any }, -- the halts that need more room (room)
 		yaw: number,
 		swept: number,
 		count: number,
@@ -217,6 +235,8 @@ function Road.new(parent: Instance): Road
 		pools = {},
 		scene = nil,
 		waiting = nil,
+		standing = Standing.new(),
+		sunny = false,
 		from = 0,
 		length = 1,
 		raw = 0,
@@ -234,6 +254,7 @@ function Road.new(parent: Instance): Road
 		frame = CFrame.identity,
 		moved = true,
 		veil = 0,
+		mist = nil,
 		place = nil,
 		dropped = {},
 		moon = nil,
@@ -301,6 +322,14 @@ end
 local function known(name: string): string
 	local kind = string.upper(name)
 	return if find(kind) then kind else "HILL"
+end
+
+-- On the road before the first landscape is carved (a friend with a quicker computer drove off): mist in its light, not a black nothing.
+function Road.wait(self: Road, name: string)
+	local module = find(known(name))
+	if not self.scene and module and module:IsA("ModuleScript") then
+		self.mist = ((require(module) :: any) :: Land).light
+	end
 end
 
 -- Every carved thing of a landscape and its painted sky.
@@ -438,8 +467,10 @@ local function inKeepOut(self: Road, scene: Scene, item: Item): boolean
 	for i, p in scene.path.pieces do
 		local e = p.from + p.length
 		for _, h in p.halts do
-			if over(scene.path, item, p.from + h, if self.pumps[h] then PUMPS else KERB, YARD.floor) then
-				return true
+			for _, box in room(self.pumps[h]) do
+				if over(scene.path, item, p.from + h, box, YARD.floor) then
+					return true
+				end
 			end
 		end
 		if
@@ -450,6 +481,12 @@ local function inKeepOut(self: Road, scene: Scene, item: Item): boolean
 		end
 	end
 	return false
+end
+
+-- A place with water in it brings the ground on its side of the road along (Places/Spots/Dock). half: so far a piece of the bank
+-- reaches before and behind its middle. A piece that sticks out of the place stays, so that no gap opens at its ends
+local function holed(q: Zone, z: number, half: number): boolean
+	return z - half > q.s - q.z1 and z + half < q.s - q.z0
 end
 
 local function put(
@@ -475,7 +512,7 @@ local function put(
 		-- the depot lies on its own floor, there is no road in it
 		for _, q in self.zones do
 			local own = q.own
-			if own and z > q.s - own.Max and z < q.s - own.Min then
+			if own and z > q.s - own.Max and z < q.s - own.Min or q.hole and opt.bank and holed(q, z, opt.bank) then
 				return nil
 			end
 		end
@@ -537,6 +574,7 @@ local function put(
 		s = s,
 		move = opt.move,
 		ground = opt.ground == true,
+		bank = opt.bank,
 		slope = opt.slope,
 		far = false,
 		layer = 0,
@@ -772,15 +810,26 @@ local function pose(self: Road, scene: Scene, from: number)
 	end)
 end
 
-local function open(self: Road, kind: string, seed: number, length: number, halts: { number }?)
+-- Making a landscape takes seconds, and meanwhile somebody can ask for the next road. Only the newest wish is laid, and what is
+-- there is cleared after the wait, not before it: else the street of the older one stays in the middle of the bus for ever.
+-- false: another one came in between
+local wish: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function open(self: Road, kind: string, seed: number, length: number, halts: { number }?): boolean
+	local mine = (wish[self] or 0) + 1
+	wish[self] = mine
+	self:load({ kind })
+	local land = self.lands[kind]
+	if not land or wish[self] ~= mine then
+		return false
+	end
 	self.before = self.kind
 	if self.scene then
 		close(self, self.scene)
 	end
-	self:load({ kind })
-	local land = self.lands[kind]
-	if not land then
-		return
+	-- the bus broke down before this landscape was there: it is laid with the street already under it
+	local stands, streets = self.standing:opened(), Types.streets[seed]
+	if stands and streets then
+		Types.streets[seed] = SkyWay.raise(streets, stands) or streets
 	end
 	local scene: Scene = {
 		land = land,
@@ -804,6 +853,13 @@ local function open(self: Road, kind: string, seed: number, length: number, halt
 		scene.light, scene.sky = late.light, kind .. "+"
 	end
 	Look.late = if scene.light ~= land.light then 1 else 0
+	if self.sunny and land.day then
+		scene.light, scene.sky = land.day.light, kind .. "#"
+		Look.late = 0
+		if not self.skies[scene.sky] then
+			self.skies[scene.sky] = Heaven.paint(land.day.sky, 384)
+		end
+	end
 	self.scene = scene
 	self.kind = kind
 	self.from, self.length, self.grow, self.press = 0, length, 1, 1
@@ -844,6 +900,7 @@ local function open(self: Road, kind: string, seed: number, length: number, halt
 		self.big[kind] = land.moment.build()
 	end
 	self.moved = true
+	return true
 end
 
 -- ---------------------------------------------------------------- what the game says
@@ -872,8 +929,38 @@ local function lookUp(self: Road, kind: string, seed: number, length: number): {
 	return nil
 end
 
+-- The sun comes out over a landscape that is there already, or goes. Its sky is painted meanwhile
+local function daylight(self: Road)
+	local scene = self.scene
+	local day = if scene then scene.land.day else nil
+	if not scene or not day then
+		return
+	end
+	local name = self.kind .. "#"
+	if self.sunny == (scene.sky == name) then
+		return
+	elseif not self.sunny then
+		scene.light, scene.sky = scene.land.light, self.kind
+	else
+		scene.light, scene.sky = day.light, name
+		Look.late = 0
+	end
+	Look.apply(scene.light, self.veil)
+	task.spawn(function()
+		if not self.skies[scene.sky] then
+			self.skies[scene.sky] = Heaven.paint(day.sky, 384)
+		end
+		local sky = self.skies[scene.sky]
+		if sky and self.scene == scene and Look.wet <= 0.2 then
+			Heaven.hang(sky)
+			self.black, self.yaw = false, 999
+		end
+	end)
+end
 -- plan: a TripTypes.Plan
 function Road.plan(self: Road, plan: any)
+	self.sunny = plan.sunny == true
+	daylight(self)
 	self.legs, self.leg, self.pumps = {}, 0, {}
 	local stations = Stations.of(plan, Tune)
 	for i, leg in plan.legs do
@@ -889,6 +976,21 @@ function Road.plan(self: Road, plan: any)
 		if leg.land == "SKY" then
 			Types.streets[leg.seed] = SkyWay.streets(leg, stations[i])
 			Types.stops[leg.seed] = leg.stop.kind
+		end
+		if leg.danger and (leg.danger.id == "falsestation" or leg.danger.id == "light") then
+			-- what pretends to be a petrol station needs as much room, and two lights have to be seen from far away
+			table.insert(halts, leg.danger.at * length + Tune.STRANGE_FAR)
+			self.pumps[leg.danger.at * length + Tune.STRANGE_FAR] = if leg.danger.id == "light" then "both" else "far"
+		end
+		if leg.danger and leg.danger.id == "otherbus" then
+			-- it drives beside us for some seconds: no tree may stand in its way
+			for k = 180, 860, 170 do
+				local at = leg.danger.at * length + k
+				if at < length - 80 then
+					table.insert(halts, at)
+					self.pumps[at] = "left"
+				end
+			end
 		end
 		table.insert(self.legs, { land = known(leg.land), seed = leg.seed, length = length, halts = halts })
 	end
@@ -915,22 +1017,24 @@ function Road.plan(self: Road, plan: any)
 	end
 end
 
--- the bus stands at dist and did not plan to: a landscape without ground brings some
-function Road.raise(self: Road, dist: number)
+-- the bus stands at dist and did not plan to: a landscape without ground brings some. nil = it drives again
+function Road.raise(self: Road, dist: number?)
 	local scene = self.scene
-	if not scene or self.waiting then
+	local now = self.standing:ask(dist, scene ~= nil and not self.waiting)
+	if not scene or not now then
 		return
 	end
 	local raise = (scene.land :: any).raise :: ((any, any, number, any) -> ())?
 	if raise ~= nil then
 		local p = scene.path.pieces[scene.piece]
-		raise(self, p, dist, function(template: MeshPart?, s: number, at: CFrame, scale: any, o: Types.Options)
+		raise(self, p, now, function(template: MeshPart?, s: number, at: CFrame, scale: any, o: Types.Options)
 			put(self, scene, template, p.from + s, at, scale, nil, o)
 		end)
 		self.moved = true
 	end
 end
-function Road.halt(self: Road, dist: number)
+-- wide: more room than the kerb (room)
+function Road.halt(self: Road, dist: number, wide: any)
 	local scene = self.scene
 	if not scene or self.waiting then
 		return
@@ -942,23 +1046,32 @@ function Road.halt(self: Road, dist: number)
 		end
 	end
 	table.insert(p.halts, dist)
+	if wide then
+		self.pumps[dist] = wide
+	end
 	p.soft, self.press = 0, 0
 	drop(self, scene, function(item)
-		return item.ground or over(scene.path, item, p.from + dist, KERB, YARD.floor) == nil
+		for _, box in if item.ground then {} else room(wide) do
+			if over(scene.path, item, p.from + dist, box, YARD.floor) then
+				return false
+			end
+		end
+		return true
 	end)
 end
 
 function Road.setLeg(self: Road, name: string, seed: number, length: number)
 	local kind = known(name)
 	local scene = self.scene
+	self.standing:left()
 	self.moment = nil
 	self.base = nil
 	local halts = lookUp(self, kind, seed, length)
 	if not scene then
 		self.distance, self.target = 0, 0
-		open(self, kind, seed, length, halts)
+		local laid = open(self, kind, seed, length, halts)
 		local new = self.scene
-		if new then
+		if laid and new then
 			-- another landscape can take its place meanwhile: what is laid for the old one then would stay for ever
 			while self.scene == new and not stream(self, new, 0, 24) do
 				task.wait()
@@ -1020,6 +1133,7 @@ function Road.setLeg(self: Road, name: string, seed: number, length: number)
 end
 
 function Road.jump(self: Road, name: string, seed: number, length: number, distance: number)
+	self.standing:left()
 	self.waiting = nil
 	if self.gate then
 		self.gate:close()
@@ -1030,7 +1144,9 @@ function Road.jump(self: Road, name: string, seed: number, length: number, dista
 	self:leave()
 	self:setFork(false)
 	self.veil = 0
-	open(self, known(name), seed, length, lookUp(self, known(name), seed, length))
+	if not open(self, known(name), seed, length, lookUp(self, known(name), seed, length)) then
+		return
+	end
 	self.distance, self.target, self.raw, self.base, self.speed = distance, distance, distance, 0, 0
 	local scene = self.scene
 	if scene then
@@ -1062,12 +1178,12 @@ end
 
 -- A place that stands across the road (the depot) says how much ground it needs. What is already there goes.
 -- here: it stands around the bus now, not at the end of the leg
-local function free(self: Road, need: any, own: any, here: boolean?)
+local function free(self: Road, need: any, own: any, here: boolean?, hole: boolean?)
 	if typeof(need) ~= "Rect" then
 		return
 	end
 	local function zone(s: number): Zone
-		return { x0 = need.Min.X, x1 = need.Max.X, z0 = need.Min.Y, z1 = need.Max.Y, s = s, own = own }
+		return { x0 = need.Min.X, x1 = need.Max.X, z0 = need.Min.Y, z1 = need.Max.Y, s = s, own = own, hole = hole }
 	end
 	local scene = self.scene
 	if not scene then
@@ -1082,6 +1198,9 @@ local function free(self: Road, need: any, own: any, here: boolean?)
 			local on = z > q.s - q.z1 and z < q.s - q.z0
 			if item.ground and own then
 				return not (z > q.s - own.Max and z < q.s - own.Min)
+			end
+			if hole and item.bank then
+				return not holed(q, z, item.bank)
 			end
 			return item.ground or not (on and item.at.X > q.x0 and item.at.X < q.x1)
 		end)
@@ -1113,7 +1232,7 @@ function Road.arrive(self: Road, what: Instance | { [string]: any })
 			and type(spec.z0) == "number"
 			and type(spec.z1) == "number"
 		then
-			free(self, Rect.new(spec.x0, spec.z0, spec.x1, spec.z1), nil, spec.here)
+			free(self, Rect.new(spec.x0, spec.z0, spec.x1, spec.z1), nil, spec.here, spec.hole)
 		end
 		return
 	end
@@ -1435,7 +1554,8 @@ local function lamps(self: Road, scene: Scene, d: number, dt: number)
 			for _, l in self.lights do
 				if not l.item then
 					l.item = item
-					l.light.Color = item.lampColor or Color3.fromRGB(255, 186, 110)
+					local _, color = Surface.lamp(1, item.lampColor or Color3.fromRGB(255, 186, 110))
+					l.light.Color = color
 					break
 				end
 			end
@@ -1446,7 +1566,7 @@ local function lamps(self: Road, scene: Scene, d: number, dt: number)
 		if item and item.lamp then
 			l.part.CFrame = self.frame * item.base * CFrame.new(item.lamp)
 			local far = math.abs(item.s - d - 6)
-			l.light.Brightness = (scene.land.lampLight or 0.8)
+			l.light.Brightness = Surface.lamp(scene.land.lampLight or 0.8, l.light.Color)
 				* math.clamp((110 - far) / 60, 0, 1)
 				* (if item.glow then item.shown else 1)
 		elseif l.light.Brightness > 0 then
@@ -1485,6 +1605,10 @@ end
 function Road.step(self: Road, dt: number)
 	dt = math.min(dt, 0.1)
 	self.time += dt
+	if self.mist and not self.scene then
+		Look.apply(self.mist, 1)
+		Look.sheet(self.folder)
+	end
 	Look.step(dt)
 	self.weather:step(dt, self.speed)
 	-- run on between two messages and slide towards the truth

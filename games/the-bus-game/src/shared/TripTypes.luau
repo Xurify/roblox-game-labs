@@ -32,23 +32,33 @@ export type Want =
 	| "dry"
 	| "toilet"
 	| "aloft"
+	| "shelf" -- put my big thing up, please (Sim/Shelf)
+	| "mine" -- that thing is mine
 export type Item =
 	"blanket"
 	| "wet" -- a damp blanket on its way to the rack
 	| "cocoa"
+	| "water" -- the jug for the bowls of the fish
 	| "candy"
+	| "medicine" -- a bottle and a spoon, for a kid that is sick
 	| "mop"
 	| "extinguisher"
 	| "broom"
+	| "rag" -- the cloth for sticky seats
 	| "bread"
 	| "plank"
 	| "cork"
 	| "alien"
-	| "kid" -- asleep, in both arms
+	| "kid" -- by the paw
 	| "part"
 	| "nozzle"
 	| "can"
 	| "bag" -- a school bag from the wrong lap (Sim/Twist)
+	| "own_kite" -- something that belongs to a kid (Sim/Shelf)
+	| "own_ring"
+	| "own_pack"
+	| "own_teddy"
+	| "own_satchel"
 export type ThingKind = "extinguisher" | "bag" | "lunchbox" | "umbrella" | "bell"
 -- what the kid in the costume may put into its bag. Never the last thing a rule needs
 export type Loot = "lamp" | "extinguisher" | "mug" | "blankets" | "can" | "thermos" | "bread" | "bell" | "spare"
@@ -66,11 +76,13 @@ export type Rider = {
 }
 export type Card = {
 	id: number, -- the rider who shows it
-	kid: string, -- the kid on the photo. Name, kind, home, colour and mark follow from Town
+	kid: string, -- the kid on the photo. Name, kind, home, colour and number follow from Town
 	line: string?, -- a_crd_02: this field of the card is nonsense. Only on fake ones
 	home: string?, -- it lives with friends: their house, not the one of its own family
 	alive: number?, -- the photo waves once every so many seconds. nil on honest cards
+	number: number?, -- this number stands on it instead of the one of the house. Only on fake ones (Sim/Papers)
 }
+-- card: for the kids of a storm wave the clients get none before somebody looks at it (Papers.public)
 export type Waiting = { rider: Rider, card: Card }
 export type Stop = {
 	kind: "shelter" | "school" | "home" | "rescue" | "lantern" | "workshop" | "petrol" | "wreck",
@@ -100,6 +112,7 @@ export type Leg = {
 	stop: Stop, -- where it leads
 }
 export type Plan = {
+	town: { sill: number, lamp: boolean?, away: string? }?, -- what the stories have changed in it (Sim/Stories)
 	seed: number,
 	trip: number, -- 1, 2, 3 ...
 	players: number,
@@ -115,6 +128,7 @@ export type Alien = {
 	leg: number, -- gets on at the stop of this leg, or in its wave
 	real: string?, -- the kid whose card it has: that one waits at the stop of kind "rescue"
 	turns: { "copy" | "thing" }, -- what it becomes, in this order, each time it is startled
+	fault: ("photo" | "colour" | "number")?, -- what is wrong with its card beside what the first stages have (Sim/Papers)
 }
 export type Thief = { rider: number, leg: number, what: Loot?, n: number? } -- on this leg it takes it. what = nil: an honest one, only sweets
 export type Secret = { aliens: { Alien }, thief: Thief? }
@@ -133,10 +147,35 @@ export type Seated = {
 	up: boolean?, -- this is its stop: it gets off here. With want "asleep" somebody has to wake it
 	woke: boolean?, -- was woken at its stop: sleepy, cross, gets off only on somebody's hand
 	arms: number?, -- holds the hand of this user
-	frozen: number?, -- stiff with cold: seconds left to get it to the heater
+	friend: number?, -- and this user has its other paw
+	side: string?, -- "left": the second kid of whoever leads it, on the left
+	frozen: number?, -- stiff with cold: seconds left on its clock
+	thaw: number?, -- 0 to 1: how far it is warm again
+	iced: boolean?, -- too late: a block of ice
+	water: number?, -- fish: 3 = the bowl is full, 2 = half, 1 = the last inch
+	bowl: boolean?, -- no fish, but at home under water: wears its bowl of air (Town.airy)
+	walkie: ("carry" | "hands" | "ear")?, -- how it holds the toy walkie-talkie (Folk/Walkie)
 	sneezes: boolean?, -- too late: it sneezes until it gets off
 }
-export type Thing = { id: number, kind: ThingKind, spot: number } -- BusPlan.THINGS. Honest and false ones look the same here
+-- What belongs to a kid, or a tool that is parked on a shelf. where: "seat" (n = seat), "lap" (n = rider), "shelf" (n = shelf),
+-- "floor" (at) or "paw" (by = user). kept = it was forgotten; shaky = it falls down in a moment
+export type Own = {
+	id: number,
+	what: string, -- "kite" "ring" "pack" "teddy" "satchel" "blanket" "extinguisher"
+	home: string?,
+	kid: string?,
+	big: boolean?,
+	where: string,
+	n: number?,
+	at: Vector3?,
+	by: number?,
+	owner: number?, -- the rider who misses it or has it
+	kept: boolean?,
+	tool: boolean?,
+	ext: number?, -- which extinguisher
+	shaky: boolean?,
+}
+export type Thing = { id: number, kind: ThingKind, spot: number, at: Vector3? } -- BusPlan.THINGS. Honest and false ones look the same here
 export type Member = {
 	user: number,
 	animal: string,
@@ -146,6 +185,7 @@ export type Member = {
 	active: boolean,
 	courage: number, -- 0 to 100. Five buttons on the coat, 20 each
 	top: number, -- it cannot get higher than this until the workshop: 100, 80, 60, 40
+	badge: number?, -- so many badges are sewn on its sleeves (Sim/Hand), 0 to 4
 	hat: boolean?, -- was in the Lost and Found box: wears a hat from there until the workshop
 	curled: boolean, -- at 0: a ball on the floor, until a friend or a kid opens the hood
 }
@@ -166,15 +206,18 @@ export type State = {
 	riders: { Seated },
 	things: { Thing },
 	mugs: { number }, -- 0 empty to 1 full, two (four with "cocoa2")
-	mess: { { id: number, at: Vector3 } },
+	-- what lies about until somebody cleans it (Sim/Mess). seat = on this seat, old = from an earlier trip
+	mess: { { id: number, at: Vector3, what: string, seat: number?, old: boolean? } },
 	leaks: { number }, -- open ones, places in BusPlan.LEAKS
 	boxed: number, -- aliens in the Lost and Found box
 	cards: { string }, -- kids whose card the crew holds
 	home: { number }, -- ids of kids who are home already
 	crew: { Member },
 	driver: number?,
+	shelf: { list: { Own }, stands: { number } }?, -- stands = kids who wait beside a place that is blocked
+	checks: { { id: number, by: number, card: Card } }?, -- who looks at whose card just now
 	missing: { { what: Loot, n: number?, id: number? } }, -- not in its place. id = still in the bag of this kid, nil = gone until the run ends
-	-- the blankets: how many are dry on the pile, how dry each one on the rack is (0 to 1), seats with a damp one,
+	-- the blankets: how many are dry on the pile, how dry each one on the rack is (0 to 1), where the damp ones lie (BusPlan.damp),
 	-- pushed out of the mirror. nil = as many as you like
 	rack: { dry: number, hang: { number }, damp: { number }, aside: boolean }?,
 	parts: { [string]: boolean }, -- what the bus has now, from everybody on board
@@ -182,7 +225,27 @@ export type State = {
 	small: { [string]: number }, -- what is left of the small shelf
 	work: { id: TroubleId, done: number }?,
 	wreck: { step: string, done: { number }, box: number }?, -- trip 20: the broken bus of the fakes
+	blimp: { heat: number, hole: boolean, heavy: number }?, -- in the air: its fire 0 to 1, an open seam, sacks still to throw
+	sacks: number?, -- of sand, on the roof rack
 	danger: { id: DangerId, at: number }?, -- at = server time when its sign began
+	-- the control panel (Sim/Panel): which rows are heated, does the motor run or rest, is the fuse out, lamps there are and
+	-- lamps in use, and which switches exist on this trip
+	panel: {
+		rows: { boolean },
+		motor: boolean,
+		rest: boolean,
+		out: boolean,
+		power: number,
+		used: number,
+		heat: boolean,
+		windows: boolean,
+		red: boolean,
+		lock: boolean,
+	}?,
+	silly: { what: string, seconds: number }?, -- what the red button is doing
+	lock: { seconds: number, by: number }?, -- the wheel is locked for so long
+	loose: { { id: number, what: string, owner: number, at: Vector3 } }?, -- rolled into the aisle
+	rover: { id: number, step: string, at: Vector3 }?, -- the kid that wants to press the red button
 	coins: number, -- mine
 	reached: number, -- the furthest stage somebody on board may start at: 1, 6, 11 ...
 }

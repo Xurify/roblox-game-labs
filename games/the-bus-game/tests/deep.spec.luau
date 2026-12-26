@@ -25,7 +25,7 @@ local function plans(from, to, each)
 		end
 	end
 end
--- a crew of two on the road of trip 13, under water
+-- a crew of two on the road of trip 14, under water
 local function under(players: number?)
 	local run = Run.new({ bus = P, sample = Plain.Sample.plan, seed = 7, now = 0 })
 	for n = 1, players or 2 do
@@ -34,7 +34,7 @@ local function under(players: number?)
 		run:join(-n, data)
 		run:place(-n, P.DRIVER.Position)
 	end
-	run:begin(13)
+	run:begin(14) -- 13 is the sunny day
 	run:act(-1, "wheel", true)
 	for _ = 1, 20 do
 		run:step(0.1)
@@ -87,25 +87,28 @@ return function(t)
 						end
 					end
 					t.eq(level, l.stop.level, "trip " .. trip .. " stop " .. i)
-					if l.danger then
-						t.ok(l.danger.id == "lanternfish" or l.danger.id == "fire", l.danger.id .. " under water")
+					-- a trip that never goes under has the people of the road
+					if l.danger and Plan.deep(trip) then
+						local down = { lanternfish = true, eye = true, light = true, fire = true, boots = true }
+						t.ok(down[l.danger.id], l.danger.id .. " under water")
 						t.eq(l.water, "dive")
 					end
-					if l.wave then
+					if l.wave and l.water ~= "air" then -- a storm in the air needs no lever (sky.spec)
 						t.ok((l.wave.from - 0.02) * l.seconds >= Tune.LEVER + 6, "the storm begins when the bus is up")
 						t.ok(l.turn.at >= l.wave.to, "it dives after the storm")
 					end
 				end
 				t.eq(level, "dry", "home to Lou on wheels")
-				t.ok(roofs >= 1, "roofs on every trip")
+				t.ok(roofs >= 1 or SkyWay.visits(trip), "roofs on every trip that begins on the water")
 				t.ok(
-					if trip < 12 then dives == 1 elseif trip < 21 then dives >= 2 else dives >= 1,
+					if trip < 12 then dives == 1 elseif trip < 21 then dives >= 2 else (dives >= 1) == Plan.deep(trip),
 					"trip " .. trip .. " dives " .. dives .. " times"
 				)
 			end)
 		end
 	)
-	t.test("11 is one dive, from 13 on every stop is under water, and the fish comes on 11, 13 and 15", function()
+	-- (trip 13 had the fish too, until every third trip of five became a quiet one: Sim/Course)
+	t.test("11 is one dive, from 13 on every stop is under water, and the fish comes on 11", function()
 		plans(11, 15, function(plan, trip, road)
 			local fish = false
 			for i = 1, #plan.legs - 1 do
@@ -114,7 +117,8 @@ return function(t)
 				t.ok(trip > 12 or l.stop.level == (if l.stop.kind == "school" then "boat" else l.stop.level))
 				fish = fish or l.danger ~= nil and l.danger.id == "lanternfish"
 			end
-			t.ok(fish or trip % 2 == 0 or trip == 11, "no fish on trip " .. trip .. " " .. road)
+			t.ok(fish or trip ~= 11, "no fish on trip " .. trip .. " " .. road)
+			t.ok(not fish or trip ~= 13, "a fish on the quiet trip")
 			for i in Stations.of(plan, Tune) do
 				t.ok(not plan.legs[i].change and not plan.legs[i].turn, "no gas station where the lever is pulled")
 			end

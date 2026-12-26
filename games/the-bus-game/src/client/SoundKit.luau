@@ -9,6 +9,7 @@ Every file keeps its own loaded player, so a hit starts at once. Files that did 
   local Sfx = SoundKit.book("bus")      own names, so that two lists never mix. Folk has one, the bus has one
   Sfx.setup(cuts, recipes)
   Sfx.play(name, { at: Vector3?, vol: number?, pitch: number?, on: Channel? })
+      tuned = true: exactly this pitch, for a tune; delay: seconds from now
   SoundKit.stream(loop, options) -> Stream { level(v, seconds), pitch(k), low(hz), move(position?, reach?), now() }
   SoundKit.duck(amount, seconds)        beds and steps step back (0 to 1), then return
   SoundKit.step(dt)                     once a frame
@@ -50,7 +51,16 @@ export type Recipe = {
 	duck: number?,
 	duckFor: number?,
 }
-export type Options = { at: Vector3?, vol: number?, pitch: number?, on: Channel?, walls: number?, tap: Instance? }
+export type Options = {
+	at: Vector3?,
+	vol: number?,
+	pitch: number?,
+	on: Channel?,
+	walls: number?,
+	tap: Instance?,
+	tuned: boolean?,
+	delay: number?,
+}
 type Voice = {
 	player: AudioPlayer,
 	filter: AudioFilter?,
@@ -623,8 +633,8 @@ function SoundKit.book(title: string): any
 		local p = v.player
 		local now = os.clock()
 		local baseSpeed = math.clamp(pitch * (l.pitch or 1), 0.1, 8)
-		local speed = if bus == "Solo" then baseSpeed else guardPitch(take[1], baseSpeed, now)
-		if bus ~= "Solo" then
+		local speed = if bus == "Solo" or o.tuned then baseSpeed else guardPitch(take[1], baseSpeed, now)
+		if bus ~= "Solo" and not o.tuned then
 			recordAsset(take[1], speed, now)
 		end
 		local len = math.min(take[3], l.cut or math.huge)
@@ -659,7 +669,7 @@ function SoundKit.book(title: string): any
 		p.TimePosition = take[2]
 		v.set = if v.rise > 0 then 0 else math.min(v.level * gain(v.group, v.bus), 10)
 		p.Volume = v.set
-		local at = l.at or 0
+		local at = (l.at or 0) + (o.delay or 0)
 		if at > 0 then
 			-- to the sample, whatever the frame rate
 			p:Play(SoundService:GetMixerTime() + at)
@@ -686,7 +696,7 @@ function SoundKit.book(title: string): any
 		local o: Options = if options then table.clone(options) else {}
 		o.at = r.place or o.at
 		local vol = o.vol or 1
-		local bus = if title == "folk" then "Voices" else (busOf[name] or "Hands")
+		local bus = if title == "folk" or title == "tune" then "Voices" else (busOf[name] or "Hands")
 		if o.tap then
 			for _, l in r.layers do
 				if not l.chance or math.random() < l.chance then

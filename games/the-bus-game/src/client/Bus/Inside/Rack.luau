@@ -14,6 +14,7 @@ local client = script.Parent.Parent.Parent
 local Mesh = require(client.Kit.Mesh)
 local Carve = require(client.Road.Kit.Carve)
 local Art = require(script.Parent.Art)
+local Surface = require(script.Parent.Parent.Parent.Kit.Surface)
 
 local Rack = {}
 local v2, v3, cf, ang = Vector2.new, Vector3.new, CFrame.new, CFrame.Angles
@@ -207,7 +208,7 @@ local function frame(list: { number }, z0: number, z1: number): Mesh.Builder
 	return b
 end
 
--- the heater: a copper trough on the wall under the window, three rods that glow, a brass grille, a pipe down behind the bench
+-- the heater: a copper trough on the wall under the window, three rods that glow, a brass grille, a pipe down beside the bench
 local HEAT = v3(-8.34, 4.34, -9.35)
 local function heater(): (Mesh.Builder, Mesh.Builder)
 	local b, hot = Mesh.new(), Mesh.new()
@@ -564,7 +565,7 @@ function Rack.build(model: Model): Rack
 		p.Name = "Drip"
 		p.Size = v3(0.12, 0.22, 0.12)
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
-		p.Material = Enum.Material.Neon
+		Surface.put(p, "glow")
 		p.Color = Color3.fromRGB(152, 214, 255)
 		p.Transparency = 0.18
 		p.CFrame = FAR
@@ -598,12 +599,17 @@ function Rack.set(r: Rack, hang: { number }, damp: { number }, level: any, aside
 	local now: { [number]: boolean } = {}
 	for _, n in damp do
 		now[n] = true
-		if not r.damp[n] and BusPlan.SEATS[n] then
+		if not r.damp[n] then
 			local m = Rack.bundle()
 			if m then
-				local at: CFrame = BusPlan.SEATS[n].at
-				-- over the edge of the seat, as the kid kicked it off
-				m:PivotTo(at * cf((n % 2) * 0.2 - 0.1, 0.02, -0.62) * ang(0, (n % 3 - 1) * 0.16, 0))
+				if n <= #BusPlan.SEATS then
+					-- over the front edge of the seat
+					local at: CFrame = BusPlan.SEATS[n].at
+					m:PivotTo(at * cf((n % 2) * 0.2 - 0.1, 0.02, -0.86) * ang(0, (n % 3 - 1) * 0.16, 0))
+				else
+					-- as the kid kicked it off: on the floor beside the bench
+					m:PivotTo(cf(BusPlan.damp(n) + v3(0, 0.12, 0)) * ang(0, n * 1.7, 0))
+				end
 				m.Parent = r.model
 				r.damp[n] = m
 			end
@@ -688,7 +694,11 @@ function Rack.step(
 				if not d.on then
 					local p = at * v3((math.random() - 0.5) * WIDE * 0.9 * thin, -PIECE - 0.16, 0)
 					d.on, d.v = true, 0
-					d.floor = if p.X < -7.7 then HEAT.Y + 0.25 elseif p.X < -6.1 then BusPlan.SEAT_Y + 0.05 else 0.05
+					local bench = p.Z - BusPlan.ROW_Z[1]
+					d.floor = if p.X < -7.7
+						then HEAT.Y + 0.25
+						elseif bench > BusPlan.BENCH.FRONT and bench < BusPlan.BENCH.BACK then BusPlan.SEAT_Y + 0.05
+						else 0.05
 					d.part.CFrame = cf(p)
 					break
 				end

@@ -18,9 +18,10 @@ local function setting(key: string, default: number, set: (number) -> ())
 	me:GetAttributeChangedSignal("Volume_" .. key):Connect(change)
 	change()
 end
--- Quiet by default per owner playtest (0.50 -> mix 1.375, calm opening); players can turn up to 100%.
+-- The owner had the knob at a third (2.75 * 0.35 = 0.96) and it was still "way too loud and kinda harsh" (25 December 2026). Half
+-- way, where it starts, is now 0.89, and the softeners in Sounds/Desk take about 10 dB of what was heard then
 setting("sound", 0.5, function(v)
-	Desk.level(2.75 * v)
+	Desk.level(2.2 * v ^ 1.3)
 end)
 for _, bus in require(script.Parent.Sounds.Catalog).order do
 	setting(string.lower(bus), if bus == "Voices" then 0.8 else 1, function(v)
@@ -97,6 +98,9 @@ local special = {
 	splat = "folk_splat",
 	giggle = "folk_giggle",
 } :: { [string]: string }
+Voices.radio = function(at: Vector3, volume: number)
+	say("radio_crackle", at, volume)
+end
 Folk.hear = function(name: string, at: Vector3?, volume: number?)
 	local what = string.sub(name, 6)
 	local voice, action = string.match(what, "^(%w*)_(.+)$")

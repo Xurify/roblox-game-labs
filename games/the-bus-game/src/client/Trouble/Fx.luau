@@ -5,6 +5,7 @@ figures that ride along with the road, and the question where a place of the leg
 local RunService = game:GetService("RunService")
 local BusPlan = require(game:GetService("ReplicatedStorage").Shared.BusPlan)
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
+local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Fx = {}
 local v3, cf = Vector3.new, CFrame.new
@@ -116,7 +117,7 @@ function Fx.shape(name: string, size: Vector3, at: CFrame, color: Color3, parent
 		local q = Instance.new("Part")
 		q.Shape = if name == "chip" or name == "leaf" then Enum.PartType.Block else Enum.PartType.Ball
 		q.Anchored, q.CanCollide, q.CanTouch, q.CanQuery = true, false, false, false
-		q.Material = Enum.Material.SmoothPlastic
+		Surface.put(q, "plain")
 		p = q
 	end
 	p.Size, p.Color, p.CFrame = size, color, at
@@ -125,10 +126,14 @@ function Fx.shape(name: string, size: Vector3, at: CFrame, color: Color3, parent
 	return p
 end
 
-function Fx.part(parent: Instance, size: Vector3, at: CFrame, color: Color3, material: Enum.Material?): Part
+function Fx.part(parent: Instance, size: Vector3, at: CFrame, color: Color3, material: (Enum.Material | string)?): Part
 	local p = Instance.new("Part")
 	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
-	p.Material = material or Enum.Material.SmoothPlastic
+	if typeof(material) == "EnumItem" then
+		Surface.raw(p, material)
+	else
+		Surface.put(p, (material :: string?) or "plain")
+	end
 	p.Size, p.Color, p.CFrame = size, color, at
 	p.Parent = parent
 	return p
@@ -221,7 +226,7 @@ function Fx.fling(parent: Instance, o: Bits)
 		local p =
 			Fx.shape(o.shape or "puff", size, cf(o.at + off) * turn, o.color[rng:NextInteger(1, #o.color)], parent)
 		if o.material then
-			p.Material = o.material
+			Surface.raw(p, o.material)
 		end
 		if o.clear then
 			p.Transparency = o.clear

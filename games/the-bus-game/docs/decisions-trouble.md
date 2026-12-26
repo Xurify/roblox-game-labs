@@ -1,5 +1,7 @@
 # Decisions: trouble, dangers and storm
 
+**The trips on which things begin are out of date here:** the table that counts is in [`decisions-together.md`](decisions-together.md).
+
 Real trips by the test player in the night of 2026-12-24, all trip 1, alone, in the hidden test Studio at about 7 to 15 frames a second. Five trips: dark lamps, a boiling kettle, twice a flat tyre, a jammed door. **The last one went to its end: door freed, pond crossed on planks, storm wave with the evening in front, back in the workshop, exit code 0, no script error.** To get there the test button put courage back several times, and two lines of the play script had to be corrected on this computer (see the end). The four before did not get to the end: once the time ran out, once the driver ran out of courage (my own test button had taken it), twice I stopped the trip myself. In them tyre, kettle and lamps were repaired without a script error. The Hitchhiker was met in an earlier trip the same night. The Tapper, the fire, all kind answers, the birch and breaking out of the storm have run in the demo scenes only. "Measured by us" means: seen in a picture or a log line of those runs. No person has played it yet, no sound of this part exists yet, and the frame rate on a normal computer or a phone was not measured.
 
 ## How it works
@@ -93,3 +95,36 @@ All of the storm was also looked at on a screen of 844 by 390. Nothing of this p
 | Courage in the wave | In three of the four trips that got to the wave, the driver, alone, ran out of courage in it, twice in the very first trip. In the last one storm took 14 four times, mischief 18 four times, sad kids 20 and 8 | measured by us, but a test player is no person |
 | Windows | In the last trip kids opened four windows and none was ever shut again, though the test player stood at "Shut window" for a long time. Either the player or the action is at fault | measured by us in the log, cause not looked for |
 | Sounds | Somebody else makes them. Until then all of this is silent | read in the code |
+
+## 2026-12-25: five ideas that make it harder in a fun way
+
+The owner: "I say we do all of it." The aim: losing feels like "our fault, again!", never like bad luck, and never like more buttons. Built on Linux without Studio. **Nobody has seen any of it on a screen**; the rules are measured with simulated crews. The sound of a scare is the whimper that existed, the bottle clinks like the can. Every number not marked otherwise is a **Guess**.
+
+| What | Why | How sure | Against it |
+|---|---|---|---|
+| **A fake climbs with every mischief** (`Sim/Bold`): lamp, the kid beside it, wheel or door. From trip 3, a step every 12 s, sign 5 s before, 4.5 s at least on its feet | the owner's idea. It is the old mischief with an order in it, no second system | order and signs by the owner; times are a Guess | the old pranks come less often from trip 3 on (a quarter), so fewer windows fly open |
+| Its walk to the front is its sign, for everybody to see | nothing on the screen has to tell who it is | read in the code | from the wheel you hardly see row 5 |
+| At the wheel it does not drive, it honks and the bus stands | `LESSONS`: nothing important happens by itself. First idea, dropped: it drives in wavy lines | a lesson from a playtest | less wild than it could be |
+| In the door it holds the stop up; its time does not run out, the storm goes on | the price is the storm, and that is your fault | spec | alone you have to get up from the wheel |
+| The storm wave: with a fake in the door nobody is pulled in | the door is shut | read in the code | hard. It never walks up during a wave, but it may stand there already |
+| What it dared stays dared when it gets away | else catching it badly would be a reward | measured: before that nobody ever saw the second step | |
+| **Signs by stage** (`Sim/Tells`): feeler, then paper flap and tail, then none | the owner's idea. Shapes, not colours | the owner; the models are a Guess | trips 1 to 5 get a little easier to read |
+| Not a green paw, as first written | no way to put a model on a paw without seeing it | | |
+| Fish are honest until trip 13 (`Tune.FAKES_FROM`) | they appear on 11 (`feat/bus-fish-kids`); two trips to learn what a bowl does | the owner | on that branch `Plan` still puts some of the masks on fish afterwards: has to ask `Tells.mayBeFake`, too |
+| **Cold or sick** (`Sim/Ail`) from trip 6 | the first trip without a new danger in the table of `wear.md` | the owner's idea, the trip is a Guess | |
+| A small medicine box, not cocoa or candy | cocoa warms, so it would be odd that it does not help a cold kid | reasoned | one thing more to carry |
+| It hangs behind row 4 on the right (`BusPlan.MEDICINE`), blankets are in front | a guess costs a walk through the bus. That is why you look first | reasoned | with seats in rows it needs another place |
+| Told by nose drop and breath, or cheeks, cough and paws on the belly | never by colour alone | the owner | not seen on a screen |
+| The same patch over both, no plate that says "blanket", half of the words fit both | otherwise the interface gives the answer away | spec | |
+| Wrong: 5 s in which nothing helps, mood -0.12, then at least 14 s left | one guess never loses a kid | spec | |
+| **Two pairs** (`Sim/Clash`) from trip 7: Tapper and a hot kid, fire and a thirsty kid | `dangers.md`: the best moments are two rules that contradict. By then both dangers were met alone | the owner's idea | a third pair (Lantern Fish and a kid afraid of the dark) was dropped: 3 s of dark are too short for it |
+| Behind a shut curtain a window cools nobody, on every trip | it is what makes the pair a pair, and everybody understands it | spec | |
+| The kid's wish comes instead of the next one, and both right wins 5 s on the storm | first version: on top of everything. Careful crews then finished 34 % of trips 6 to 10 instead of 44 % (240 runs) | measured | |
+| After foam no cocoa for 10 s | so that the mug held under the flames (`Sim/Kind`) is worth finding out | the simulated player alone who knows it solved 60 of 61 pairs, half knowing it 56 of 85 | who does not know it sometimes loses the kid's mood |
+| **The frozen kid's clock:** the ring was asked for by Ride, but only the stand-in signs had it. Now the real ones do, 2.3 studs wide and never below 38 px, with a snowflake | no rule changed | read in the code, spec over all signs Ride asks for | the list at the edge showed the time already |
+
+**Bots.** They look at a shivering kid 0.6 s longer and are right as often as they know a rule (92 %, careless 50 %). They notice a feeler half the time and a flap or a tail a quarter of the time, less from the wheel. Whoever has seen one is sure. The mug under the fire is known to half of those who know the rules.
+
+**What the bots do not show:** they find most fakes before the second step (`scripts/bolder`). Only a crew that never looks for fakes meets the walk to the front regularly: alone about once in three trips of the first stage and 1.7 times a trip from trip 11 on.
+
+**One spec stands on the edge:** `sky.spec`, "careful crews of 2 to 4". With eight sets of seeds, its own included, the version before all this fails it in six, by trips a little over 560 s or 14.x floating kids. It was not changed. Of equally good numbers here one was taken with which its own seeds pass (5 s instead of 6 s after a wrong guess).

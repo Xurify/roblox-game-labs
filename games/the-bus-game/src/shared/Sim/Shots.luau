@@ -40,30 +40,30 @@ Shots.BOAT = {
 	} :: { any },
 }
 
--- the wings go out: from in front of the bus back along the street, until both of them are in the picture against the sky.
--- Always over the cobbles: beside them stand trees and houses
-Shots.WINGS = {
-	length = 4.8,
+-- the balloon fills: from the kerb in front of the bus back along the street and up, until all of it is in the picture against the
+-- sky. Always over the cobbles: beside them stand trees and houses
+Shots.BLIMP = {
+	length = 5.4,
 	enter = 0.85,
 	leave = 1.1,
 	keys = {
-		{ 0, 12, 4.4, -32, 0, 6, -10, 62 },
-		{ 1.2, 11.5, 6, -42, 0, 8, -4, 60 },
-		{ 3.2, 8, 9, -58, 0, 8, 0, 58 },
-		{ 4.8, 3, 11, -66, 0, 7, 0, 56 },
+		{ 0, 12, 4.4, -32, 0, 9, -6, 62 },
+		{ 1.4, 11.5, 5, -44, 0, 15, -2, 62 },
+		{ 3.6, 9, 6.5, -58, 0, 19, 0, 62 },
+		{ 5.4, 5, 9, -66, 0, 19, 0, 60 },
 	} :: { any },
 }
 
--- the little bus of the fakes: beside it first, then up after it (Places/Spots/Wreck has the way it takes)
+-- trip 20: the ship with whoever goes along, from the roadside and then up after it (client/Stories/Kyuti has the way it takes)
 Shots.WRECK = {
 	length = 6.4,
 	enter = 0.7,
 	leave = 1,
 	keys = {
-		{ 0, 16.5, 4.6, -5, 32, 4, -20, 60 },
-		{ 1.7, 16.5, 4.8, -4, 32, 5, -20, 58 },
-		{ 4.2, 16, 5, -2, 27, 17, -38, 58 },
-		{ 6.4, 15.5, 5.2, -1, 13, 44, -80, 54 },
+		{ 0, 16.5, 4.6, -30, 5, 12, -76, 60 },
+		{ 1.7, 16.5, 4.8, -29, -2, 24, -90, 58 },
+		{ 4.2, 16, 5, -27, -28, 90, -200, 56 },
+		{ 6.4, 15.5, 5.2, -26, -42, 130, -270, 54 },
 	} :: { any },
 }
 

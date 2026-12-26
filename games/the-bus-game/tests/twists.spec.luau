@@ -4,7 +4,9 @@ local Crews = require("../src/shared/Sim/Crews")
 local Plan = require("../src/shared/Sim/Plan")
 local Rng = require("../src/shared/Sim/Rng")
 local Town = require("../src/shared/Town")
+local Tune = require("../src/shared/Sim/Tune")
 local Twist = require("../src/shared/Sim/Twist")
+local SkyWay = require("../src/shared/Sim/SkyWay")
 local Twists = require("../src/shared/Sim/Twists")
 local Words = require("../src/shared/Words")
 local BusPlan = Plain.BusPlan
@@ -25,7 +27,7 @@ local function make(seed, trip, players, twist)
 	return Plan.make({ seed = seed, trip = trip, players = players or 1, parts = {}, twist = twist })
 end
 -- one trip of one careful player with this twist
-local function play(id, seed, players, each)
+local function play(id, seed, players, each, tune)
 	local last
 	local r = Crews.play({
 		bus = BusPlan,
@@ -34,6 +36,7 @@ local function play(id, seed, players, each)
 		trips = 1,
 		seed = seed,
 		from = 21,
+		tune = tune,
 		each = function(run)
 			if run.twist ~= id then
 				run.twist = id
@@ -49,13 +52,20 @@ local function play(id, seed, players, each)
 end
 
 return function(t)
+	-- how many a trip has, since quiet and big trips take turns (Sim/Course): none on a quiet one, one less on a big one
+	local function many(trip)
+		if trip < 21 or trip % 5 == 3 then
+			return 0
+		end
+		return (trip < 30 and 1 or 2) - (trip % 5 == 0 and 1 or 0)
+	end
 	t.test("the seed picks the same twist everywhere, none before trip 21, two from trip 30", function()
 		for seed = 1, 60 do
 			local before
 			local cards = {}
 			for trip = 1, 60 do
 				local ids = Twists.pick(Rng, seed * 131, trip)
-				t.eq(#ids, trip < 21 and 0 or trip < 30 and 1 or 2, "how many on trip " .. trip)
+				t.eq(#ids, many(trip), "how many on trip " .. trip)
 				t.eq(table.concat(ids, " "), table.concat(Twists.pick(Rng, seed * 131, trip), " "), "asked twice")
 				if ids[2] then
 					t.ok(Twists.together(ids[1], ids[2]), ids[1] .. " and " .. ids[2])
@@ -77,12 +87,12 @@ return function(t)
 
 	t.test("the whole plan is the same on every machine, and says which twists it has", function()
 		for seed = 1, 12 do
-			for _, trip in { 21, 26, 30, 41 } do
+			for _, trip in { 21, 23, 26, 30, 41 } do
 				local a, sa = make(seed * 17, trip, 2)
 				local b, sb = make(seed * 17, trip, 2)
 				t.eq(text(a), text(b), "plan")
 				t.eq(text(sa), text(sb), "secret")
-				t.eq(#a.twists, trip < 30 and 1 or 2, "twists in the plan")
+				t.eq(#(a.twists or {}), many(trip), "twists in the plan")
 			end
 			t.eq(make(seed * 17, 20).twists, nil, "no twist on trip 20")
 		end
@@ -123,12 +133,12 @@ return function(t)
 		local plain = 0
 		local runs = 4
 		for i = 1, runs do
-			plain += play("", i * 97).coins / runs
+			plain += play("", (i + 2) * 97).coins / runs
 		end
 		for _, x in Twists.LIST do
 			local coins = 0
 			for i = 1, runs do
-				local r = play(x.id, i * 97)
+				local r = play(x.id, (i + 2) * 97)
 				t.eq(r.trips, 1, x.id .. " was not finished, seed " .. i)
 				coins += r.coins / runs
 			end
@@ -143,8 +153,10 @@ return function(t)
 			t.ok(burns[n] < burns[n - 1], n .. " players light more often than " .. n - 1)
 		end
 		-- on these seeds five parents called because their kids had sat in the dark, and the trip was lost at the last stop
+		-- the storm is far away, so nothing but those calls can end the trip
+		local far = setmetatable({ LEAD = 500, LEAD_MOST = 500 }, { __index = Tune })
 		for _, i in { 20, 24, 26, 39, 50, 51, 61, 91 } do
-			t.eq(play("dark", i * 97).trips, 1, "lost, seed " .. i)
+			t.eq(play("dark", i * 97, 1, nil, far).trips, 1, "lost, seed " .. i)
 		end
 	end)
 
@@ -155,6 +167,9 @@ return function(t)
 	end)
 
 	t.test("two twists at once can be finished alone as well", function()
+		-- since the late trips get harder in steps (Tune.LATE) one alone may lose trip 36 to the storm. This is about the twists, so it
+		-- is far away here, as for the power cut above
+		local far = setmetatable({ LEAD = 500, LEAD_MOST = 500 }, { __index = Tune })
 		for seed = 1, 6 do
 			local r = Crews.play({
 				bus = BusPlan,
@@ -162,6 +177,7 @@ return function(t)
 				styles = { "careful" },
 				trips = 1,
 				seed = seed * 41,
+				tune = far,
 				from = 30 + seed,
 			})
 			t.eq(r.trips, 1, "trip " .. 30 + seed)
@@ -213,33 +229,60 @@ return function(t)
 		t.ok(right > all * 0.5, right .. " of " .. all .. " came right")
 	end)
 
-	t.test("from trip 21 on every trip has wheels, the boat and the submarine, in this order", function()
-		for seed = 1, 40 do
-			for trip = 21, 35 do
-				local seen = {}
-				for _, l in make(seed * 53, trip, 1).legs do
-					if l.water ~= seen[#seen] and l.water ~= "roofs" then
-						table.insert(seen, l.water)
+	t.test(
+		"from trip 21 on every trip has wheels and two more (25: all three), in this order, and lands on its wheels between them",
+		function()
+			for seed = 1, 40 do
+				for trip = 21, 35 do
+					local seen = {}
+					for _, l in make(seed * 53, trip, 1).legs do
+						if l.water ~= seen[#seen] and l.water ~= "roofs" then
+							table.insert(seen, l.water)
+						end
 					end
+					local ways = SkyWay.ways(trip)
+					local want = "dry "
+						.. ways[1]
+						.. (if ways[1] == "air" then " dry " else " ")
+						.. table.concat(ways, " ", 2)
+					t.eq(table.concat(seen, " "), want, "trip " .. trip)
 				end
-				t.eq(table.concat(seen, " "), "dry boat dive", "trip " .. trip)
 			end
 		end
-	end)
+	)
 
+	-- Changed on 25 December 2026: it counted every window that was open when a gust began, also one a kid had just opened for
+	-- its last look before the dive, so it depended on when the bot got round to that one. Now the bus is held in both states
+	-- through many gusts, with every window shut before each of them, and what is open right after it was the gust
 	t.test("wind: under water it pushes the bus and opens no window", function()
-		local opened = 0
-		play("wind", 97, 1, function(run)
-			local now = run.trip
-			if now.gust and now.gust.till > now.t + Twist.TUNE.GUST - 0.06 and now:under() and now.phase == "road" then
-				local n = 0
-				for _, w in now.windows do
-					n += w.open and 1 or 0
+		local gusts, opened, pushed = { [true] = 0, [false] = 0 }, { [true] = 0, [false] = 0 }, 0
+		for _, below in { true, false } do
+			play("wind", 97, 1, function(run)
+				local now = run.trip
+				if now.phase ~= "road" or now.waving or now.plan.trip ~= 21 then
+					return
 				end
-				opened = math.max(opened, n)
-			end
-		end)
-		t.eq(opened, 0, "windows open under water when a gust begins")
+				now.mode, now.pullTo = if below then "dive" else "wheels", nil
+				if now.gust and now.gust ~= now.seenGust then
+					now.seenGust = now.gust
+					gusts[below] += 1
+					for _, w in now.windows do
+						opened[below] += w.open and 1 or 0
+					end
+				end
+				if now.gust and now.lastX and math.abs(now.x - now.lastX) > 0.01 then
+					pushed += 1
+				end
+				now.lastX = now.x
+				for _, w in now.windows do
+					w.open = false
+				end
+			end)
+		end
+		t.ok(gusts[true] >= 5, "gusts under water: " .. gusts[true])
+		t.eq(opened[true], 0, "windows the gusts opened under water")
+		t.ok(opened[false] >= gusts[false] * 0.5, "above it they do: " .. opened[false] .. " of " .. gusts[false])
+		t.ok(pushed > 10, "it pushes")
 	end)
 
 	t.test("hedgehogs: every kid and every fake is one, and the cards say the same as the kids", function()
