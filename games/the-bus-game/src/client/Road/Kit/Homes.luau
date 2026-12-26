@@ -177,14 +177,16 @@ function Homes.house(o: Plan): (Carve.Builder, Carve.Builder)
 			-- six tiles a course, each a little off
 			local n = 5
 			for k = 1, n do
-				b:box(
-					v3(run.Magnitude + 0.7, 0.45, long / n - 0.06),
-					0.1,
-					at
-						* cf(0, 0.1 + rng:NextNumber(-0.06, 0.08), ((k - 0.5) / n - 0.5) * long)
-						* ang(0, 0, (if s == 1 then 1 else -1) * (if o.gable then 0.05 else -0.05)),
-					tone(o.roof, rng:NextNumber(0.78, 1.12) * (0.9 + i * 0.02))
-				)
+				local size = v3(run.Magnitude + 0.7, 0.45, long / n - 0.06)
+				local tile = at
+					* cf(0, 0.1 + rng:NextNumber(-0.06, 0.08), ((k - 0.5) / n - 0.5) * long)
+					* ang(0, 0, (if s == 1 then 1 else -1) * (if o.gable then 0.05 else -0.05))
+				local own = tone(o.roof, rng:NextNumber(0.78, 1.12) * (0.9 + i * 0.02))
+				if i == 0 then
+					b:box(size, 0.1, tile, own)
+				else
+					Carve.slab(b, size, 0.1, tile, own)
+				end
 			end
 		end
 	end
@@ -275,30 +277,36 @@ end
 
 function Homes.lampPost(): (Carve.Builder, Carve.Builder)
 	local b, g = Mesh.new(), Mesh.new()
+	-- eight flat sides, each with its own light: round and thin it was a black stick
+	local iron = c(84, 86, 126)
 	b:lathe({
-		v2(0.75, 0),
-		v2(0.7, 0.5),
-		v2(0.42, 0.8),
-		v2(0.36, 1.8),
-		v2(0.5, 2),
-		v2(0.24, 2.3),
-		v2(0.19, 9.6),
-		v2(0.34, 9.8),
-		v2(0.2, 10.1),
-	}, 10, nil, IRON)
-	b:tube(Mesh.curve({ v3(0, 10, 0), v3(0.1, 11.6, 0), v3(1.4, 12.6, 0), v3(2.7, 12, 0) }, 5), 0.14, 6, IRON)
+		v2(0.98, 0),
+		v2(0.98, 0.42),
+		v2(0.8, 0.62),
+		v2(0.62, 0.8),
+		v2(0.54, 2),
+		v2(0.68, 2.16),
+		v2(0.68, 2.4),
+		v2(0.4, 2.62),
+		v2(0.3, 9.4),
+		v2(0.46, 9.56),
+		v2(0.46, 9.8),
+		v2(0.28, 10.1),
+	}, 8, nil, iron)
+	b:tube(Mesh.curve({ v3(0, 10, 0), v3(0.1, 11.6, 0), v3(1.4, 12.6, 0), v3(2.7, 12, 0) }, 4), 0.2, 8, iron)
+	local IRON = iron
 	local ring = {}
 	for i = 0, 10 do
 		local a = i / 10 * pi * 1.7
 		ring[i + 1] = v3(1.1 + cos(a) * 0.6, 11.3 + sin(a) * 0.6, 0)
 	end
-	b:tube(ring, 0.08, 5, IRON)
+	b:tube(ring, 0.1, 5, IRON)
 	local at = cf(2.7, 9.6, 0)
 	b:lathe({ v2(0.95, 2), v2(0.5, 2.35), v2(0.16, 2.6), v2(0, 2.9) }, 6, at, IRON)
 	b:lathe({ v2(0, -0.2), v2(0.4, 0), v2(0.52, 0.25) }, 6, at, IRON)
 	for i = 0, 5 do
 		local a = i / 6 * pi * 2
-		b:tube({ at * v3(cos(a) * 0.52, 0.2, sin(a) * 0.52), at * v3(cos(a) * 0.92, 2, sin(a) * 0.92) }, 0.05, 4, IRON)
+		b:tube({ at * v3(cos(a) * 0.52, 0.2, sin(a) * 0.52), at * v3(cos(a) * 0.92, 2, sin(a) * 0.92) }, 0.075, 4, IRON)
 	end
 	g:lathe({ v2(0.4, 0.25), v2(0.8, 1.9), v2(0, 2) }, 6, at, WHITE)
 	b:shade({ low = 0.8, high = 1.1 })

@@ -10,6 +10,7 @@ local Green = require(Client.Road.Hill.Green)
 local Homes = require(Client.Road.Kit.Homes)
 local Weave = require(Client.Road.Kit.Weave)
 local Mesh = require(Client.Kit.Mesh)
+local Brush = require(Client.Kit.Brush)
 local DepotPlan = require(ReplicatedStorage.Shared.DepotPlan)
 local Ground = require(script.Parent.Ground)
 local Surface = require(script.Parent.Parent.Kit.Surface)
@@ -192,6 +193,9 @@ function Shapes.build(): Made
 	local function pair(into: Pair, name: string, b: Mesh.Builder, g: Mesh.Builder, of: string?)
 		left += 2
 		task.spawn(function()
+			if name ~= "YardGreen" and of == nil then
+				Brush.paint(b, { strokes = name ~= "YardHills" })
+			end
 			into.body = b:build({ name = name, smooth = 32, of = of })
 			left -= 1
 		end)

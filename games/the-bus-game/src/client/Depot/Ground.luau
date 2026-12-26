@@ -163,11 +163,11 @@ function Ground.grow(b: B)
 		local place = cf(q[1] :: Vector3) * ang(0, q[2] :: number, 0)
 		Tree.ivy(b, place * cf(0, 0.4, 0.06), 5.8, function(t)
 			return 0.7 + 4.4 * t ^ 0.8
-		end, tone(DEEP, 1.1), 0.62, n * 3)
+		end, tone(DEEP, 1.1), 0.8, n * 3)
 		Tree.crown(b, {
 			{ at = place * v3(-1.8, 6, -0.4), size = v3(3.2, 1.4, 2.2) },
 			{ at = place * v3(1.4, 6.1, -0.5), size = v3(4, 1.7, 2.4) },
-		}, { col = tone(DEEP, 1.16), seed = n, leaf = 0.62 })
+		}, { col = tone(DEEP, 1.16), seed = n, leaf = 0.8 })
 	end
 	-- what fell from the trees, most of it close by
 	for _, q in DepotPlan.TREES do

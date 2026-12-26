@@ -80,6 +80,7 @@ return function(t)
 		end
 	end)
 	t.test("the storm is still much darker than the evening", function()
+		Look.storm(0)
 		Look.apply(fake.req("client/Road/Hill").light, 0)
 		local evening = light(lighting.OutdoorAmbient) + lighting.Brightness * 0.3
 		Look.storm(1)

@@ -346,3 +346,35 @@ Tried on the way: leaves that looked inwards (one saw only bare balls with a fri
 | school, rescue, shelter, dock, first home | 2.16 to 2.23 million | 1.81 to 1.88 million |
 
 No pictures, so no memory for them. No scene has more parts than before; a stop has up to two fewer.
+
+## Paint, edges, depth, homes (26 December 2026)
+**Nobody has seen this in Roblox yet.** Drawn before and after: [the houses](pictures/look-95/drawn/houses.jpg), [the road near and far, evening and storm](pictures/look-95/drawn/road.jpg).
+
+Beside the goal the game had three things that say "simple Roblox game": every surface one flat colour from edge to edge, houses that are boxes set on a lawn, and a far town of the same house forty times.
+
+| | Now | Where |
+|---|---|---|
+| **Paint** | `Kit/Brush` goes over everything that is carved: each piece has a lighter, warm upper edge and a darker, cool foot, in corners it has already. Upright walls get up to 8 flat strokes, and some of them a few bricks where the plaster is off. The speckles (`grain`) of the places are gone | hill, low streets, river, sky stage, every stop, workshop, station, houses of the yard |
+| **Edges** | roof tiles, foundation stones: soft edges on the side one sees (`Carve.slab`, 20 triangles instead of 64). Lamp posts have eight flat sides, are half as thick again and no longer nearly black | houses, `Homes.lampPost` |
+| **Where things meet the ground** | houses stand on field stones and have dressed stones at their corners; trees on roots | `House.wall`, `Kit/Tree` |
+| **Depth** | hills behind the gardens 10 to 16 % paler and cooler, the valley 20 %, the town under the clock 30 %; the near keeps full colour | `Green.HAZE` |
+| **Homes one knows by their outline** | five shapes far away: gable, tall under a tent roof, long low farm with a lean-to, one with a wing, one with a round tower. The twelve houses of the road had their own shapes already | `Green.cottage` |
+| **Life in the near** | two corners in each 24 studs of wall or fence where nobody mows: stones with moss, a fern, three mushrooms. Empty grass between them. Two plants beside each front door | `Green.nook`, `House.door` |
+
+**Tried and thrown away:** strokes spread with the golden ratio in both directions stood on one slanted line; strokes on the far hills cost 16,000 triangles and nobody would have seen them; roof tiles without a back were holes when one stood under the gable.
+
+**Left:** outside of the bus, driver's corner, kids and crew, storm bear, menus and signs, as asked. The cobbles of the road keep their painted picture. The road, pavement and fences only got the paint. A cat on the wall and a letter box were there already.
+
+| Scene | triangles before this day | now | parts |
+|---|---|---|---|
+| hill at 480 | 2,075,077 | 1,814,633 | 666, the same |
+| hill at 900, the avenue | 1,683,168 | 1,609,796 | 629, the same |
+| hill at 1200, the mill | 1,864,995 | 1,545,667 | 659, the same |
+| low streets | 592,808 | 619,468 (4.5 % more) | 512, the same |
+| river | 800,122 | 585,204 | 231, the same |
+| sky stage | 882,568 | 924,472 (4.7 % more) | 253, the same |
+| depot yard | 1,033,918 | 982,614 | 900, the same |
+
+No new picture, so no memory for one. **The start gets a little slower:** laying the hill takes 5.9 s instead of 4.7 s in the drawing tool, because the brush looks at every piece. It pauses between frames as the carving does. How long it is in Roblox has to be measured.
+
+**Photograph all of it:** `bash scripts/photos.sh look95 235 scripts/play/photos/look95.luau`. The route has never been run.

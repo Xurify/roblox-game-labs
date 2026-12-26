@@ -2,7 +2,7 @@
 --[[ The whole world without Studio: the real Road lays a landscape, the real Places put a stop beside it, and world.mjs draws it.
   lune run scripts/outside/world <out.js> <landscape> [distance] [stop]
     landscapes: HILL LOW RIVER SKY (names as in src/client/Road)      lune run scripts/outside/world hill.js HILL 480 School
-    a stop: a file of Places/Spots, a family (fam_03), Workshop, Station, Hall or Yard; NONE as landscape draws only the stop
+    a stop: a file of Places/Spots, a family (fam_03), Workshop, Station, Hall, Yard, Trees or Street; NONE as landscape draws only the stop
     or our bus and what happens to it: bus, bus:boat, bus:sub, bus:parts, bus:deep, trouble:tree, danger:otherbus ... (a third
     word after it says how far it is: trouble:tyre:0.5; a danger: seconds)
     LIGHT=evening or LIGHT=storm before the command: the light of the game's own Road/Look, not that of the mock-ups
@@ -246,6 +246,30 @@ local WHOLE = {
 		for _, p in fake.req("client/Places/Workshop").load().parts do
 			put(p)
 		end
+	end,
+	-- the houses of the hill road side by side, doors towards the eye
+	Street = function()
+		local ok, Brush = pcall(fake.req, "client/Kit/Brush")
+		for i, make in fake.req("client/Road/Hill/Street").ALL do
+			local h = make()
+			if ok then
+				Brush.paint(h.b)
+			end
+			for k, b in { h.b, h.lit } do
+				local p = b:build({ smooth = 30, material = if k == 2 then fake.env.Enum.Material.Neon else nil })
+				if p then
+					p.Color = if k == 2 then R.Color3.fromRGB(255, 196, 110) else p.Color
+					p.CFrame = R.CFrame.new((i - 1) % 6 * 27, 0, (i - 1) // 6 * -90)
+						* R.CFrame.new(p:GetAttribute("Offset"))
+					put(p)
+				end
+			end
+			print("house", i, #h.b.f // 3)
+		end
+		local floor = fake.make("Part")
+		floor.Size, floor.Color = R.Vector3.new(900, 1, 900), R.Color3.fromRGB(146, 158, 70)
+		floor.CFrame = R.CFrame.new(0, -0.5, 0)
+		put(floor)
 	end,
 	Station = function()
 		for _, p in fake.req("client/Station").load().parts do

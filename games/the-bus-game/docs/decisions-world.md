@@ -80,3 +80,11 @@ Pictures of our own model code, drawn without Studio (no cloth, no real light, n
 - **Built:** each bench is two stuffed leather chairs in a walnut shell: stitched channels, firm sides, a headrest with the school crest in gold thread, an arm between the places, leather arms, cream piping, a leather pocket on the back. Under the cushion are slots for warm air. A heated row glows below as before, and a small light in the arm between the two places shows it from the front.
 - **My proposal:** one leather for all rows, so that caps, bags and scarves are what is colourful. Navy; green and burgundy were drawn, too (`docs/pictures/rows/leather.jpg`). Green repeats the window frames, burgundy disappears in the carpet. The colour is one line: `LEATHER` in `Inside/Benches`.
 - Size, height and places are unchanged (`BusPlan.BENCH`), so nobody sits differently and nobody is hidden. Patches and chalk drawings on the benches are gone; what kids draw hangs on the wall.
+
+## Paint and homes (26 December 2026)
+| Choice | Why | Strength | Against it |
+|---|---|---|---|
+| Every carved piece gets a light upper edge and a cool foot, walls get a few flat strokes | The goal looks painted, the game looked like flat plastic | owner: "much much much better"; drawn, not seen in Roblox | **Guess:** strokes on a pale wall in full sun may be too weak or too many |
+| Houses stand on field stones, plants beside the door | They were boxes on a lawn | drawn | the same two pots at every door |
+| Far homes in five shapes | "Homes are told apart from far by their shape and not only by colour" | owner's brief | none |
+| No cat, letter box or lamp was added | They are there already, more would be clutter | own reasoning | |

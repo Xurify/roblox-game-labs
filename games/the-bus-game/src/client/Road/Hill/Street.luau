@@ -38,15 +38,9 @@ local function flanks(h: H, x: number, ys: { number }, col: Color3?)
 		end
 	end
 	-- something climbs up at one corner
-	for k = 1, 26 do
-		local t = k / 26
-		h.b:blob(
-			v3(0.8, 1.4, 1.4) * h.rng:NextNumber(0.7, 1.25),
-			1,
-			cf(x + 0.2, t * 13, -6.4 + h.rng:NextNumber(0, 4 * (1 - t * 0.7))),
-			tone(c(120, 140, 66), h.rng:NextNumber(0.7, 1.15))
-		)
-	end
+	Tree.ivy(h.b, cf(x + 0.04, 0, -4.4) * ang(0, pi / 2, 0), 13.4, function(t)
+		return 2.3 * (1 - t * 0.7)
+	end, c(120, 140, 66), 0.85, math.floor(x * 10))
 end
 
 -- the baker: a wide glowing window under a striped awning, bread to cool beside the door, a chimney too big for the house
@@ -349,7 +343,7 @@ local function tree(): H
 	do
 		lumps[i] = { at = v3(q[1], q[2], q[3]), size = v3(2.2, 2, 2.2) * q[4] }
 	end
-	Tree.crown(b, lumps, { col = c(226, 142, 58), seed = 5, leaf = 1.7 })
+	Tree.crown(b, lumps, { col = c(226, 142, 58), seed = 5, leaf = 2.4 })
 	-- somebody small lives up there
 	local hut = cf(8.6, 28.4, 4.4) * ang(0, 0.1, 0.05)
 	b:box(v3(6, 0.4, 5.6), 0.08, hut * cf(0, -2.2, 0), WOOD)

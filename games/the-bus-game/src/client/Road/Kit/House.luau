@@ -5,11 +5,12 @@ with its door towards +Z, standing on y = 0. It has three skins: what is painted
 gets dark (`dusk`). `hinges` are the places where shutters hang, which swing shut in the storm. ]]
 local Mesh = require(script.Parent.Mesh)
 local Carve = require(script.Parent.Carve)
+local Tree = require(script.Parent.Parent.Parent.Kit.Tree)
 
 local House = {}
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
 local c = Color3.fromRGB
-local pi, cos, sin, clamp = math.pi, math.cos, math.sin, math.clamp
+local pi, cos, sin, clamp, floor = math.pi, math.cos, math.sin, math.clamp, math.floor
 local WHITE = Color3.new(1, 1, 1)
 
 export type Hinge = { at: CFrame, w: number, h: number, color: Color3, open: number } -- open: the way it turns, -1 or 1
@@ -184,6 +185,23 @@ function House.door(h: House, at: CFrame, w: number, tall: number, col: Color3, 
 			STONE
 		)
 	end
+	-- somebody waters these
+	for _, s in { -1, 1 } do
+		local pot = at * cf(s * (w / 2 + 1.15), 0, 1)
+		local small = (if s > 0 then 1 else 0.8)
+		b:lathe({ v2(0.42, 0), v2(0.6, 0.9), v2(0.7, 0.9), v2(0.7, 1.1), v2(0, 1.05) }, 8, pot, c(196, 112, 82))
+		local lumps: { Tree.Lump } = { { at = pot * v3(0, 1.7 * small, 0), size = v3(1.7, 1.7 * small, 1.7) } }
+		Tree.crown(b, lumps, { col = c(122, 148, 76), seed = 2 + s, leaf = 0.55 })
+		for i = 1, 5 do
+			local a = i * 2.4 + s
+			b:blob(
+				Vector3.one * 0.36,
+				0,
+				pot * cf(cos(a) * 0.66, 1.5 * small + (i % 3) * 0.32, sin(a) * 0.66),
+				if s > 0 then c(236, 120, 104) else c(250, 214, 120)
+			)
+		end
+	end
 	local hood = q.hood
 	if hood then
 		b:box(
@@ -201,6 +219,48 @@ end
 -- Walls that lean and bulge a little. y0 to y1, front face at z = d / 2 + out
 function House.wall(b: Carve.Builder, w: number, d: number, y0: number, y1: number, out: number, col: Color3)
 	b:box(v3(w, y1 - y0, d + out), 0.14, cf(0, (y0 + y1) / 2, out / 2), col)
+	if y0 > 0.5 then
+		return
+	end
+	-- it stands on field stones, and dressed stones hold its corners: without them a house is a box on a lawn
+	local foot = STONE:Lerp(col, 0.18)
+	local function dice(k: number): number
+		return clamp(math.noise(w * 1.7 + k * 0.73, d * 1.3, k * 1.9) + 0.5, 0, 1)
+	end
+	local n = 0
+	local function row(from: Vector3, along: Vector3, long: number, turn: number)
+		local x = 0
+		while x < long - 0.3 do
+			n += 1
+			local wide = math.min(1.5 + dice(n) * 1.5, long - x)
+			local high = 1 + dice(n + 40) * 0.75
+			Carve.slab(
+				b,
+				v3(wide - 0.08, 0.36, high),
+				0.1,
+				cf(from + along * (x + wide / 2) + v3(0, high / 2 - 0.1, 0))
+					* ang(0, turn, (dice(n + 80) - 0.5) * 0.05)
+					* ang(pi / 2, 0, 0),
+				tone(foot, 0.84 + dice(n + 120) * 0.26),
+				true
+			)
+			x += wide
+		end
+	end
+	local front, back = d / 2 + out, -d / 2
+	row(v3(-w / 2, 0, front), Vector3.xAxis, w, 0)
+	for _, s in { -1, 1 } do
+		row(v3(s * w / 2, 0, back), Vector3.zAxis, front - back, s * pi / 2)
+		for i = 1, floor((y1 - y0 - 1.6) / 1.25) do
+			local long = if i % 2 == 0 then 1.5 else 0.95
+			b:box(
+				v3(long, 1.12, 2.45 - long),
+				0.05,
+				cf(s * (w / 2 + 0.1 - long / 2), 1.1 + i * 1.25, front + 0.1 - (2.45 - long) / 2),
+				tone(foot, 0.96 + dice(i * s + 200) * 0.2)
+			)
+		end
+	end
 end
 
 --[[ A roof of single tiles that swings out at the eaves. at = middle of the eaves; front = true: the gable looks at the street.
@@ -232,17 +292,19 @@ function House.roof(
 			local face =
 				CFrame.lookAt(mid, mid + at.LookVector * -1, at:VectorToWorldSpace(v3(s * run.Y, -run.X, 0)).Unit)
 			for k = 1, across do
-				b:box(
-					v3(run.Magnitude + 0.6, 0.42, long / across - 0.05),
-					0.07,
-					face
-						* cf(
-							0,
-							0.1 + rng:NextNumber(-0.05, 0.07),
-							((k - 0.5) / across - 0.5 + (i % 2) * 0.12 / across) * long
-						),
-					tone(col, rng:NextNumber(0.8, 1.14) * (0.88 + i * 0.03))
-				)
+				local size = v3(run.Magnitude + 0.6, 0.42, long / across - 0.05)
+				local tile = face
+					* cf(
+						0,
+						0.1 + rng:NextNumber(-0.05, 0.07),
+						((k - 0.5) / across - 0.5 + (i % 2) * 0.12 / across) * long
+					)
+				local own = tone(col, rng:NextNumber(0.8, 1.14) * (0.88 + i * 0.03))
+				if i == 0 then
+					b:box(size, 0.07, tile, own) -- one looks at the eaves from below
+				else
+					Carve.slab(b, size, 0.09, tile, own)
+				end
 			end
 		end
 	end
