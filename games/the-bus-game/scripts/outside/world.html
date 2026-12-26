@@ -22,6 +22,12 @@ for(const e of W.parts){const a=e.at,M=new T.Matrix4().set(a[3],a[4],a[5],a[0],a
 const o={vertexColors:!!e.g,color:new T.Color(e.col)};if(e.pic)o.map=PIC[e.pic-1];if(e.t>0)Object.assign(o,{transparent:true,opacity:1-e.t,depthWrite:false});let mat;
 if(e.k=='glow'){o.color.multiplyScalar(2.6);mat=new T.MeshBasicMaterial(o)}else mat=new T.MeshStandardMaterial({...o,roughness:e.k=='sweet'?.4:e.k=='metal'?.6:.95});
 const m=new T.Mesh(e.g?G[e.g-1]:e.round?new T.SphereGeometry(e.box[0]/2,20,14):new T.BoxGeometry(...e.box),mat);if(e.s)M.scale(new T.Vector3(...e.s));m.matrixAutoUpdate=false;m.matrix.copy(M);m.castShadow=m.receiveShadow=!(e.t>0)&&e.k!='glow';S.add(m)}
+// Heaven's faces as six far walls: right, up and the way one looks
+if(W.sky&&W.sky.length==6){const D=[[[1,0,0],[0,1,0],[0,0,-1]],[[-1,0,0],[0,1,0],[0,0,1]],[[0,0,1],[0,1,0],[1,0,0]],[[0,0,-1],[0,1,0],[-1,0,0]],[[0,0,-1],[1,0,0],[0,1,0]],[[0,0,-1],[-1,0,0],[0,-1,0]]],n=Math.sqrt(W.sky[0].length/4);
+W.sky.forEach((q,i)=>{const s=atob(q),d=new Uint8Array(n*n*4);for(let k=0;k<n*n;k++){for(let j=0;j<3;j++)d[k*4+j]=s.charCodeAt(k*3+j);d[k*4+3]=255}
+const x=new T.DataTexture(d,n,n,T.RGBAFormat);x.colorSpace=T.SRGBColorSpace;x.magFilter=x.minFilter=T.LinearFilter;x.needsUpdate=true;const [r,u,f]=D[i].map(v=>new T.Vector3(...v)),g=new T.BufferGeometry(),P=[],U=[];
+for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){const v=f.clone().addScaledVector(r,a*1.001).addScaledVector(u,b*1.001).multiplyScalar(2200);P.push(v.x,v.y,v.z);U.push((a+1)/2,(1-b)/2)}
+g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));const m=new T.Mesh(g,new T.MeshBasicMaterial({map:x,fog:false,toneMapped:false,side:T.DoubleSide,depthWrite:false}));m.renderOrder=-1;m.frustumCulled=false;m.onBeforeRender=()=>{};S.add(m);(window.SKY=window.SKY||[]).push(m)})}
 const cam=new T.PerspectiveCamera(60,1280/760,.2,4000);
 window.shot=(a,b,f)=>{cam.fov=f||60;cam.updateProjectionMatrix();cam.position.set(...a);cam.lookAt(...b);const mid=new T.Vector3(...a).lerp(new T.Vector3(...b),.6),r=Math.min(140,Math.max(18,new T.Vector3(...a).distanceTo(new T.Vector3(...b))*1.1));
-Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:600});sun.shadow.camera.updateProjectionMatrix();sun.target.position.copy(mid);sun.position.copy(mid).addScaledVector(dir,300);R.render(S,cam)};window.ready=1</script>
+Object.assign(sun.shadow.camera,{left:-r,right:r,top:r,bottom:-r,near:1,far:600});sun.shadow.camera.updateProjectionMatrix();sun.target.position.copy(mid);sun.position.copy(mid).addScaledVector(dir,300);for(const m of window.SKY||[])m.position.copy(cam.position);R.render(S,cam)};window.ready=1</script>

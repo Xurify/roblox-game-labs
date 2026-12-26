@@ -91,8 +91,10 @@ fake.env.task.wait = function(...)
 	fake.waits = 0
 	return wait_(...)
 end
+local paintSky
 fake.replace["client/Road/Heaven"] = function()
 	local Heaven = fake.load("client/Road/Heaven")
+	paintSky = Heaven.paint
 	Heaven.paint, Heaven.hang = function()
 		return nil
 	end, function() end
@@ -172,6 +174,21 @@ local function base64(b)
 		end
 	end
 	return buffer.tostring(out)
+end
+-- the painted sky (each face says "attempt to call nil" once, there is no engine to bake it): front, back, left, right, up, down as Heaven paints them
+local sky = {}
+if process.env.LIGHT and road.scene and paintSky then
+	local assets = fake.env.game:GetService("AssetService")
+	rawset(assets, "CreateEditableImage", function()
+		return {
+			WritePixelsBuffer = function(_, _, _, buf)
+				table.insert(sky, base64(buf))
+			end,
+			Destroy = function() end,
+		}
+	end)
+	local land = road.scene.land
+	paintSky(if stormy and land.dark then land.dark else land.sky, 256)
 end
 local shapes, known, list = {}, {}, {}
 local pictures, seen = {}, {} -- only those that lie on something
@@ -461,7 +478,8 @@ elseif STOP then
 end
 fs.writeFile(
 	OUT,
-	"window.WORLD=" .. serde.encode("json", { shapes = shapes, parts = list, light = light, pictures = pictures })
+	"window.WORLD="
+		.. serde.encode("json", { shapes = shapes, parts = list, light = light, pictures = pictures, sky = sky })
 )
 local most = 0
 for _, s in shapes do

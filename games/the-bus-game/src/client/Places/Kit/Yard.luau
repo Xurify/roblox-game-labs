@@ -100,7 +100,7 @@ end
 -- at the same height the two showed through each other
 function Yard.pavement(s: Set, x0: number, x1: number, deep: number?, tone: Color3?)
 	local d = deep or 5
-	local col = tone or c(206, 184, 156)
+	local col = tone or c(222, 208, 194) -- as beside the road (Road/Hill)
 	local b = Craft.new()
 	local rows = math.floor(d / 1.65)
 	for r = 0, rows - 1 do
@@ -114,7 +114,7 @@ function Yard.pavement(s: Set, x0: number, x1: number, deep: number?, tone: Colo
 				v3(w - 0.09, 0.3, d / rows - 0.09),
 				0.04,
 				cf(x + w / 2, -0.29 + (hash(k, r + 5) - 0.5) * 0.05, z) * ang(0, (hash(r, k) - 0.5) * 0.02, 0),
-				vary(col:Lerp(c(170, 164, 176), hash(k * 2, r) * 0.5), 0.86 + hash(r * 3, k) * 0.2)
+				vary(col:Lerp(c(190, 182, 188), hash(k * 2, r) * 0.25), 0.93 + hash(r * 3, k) * 0.09)
 			)
 			x += w
 			if k % 40 == 0 then

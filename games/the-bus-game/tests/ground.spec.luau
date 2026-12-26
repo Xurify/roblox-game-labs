@@ -56,6 +56,37 @@ return function(t)
 			t.ok(count > flat * 0.08, `tone {k} is hardly there: {count / flat}`)
 		end
 	end)
+	t.test("the road is calm, carries on without a seam and has two worn tracks", function()
+		local n = 512
+		local b = Ground.lane(n)
+		local seam, inside = 0, 0
+		local function at(x, z)
+			return buffer.readf32(b, (z % n * n + x) * 4)
+		end
+		for x = 0, n - 1 do
+			seam += math.abs(at(x, n - 1) - at(x, n))
+			inside += math.abs(at(x, n // 2) - at(x, n // 2 + 1))
+		end
+		t.ok(seam < inside * 1.8 + 2, `seam {seam}, inside {inside}`)
+		local function mean(studs)
+			local sum = 0
+			for z = 0, n - 1 do
+				sum += at(math.floor((studs / Ground.WIDE + 0.5) * n), z)
+			end
+			return sum / n
+		end
+		for _, side in { -1, 1 } do
+			t.ok(mean(side * Ground.TRACK) > mean(side * 3) + 0.02, "the track is lighter than the middle")
+			t.ok(mean(side * 12.7) < mean(side * 3) - 0.03, "the border is darker")
+		end
+		local g = look(b, n)
+		t.ok(g.low > 0.72 and g.high <= 1.02, `no black gaps: {g.low} to {g.high}`)
+	end)
+	t.test("the large stones have no black gaps and no seam", function()
+		local g = look(Ground.setts(256), 256)
+		t.ok(g.low > 0.75 and g.high <= 1, `{g.low} to {g.high}`)
+		t.ok(g.mean > 0.84, `mean {g.mean}`)
+	end)
 	t.test("stone is quiet and has no seam", function()
 		local s = look(Ground.stone(256), 256)
 		t.ok(s.seam < s.inside * 1.6 + 0.01, `seam {s.seam}, inside {s.inside}`)

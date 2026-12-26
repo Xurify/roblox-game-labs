@@ -16,12 +16,12 @@ local tone = Homes.tone
 local WHITE = Color3.new(1, 1, 1)
 type B = Carve.Builder
 
-Green.GRASS = c(146, 158, 70)
-Green.STRAW = c(206, 178, 86)
+Green.GRASS = c(156, 186, 80)
+Green.STRAW = c(214, 200, 94)
 local GRASS, STRAW = Green.GRASS, Green.STRAW
 local BARK = c(146, 106, 94)
 local STONE = c(204, 180, 160)
-Green.LEAVES = { c(226, 138, 52), c(238, 184, 70), c(204, 84, 56), c(142, 156, 62) }
+Green.LEAVES = { c(226, 138, 52), c(238, 184, 70), c(204, 84, 56), c(138, 170, 68) }
 
 -- single leaves that stand out of a crown, so that its edge is never a smooth ball. at: a place on it, out: away from it
 function Green.sprig(b: B, at: Vector3, out: Vector3, long: number, col: Color3, rng: Random)
@@ -566,7 +566,7 @@ end
 -- the painted meadow (Weave.meadow), laid along the slope. The trees are a mesh of their own because of their leaves. Every house stands on a level garden cut into the
 -- slope: they used to stand on puffed steps and looked as if they were sliding down
 export type Knoll = { rx: number, rz: number, h: number, seed: number, homes: number, trees: number, kind: string? }
-local MEADOW = { c(146, 158, 78), c(166, 168, 84), c(130, 150, 74), c(188, 174, 88), c(154, 164, 82), c(138, 154, 88) }
+local MEADOW = { c(152, 178, 82), c(172, 186, 88), c(134, 170, 80), c(196, 188, 94), c(160, 182, 86), c(140, 172, 92) }
 local HEDGE = c(92, 112, 58)
 local YARD, SOFT = 11, 15 -- how far the garden is level, and how far it takes to become slope again
 function Green.knoll(o: Knoll): (B, B, B)
@@ -634,7 +634,7 @@ function Green.knoll(o: Knoll): (B, B, B)
 	for i = 0, RINGS - 1 do
 		for j = 0, SEGS - 1 do
 			-- the fields differ a little; the large tones are in the picture
-			local col = MEADOW[(i * 5 + j * 3 + o.seed) % 6 + 1]:Lerp(MEADOW[1], 0.45)
+			local col = MEADOW[(i * 5 + j * 3 + o.seed) % 6 + 1]:Lerp(MEADOW[1], if o.homes > 0 then 0.5 else 0.8)
 			local rows: { { number } } = {}
 			for q = 0, FINE do
 				rows[q] = {}

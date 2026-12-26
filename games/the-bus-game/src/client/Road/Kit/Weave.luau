@@ -54,6 +54,14 @@ end
 function Weave.felt(): Content?
 	return ground("grass", 512, Ground.grass)
 end
+-- the road, over its whole width (Ground.WIDE by Ground.LONG studs)
+function Weave.lane(): Content?
+	return ground("lane", 1024, Ground.lane, 0.05)
+end
+-- large quiet paving stones, 16 studs wide
+function Weave.setts(): Content?
+	return ground("setts", 512, Ground.setts, 0.05)
+end
 -- a worn slab
 function Weave.stone(): Content?
 	return ground("stone", 256, Ground.stone)

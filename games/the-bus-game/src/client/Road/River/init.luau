@@ -10,7 +10,7 @@ local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local Brush = require(script.Parent.Parent.Kit.Brush)
 local Homes = require(Kit.Homes)
-local Stones = require(Kit.Stones)
+local Lane = require(Kit.Lane)
 local Weave = require(Kit.Weave)
 local Types = require(script.Parent.Types)
 local Green = require(script.Parent.Hill.Green)
@@ -63,15 +63,15 @@ local LEAVES = { c(196, 168, 92), c(150, 156, 92), c(206, 140, 84) }
 local ROAD: { { any } } = {
 	{ -15.6, -3.2, c(104, 100, 86) },
 	{ -14.2, -1.95, c(142, 134, 108) },
-	{ -12.6, -1.86, c(120, 112, 112) },
-	{ -10.4, -1.7, c(172, 156, 158) },
-	{ -7, -1.6, c(218, 200, 194) },
-	{ -3, -1.54, c(186, 168, 164) },
-	{ 0, -1.5, c(176, 160, 152) },
-	{ 3, -1.54, c(186, 168, 164) },
-	{ 7, -1.6, c(218, 200, 194) },
-	{ 10.4, -1.7, c(172, 156, 158) },
-	{ 12.6, -1.86, c(120, 112, 112) },
+	{ -12.6, -1.86, c(196, 186, 186) },
+	{ -10.4, -1.7, c(196, 186, 186) },
+	{ -7, -1.6, c(196, 186, 186) },
+	{ -3, -1.54, c(196, 186, 186) },
+	{ 0, -1.5, c(196, 186, 186) },
+	{ 3, -1.54, c(196, 186, 186) },
+	{ 7, -1.6, c(196, 186, 186) },
+	{ 10.4, -1.7, c(196, 186, 186) },
+	{ 12.6, -1.86, c(196, 186, 186) },
 	{ 14.2, -1.95, c(142, 134, 108) },
 	{ 15.6, -3.2, c(104, 100, 86) },
 }
@@ -151,15 +151,9 @@ land = {
 		local function job(f: () -> ())
 			table.insert(jobs, f)
 		end
-		local cobbles, field, leaf = Stones.street(), Weave.meadow(), Weave.leaves()
+		local field, leaf = Weave.meadow(), Weave.leaves()
 		job(function()
-			local b = Mesh.new()
-			local poses = {}
-			for i = 0, 3 do
-				poses[i + 1] = cf(0, 0, (0.5 - i / 3) * (TILE + 1.2))
-			end
-			Carve.ribbon(b, poses, ROAD, 0.08)
-			Carve.dress(finish("street", b, { smooth = 80, uv = TILE, of = "matt", reflectance = 0.05 }), cobbles)
+			Lane.pieces(finish, ROAD, 1.2, { smooth = 80, of = "matt", reflectance = 0.05 })
 			for i = 1, 2 do
 				local k = Mesh.new()
 				local rng = Random.new(i * 5)
@@ -306,7 +300,7 @@ land = {
 				local at = onRoad(t.s, lengthOf(t))
 				if at.Y > -12 then
 					local o: Types.Options = { ground = true }
-					t.put(kit.street, at, nil, nil, o)
+					t.put(kit[Lane.name(t.i)], at, nil, nil, o)
 					t.put(kit["kerb" .. (t.i % 2 + 1)], at, nil, nil, o)
 				end
 			end,

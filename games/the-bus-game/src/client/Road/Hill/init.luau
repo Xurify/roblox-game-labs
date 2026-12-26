@@ -11,8 +11,8 @@ local Carve = require(Kit.Carve)
 local Brush = require(script.Parent.Parent.Kit.Brush)
 local Paint = require(Kit.Paint)
 local Homes = require(Kit.Homes)
+local Lane = require(Kit.Lane)
 local House = require(Kit.House)
-local Stones = require(Kit.Stones)
 local Weave = require(Kit.Weave)
 local Look = require(script.Parent.Look)
 local Types = require(script.Parent.Types)
@@ -37,7 +37,7 @@ local RAIL = Scenes.DECK
 local SUN = v3(-0.88, 0.27, -0.46).Unit
 
 local kit: { [string]: MeshPart } = {}
-local cobbles: Content?, field: Content?, leaf: Content? = nil, nil, nil
+local worn: Content?, field: Content?, leaf: Content? = nil, nil, nil
 
 -- what people bump into where the bus stands beside it
 local SOLID: { [string]: boolean } = {
@@ -124,21 +124,18 @@ local FLOWERS = {
 	{ c(250, 196, 74), c(232, 120, 70) },
 }
 
-local PATH, KERB = c(214, 186, 166), c(244, 222, 196)
+local PATH, KERB = c(222, 208, 194), c(240, 228, 210)
+-- a cool pale grey: brown was lost beside fences, walls and carts
+local CLAY = c(244, 232, 232)
 local ROAD = {
 	{ -14.6, LOW, c(150, 140, 70) },
 	{ -13.9, WALK - 0.1, c(168, 160, 76) },
 	{ -13, WALK, KERB },
-	-- wheels have worn it bright where the bus rolls; the gutters are dark and full of moss
-	{ -12.9, -1.8, c(124, 108, 92) },
-	{ -10.4, -1.7, c(190, 154, 142) },
-	{ -7, -1.62, c(250, 214, 188) },
-	{ -3, -1.54, c(214, 176, 158) },
-	{ 0, -1.5, c(202, 172, 146) },
-	{ 3, -1.54, c(214, 176, 158) },
-	{ 7, -1.62, c(250, 214, 188) },
-	{ 10.4, -1.7, c(190, 154, 142) },
-	{ 12.9, -1.8, c(124, 108, 92) },
+	{ -12.9, -1.8, CLAY },
+	{ -7, -1.62, CLAY },
+	{ 0, -1.5, CLAY },
+	{ 7, -1.62, CLAY },
+	{ 12.9, -1.8, CLAY },
 	{ 13, WALK, KERB },
 	{ 19, WALK, PATH },
 	{ 19.4, LOW, c(150, 140, 70) },
@@ -152,12 +149,6 @@ local function straight(long: number, n: number): { CFrame }
 	return poses
 end
 
-local function street(): Carve.Builder
-	local b = Mesh.new()
-	Carve.ribbon(b, straight(TILE + 1.6, 4), table.move(ROAD, 4, #ROAD - 3, 1, {}), 0.07)
-	return b
-end
-
 local function walk(seed: number): Carve.Builder
 	local b = Mesh.new()
 	local rng = Random.new(seed)
@@ -168,22 +159,28 @@ local function walk(seed: number): Carve.Builder
 				v3(1, 0.9, 2.72),
 				0.15,
 				cf(s * 13.4, WALK - 0.41, z) * ang(0, rng:NextNumber(-0.02, 0.02), 0),
-				tone(KERB, rng:NextNumber(0.84, 1.04))
+				tone(KERB, rng:NextNumber(0.93, 1.02))
 			)
 		end
-		local cut = rng:NextNumber(-0.4, 0.4)
-		b:box(
-			v3(2.6 + cut, 0.5, 2.7),
-			0.08,
-			cf(15.2 + cut / 2, WALK - 0.27 + rng:NextNumber(-0.02, 0.03), z),
-			tone(PATH, rng:NextNumber(0.82, 1.04))
-		)
-		b:box(
-			v3(2.6 - cut, 0.5, 2.7),
-			0.08,
-			cf(17.9 + cut / 2, WALK - 0.27 + rng:NextNumber(-0.02, 0.03), z),
-			tone(PATH, rng:NextNumber(0.76, 1))
-		)
+		-- one broad flagstone or two, hardly different in colour: brown ones side by side looked like planks
+		local tilt = rng:NextNumber(-0.015, 0.02)
+		if rng:NextNumber() < 0.4 then
+			b:box(v3(5.3, 0.5, 2.62), 0.12, cf(16.6, WALK - 0.27 + tilt, z), tone(PATH, rng:NextNumber(0.95, 1.03)))
+		else
+			local cut = rng:NextNumber(-0.8, 0.8)
+			b:box(
+				v3(2.6 + cut, 0.5, 2.62),
+				0.12,
+				cf(15.25 + cut / 2, WALK - 0.27 + tilt, z),
+				tone(PATH, rng:NextNumber(0.95, 1.03))
+			)
+			b:box(
+				v3(2.62 - cut, 0.5, 2.62),
+				0.12,
+				cf(17.94 + cut / 2, WALK - 0.27 - tilt, z),
+				tone(PATH, rng:NextNumber(0.92, 1))
+			)
+		end
 	end
 	return b
 end
@@ -928,11 +925,12 @@ local land: Types.Land = {
 		sun = SUN,
 		clock = 16.7,
 		latitude = 24,
-		moon = 2.7,
+		moon = 3.4,
 		moonColor = c(255, 196, 120),
 		ambient = c(96, 86, 116),
 		-- clear air and real shadows: chosen from four lights at the same spots (docs/look.md)
-		outdoor = c(113, 106, 144),
+		-- the light of the sky on whatever looks away from the sun: with less of it the evening was brown and heavy
+		outdoor = c(204, 190, 204),
 		exposure = 0.12,
 		density = 0.19,
 		haze = 0.55,
@@ -1071,7 +1069,7 @@ local land: Types.Land = {
 	road = ROAD,
 	post = c(120, 80, 66),
 	dress = function()
-		return cobbles
+		return worn
 	end,
 	deep = -3,
 	bump = function(n: number): Model
@@ -1089,14 +1087,14 @@ local land: Types.Land = {
 		return model
 	end,
 	load = function()
-		cobbles = Stones.street()
+		worn = Weave.stone()
 		field, leaf = Weave.meadow(), Weave.leaves()
 		local jobs: { () -> () } = {}
 		local function job(f: () -> ())
 			table.insert(jobs, f)
 		end
 		job(function()
-			Carve.dress(finish("street", street(), { smooth = 80, uv = TILE, of = "matt" }), cobbles)
+			Lane.pieces(finish, table.move(ROAD, 4, #ROAD - 3, 1, {}), 1.6, { smooth = 80, of = "matt" })
 			Carve.dress(finish("walk1", walk(3), { smooth = 30, uv = 15 }), Weave.stone())
 			for i = 0, FIELD / STEP - 1 do
 				Carve.dress(finish("garden" .. i, garden(i), { smooth = 60, of = "matt" }, 240), field)
@@ -1316,7 +1314,7 @@ local land: Types.Land = {
 			ahead = 620,
 			behind = 240,
 			slot = function(t)
-				t.put(kit.street, CFrame.identity, nil, nil, { ground = true })
+				t.put(kit[Lane.name(t.i)], CFrame.identity, nil, nil, { ground = true })
 				t.put(kit["walk" .. t.rng:NextInteger(1, 2)], CFrame.identity, nil, nil, { ground = true })
 				local s = if t.i % 2 == 0 then 1 else -1
 				t.put(

@@ -53,3 +53,4 @@
 | Ground pieces are 20 studs long instead of 40 on the left verge, and overlap in a wedge | The long ones stood up to 0.42 studs over the kerb on 11 % of the road, the short ones never | measured by us | twice as many pieces there |
 | The edge of the shelter ends 28 to the back, not 16 | The bus ends at 24. The invisible wall ran through its last rows and the warning cones came up through the floor | owner: "I can't go to the back of the bus" | |
 | Every edge is tested against the length of the bus (`tests/stop.spec`) | One wrong number was enough | | |
+| The road is smooth and pale, not cobbled; stones only in the old town and the yard | Small stones with black gaps were the busiest thing in the picture, under everything one has to look at | owner: "I don't like ... the road in general"; three versions drawn | the town looks a little less old |
