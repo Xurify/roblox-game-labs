@@ -57,11 +57,11 @@ function Clouds.lid(): B
 			local k = clamp(p * 0.9 + noise(x * 0.02, z * 0.02, 3) * 0.3, 0, 1)
 			-- the last light of the evening comes in low from the front and warms its lip from below
 			-- it shines by itself, so these are the colours one sees: nothing in here may be brighter than the strip of evening
-			local dark = c(78, 72, 96):Lerp(c(52, 52, 72), clamp(t * 6, 0, 1)):Lerp(c(34, 36, 52), t)
-			local light = c(150, 130, 142)
-				:Lerp(c(120, 108, 130), clamp(t * 11, 0, 1))
-				:Lerp(c(88, 84, 108), clamp(t * 5 - 0.35, 0, 1))
-				:Lerp(c(58, 60, 80), clamp(t * 1.7 - 0.3, 0, 1))
+			local dark = c(80, 68, 86):Lerp(c(56, 50, 66), clamp(t * 6, 0, 1)):Lerp(c(36, 35, 48), t)
+			local light = c(146, 122, 132)
+				:Lerp(c(118, 100, 116), clamp(t * 11, 0, 1))
+				:Lerp(c(88, 78, 96), clamp(t * 5 - 0.35, 0, 1))
+				:Lerp(c(60, 56, 72), clamp(t * 1.7 - 0.3, 0, 1))
 			rows[i][j] = b:vert(v3(x, y, z), dark:Lerp(light, k))
 		end
 	end
@@ -81,8 +81,8 @@ function Clouds.lid(): B
 			v3(x, 206 - size * 0.4 - 26 * u * u, z + size * 0.7 + rng:NextNumber(-22, 14)),
 			size,
 			-- one looks at them from below: darker than the lip they hang on, they were black holes in the sky
-			c(104, 92, 118),
-			c(156, 124, 136),
+			c(98, 84, 104),
+			c(138, 112, 126),
 			i
 		)
 	end

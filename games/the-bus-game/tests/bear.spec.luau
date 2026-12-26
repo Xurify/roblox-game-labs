@@ -90,7 +90,7 @@ return function(t: any)
 	end)
 	t.test("the drawn cloud is whole: every point has its light and its density", function()
 		local fs = require("@lune/fs")
-		for _, name in { "Front", "Below", "Paw" } do
+		for _, name in { "Front", "Below", "Paw", "BankA", "BankB" } do
 			local source = fs.readFile("src/client/Storm/Fur/" .. name .. ".luau")
 			local wide, high = string.match(source, "wide = (%d+),%s*high = (%d+)")
 			local text = string.match(source, "%[===%[\n(.-)%]===%]")

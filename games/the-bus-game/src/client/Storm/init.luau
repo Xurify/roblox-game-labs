@@ -32,9 +32,9 @@ local LEAF = { c(214, 142, 58), c(196, 100, 48), c(150, 146, 64), c(228, 174, 78
 
 -- its cloud in the light of the land it stands over: lit side and shade
 local COATS: { [string]: { Color3 } } = {
-	evening = { c(212, 146, 160), c(66, 57, 114) },
-	near = { c(150, 128, 166), c(42, 42, 88) },
-	sky = { c(220, 156, 172), c(84, 70, 134) },
+	evening = { c(226, 170, 178), c(112, 90, 136) },
+	near = { c(160, 142, 172), c(72, 66, 110) },
+	sky = { c(228, 174, 184), c(118, 98, 146) },
 	deep = { c(128, 160, 186), c(30, 62, 102) },
 	within = { c(255, 222, 204), c(176, 138, 190) }, -- trip 20: inside it is light and warm
 }
@@ -53,7 +53,7 @@ local function load(self: any)
 		p.Name, p.Transparency, p.CastShadow = "Wall", 1, false
 		local g = Instance.new("SurfaceGui")
 		g.Face, g.LightInfluence, g.MaxDistance = Enum.NormalId.Front, 0, 3000
-		g.SizingMode, g.CanvasSize = Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(576, 384)
+		g.SizingMode, g.CanvasSize = Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(744, 496)
 		local layers = {}
 		for n = 1, 2 do
 			local image = Instance.new("ImageLabel")
@@ -358,10 +358,10 @@ local function clouds(self: any, dt: number)
 	end
 	-- the colours of the land, a little darker than the bear: it has to stand out from its own weather
 	local coat: { Color3 } = self.coat
-	local lit, dark = coat[1]:Lerp(coat[2], 0.3), coat[2]:Lerp(c(30, 30, 62), 0.22)
+	local lit, dark = coat[1]:Lerp(coat[2], 0.16), coat[2]:Lerp(c(30, 30, 62), 0.1)
 	lit = lit:Lerp(coat[1], self.within)
 	dark = dark:Lerp(coat[2], self.within)
-	lit = lit:Lerp(dark, 0.22 * (if self.look then self.look.body else 0)):Lerp(c(236, 238, 255), self.flash * 0.35)
+	lit = lit:Lerp(dark, 0.42 * (if self.look then self.look.body else 0)):Lerp(c(236, 238, 255), self.flash * 0.35)
 	if not self.tint or math.abs(lit.R - self.tint.R) + math.abs(dark.R - self.shadeOf.R) > 0.004 then
 		self.tint, self.shadeOf = lit, dark
 		for _, w in self.walls do
