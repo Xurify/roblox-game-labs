@@ -50,7 +50,7 @@
 | Price tags hang from a string, the thing itself is a chalk drawing that trembles a little | Chalk says "not here yet" at once. Four lines a second as in a drawn film | guess | |
 | What you hold is small, low and at the right, in red knitted gloves with a blue sleeve | Before, the cup covered the passenger | seen by us, before and after | |
 | The wool is our own picture, not the engine's cloth | So close to the eye the engine's cloth turned into dark spots, gloves and blanket looked like rags | seen by us | |
-| The settings are a card with three brass rails: sound, mouse, calm | look.md | guess | not kept between two visits yet, that needs a place in the save |
+| (replaced on 25 December 2026 by a plain window, see look.md, "The menu") The settings are a card with three brass rails: sound, mouse, calm | look.md | guess | not kept between two visits yet, that needs a place in the save |
 | "Calm" also follows the setting for less movement in Roblox itself | People who get sick have already set it there | [Roblox: ReducedMotionEnabled](https://create.roblox.com/docs/reference/engine/classes/GuiService#ReducedMotionEnabled) | |
 
 ## New words
