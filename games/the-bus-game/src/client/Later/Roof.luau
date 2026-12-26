@@ -224,6 +224,7 @@ function Roof.build(self: any)
 	place(self.sky, hole * cf(0, -0.12, 0))
 	place(self.collar, cf(0, SKIN:roof(0) + 0.1, HATCH_Z))
 	folder.Parent = self.o.kit.parent
+	self.built = true
 	Roof.draw(self)
 end
 
@@ -237,7 +238,7 @@ local function hop(self: any): number
 	return math.max(0, 1 - (self.t - self.knock) * 3.4) * (self.knock > 0 and 1 or 0)
 end
 function Roof.draw(self: any)
-	if not self.folder then
+	if not self.built then -- the meshes are made one by one: the folder is there before its parts are
 		return
 	end
 	local x, t = self.x, self.t
@@ -372,7 +373,7 @@ function Roof.road(self: any)
 	end
 end
 function Roof.step(self: any, dt: number)
-	if not self.folder or not self.folder.Parent then
+	if not self.built or not self.folder.Parent then
 		return
 	end
 	self.t += dt

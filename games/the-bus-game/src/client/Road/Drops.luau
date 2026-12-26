@@ -42,16 +42,16 @@ local PICTURES: { [string]: { any } } = {
 			return 1, 1, 1, d * d * (3 - 2 * d)
 		end,
 	},
-	-- light that falls through a window: soft at the sides and at both ends, with paler bars in it
+	-- light that falls through a window: soft at the sides, with paler bars in it. x lies across the Beam (see Paints.beam)
 	shaft = {
 		128,
 		128,
 		function(px: number, py: number)
-			local x, y = px / 128, math.abs(py / 64 - 1)
+			local y = math.abs(px / 64 - 1)
 			local side = (1 - smooth(0.35, 1, y)) ^ 1.3
-			local bars = 0.78 + 0.22 * math.sin(py / 128 * math.pi * 7) ^ 2
-			local dust = 0.85 + Paint.fbm(px * 0.03, py * 0.05, 3, 3) * 0.45
-			return 1, 1, 1, math.clamp(side * bars * dust * smooth(0, 0.12, x) * (1 - smooth(0.4, 1, x)), 0, 1)
+			local bars = 0.78 + 0.22 * math.sin(px / 128 * math.pi * 7) ^ 2
+			local dust = 0.85 + Paint.fbm(py * 0.03, px * 0.05, 3, 3) * 0.45
+			return 1, 1, 1, math.clamp(side * bars * dust, 0, 1)
 		end,
 	},
 	splash = {

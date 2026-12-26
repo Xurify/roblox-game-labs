@@ -141,6 +141,10 @@ local MURK: { [string]: any } = {
 }
 local murk = 0
 Look.wet = 0 -- read it: how far the camera is under water
+-- The engine colours far fog with the painted sky, and works a new sky in side by side over many frames. So right after the
+-- dive the fog is still as pink as the evening. For that moment everything is seen through sea water. Counted in frames
+local PLUNGE = { hold = 40, frames = 80, tint = Color3.fromRGB(166, 222, 228) }
+local plunge = 0
 Look.black = 0 -- read it: how black the water is
 Look.surge = 0 -- a wave of the big storm goes through the street under water: 0 to 1 (Water/Deep)
 local yaw = 0 -- how far the bus has turned, degrees
@@ -286,6 +290,11 @@ function Look.under(k: number, black: number?)
 	if math.abs(k - Look.wet) < 0.002 and math.abs(b - Look.black) < 0.002 and (k == Look.wet or k > 0 and k < 1) then
 		return
 	end
+	if k > 0.2 and Look.wet <= 0.2 then
+		plunge = PLUNGE.frames
+	elseif k <= 0.2 then
+		plunge = 0
+	end
 	Look.wet, Look.black = k, b
 	if last then
 		Look.apply(last, lastVeil)
@@ -341,7 +350,16 @@ function Look.cross(seconds: number)
 		cross, crossFor = 0, seconds
 	end
 end
+local function tint(l: Light)
+	local k = math.clamp(plunge / (PLUNGE.frames - PLUNGE.hold), 0, 1)
+	local grade = get("ColorCorrectionEffect", "RoadGrade") :: ColorCorrectionEffect
+	grade.TintColor = (l.tint or Color3.new(1, 1, 1)):Lerp(PLUNGE.tint, k * k * (3 - 2 * k))
+end
 function Look.step(dt: number)
+	if plunge > 0 and last then
+		plunge -= 1
+		tint(mixed(last))
+	end
 	if was and last then
 		cross = math.min(1, cross + dt / crossFor)
 		if cross >= 1 then
@@ -379,7 +397,7 @@ function Look.apply(l: Light, veil: number)
 	bloom.Threshold = 1.3
 	grade.Contrast = l.contrast
 	grade.Saturation = l.saturation
-	grade.TintColor = l.tint or Color3.new(1, 1, 1)
+	tint(l)
 	Look.veil(last :: Light, veil)
 end
 

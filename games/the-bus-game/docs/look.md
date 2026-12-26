@@ -264,3 +264,7 @@ The same moment was photographed in four strengths. All numbers are in `Sim/Soft
 **Paws** (the owner: "what the fuck are my hands?"): long toes and a thumb were bald human hands. Open, a paw is a round back with four plump, paler toes in a row, no thumb, and fur over the cuff. Only a closed paw has a thumb, to hold things.
 
 **The arrow of the mouse** belongs to `client/Cursor.luau` alone. The hidden test Studio always frees the mouse, so look at `MouseIconEnabled` there, never at whether the mouse moves.
+
+**Beams of light.** A `Beam` lays the x of its picture across itself, not along (measured with one red beam alone). Drawn the other way round, one side ends in a hard line and the light looks like a pane of glass. So the picture is only soft at both sides, and `Transparency` decides how it fades along. Every beam needs a picture: without one it is a pane as well (the workshop was). Under water they stay 34 studs or more beside the road, so that hardly any falls through the bus.
+
+**Pink fog after the dive.** Roblox colours far fog with the painted sky and works a new sky in side by side over many frames; our own colour of the air was right all the time. `Look.PLUNGE` lays a thin sea colour over the picture for 80 frames. Stronger than (166, 222, 228) makes the crew green.

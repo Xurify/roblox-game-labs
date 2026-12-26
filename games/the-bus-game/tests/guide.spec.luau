@@ -177,6 +177,20 @@ return function(t)
 		t.eq(#Guide.urgent(state("road"), 110, P), 0)
 		t.eq(#Guide.urgent(state("road"), 110, P, 1, true), 1)
 	end)
+	t.test("a danger heard as a message rings like one in the state: its place is never taken for a time", function()
+		for id, want in { fire = "urg_fire", lanternfish = "urg_lights" } do
+			local s = state("road", { lit = true })
+			for i, step in { "sign", "here" } do
+				Follow.hear(s, "danger", { id = id, step = step, at = P.TEA.Position })
+				local a = Guide.urgent(s, i * 100, P)
+				t.eq(a[1] and a[1].id, want)
+				t.eq(a[1].k, 1, "a new step has all its time")
+				t.ok(Guide.urgent(s, i * 100 + 5, P)[1].k < 1, "the ring runs out")
+			end
+			Follow.hear(s, "danger", { id = id, step = "gone" })
+			t.eq(#Guide.urgent(s, 300, P), 0)
+		end
+	end)
 	t.test("a bus that stands still always says what to do, whatever broke", function()
 		for id, want in
 			{
@@ -262,6 +276,7 @@ return function(t)
 						return
 					end
 					local s = trip:state()
+					Guide.urgent(seen, trip.t, P)
 					-- riders come and go in Ride itself; their wishes and arms are what Follow keeps
 					local here: { [any]: any } = {}
 					for _, r in seen.riders do

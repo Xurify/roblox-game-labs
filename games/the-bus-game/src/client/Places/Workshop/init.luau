@@ -26,6 +26,7 @@ local Client = Places.Parent
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
 local Mesh = require(Client.Kit.Mesh)
+local Paints = require(Client.Bus.Paints)
 local Craft = require(Places.Kit.Craft)
 local Live = require(Places.Kit.Live)
 local Solid = require(Client.Solid)
@@ -537,8 +538,15 @@ function Shop.lights(self: any)
 		beam.FaceCamera = true
 		beam.Color = ColorSequence.new(c(255, 214, 150))
 		beam.LightEmission, beam.LightInfluence = 1, 0
-		beam.Segments = 1
+		beam.Segments = 8
+		beam.TextureMode, beam.TextureLength, beam.TextureSpeed = Enum.TextureMode.Stretch, 1, 0
 		beam.Parent = a
+		task.spawn(function() -- without its picture a Beam is a pane of glass with hard sides
+			local soft = Paints.beam()
+			if soft then
+				(beam :: any).TextureContent = soft
+			end
+		end)
 		table.insert(self.shafts, { beam, a, d })
 	end
 	local anchor = Instance.new("Part")
@@ -971,8 +979,8 @@ function Shop.step(self: any, dt: number)
 			local k = math.max(0, 1 - self.dusk * 1.6)
 			q[1].Enabled = k > 0.02
 			q[1].Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1 - 0.1 * k),
-				NumberSequenceKeypoint.new(0.5, 1 - 0.07 * k),
+				NumberSequenceKeypoint.new(0, 1 - 0.17 * k),
+				NumberSequenceKeypoint.new(0.5, 1 - 0.12 * k),
 				NumberSequenceKeypoint.new(1, 1),
 			})
 		end

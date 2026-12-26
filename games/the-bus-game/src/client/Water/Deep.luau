@@ -244,16 +244,22 @@ function Deep.new(parent: Instance, road: any): Deep
 		beam.FaceCamera = true
 		beam.LightEmission, beam.LightInfluence = 0.8, 0
 		beam.Color = ColorSequence.new(c(206, 255, 244), c(96, 206, 206))
-		beam.Segments = 8
+		beam.Segments = 10
+		beam.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.75),
+			NumberSequenceKeypoint.new(0.15, 0.45),
+			NumberSequenceKeypoint.new(0.55, 0.6),
+			NumberSequenceKeypoint.new(1, 1),
+		})
 		beam.Attachment0, beam.Attachment1 = a, z
 		beam.Parent = stage
 		self.shafts[i] = {
 			beam = beam,
 			from = a,
 			to = z,
-			x = (i % 2 * 2 - 1) * (15 + (i * 37 % 46)),
+			x = (i % 2 * 2 - 1) * (34 + (i * 37 % 40)), -- so far off that none falls through the bus
 			s = i * 31,
-			wide = 9 + i * 7 % 11,
+			wide = 6 + i * 7 % 9,
 			phase = i * 1.7,
 		}
 	end

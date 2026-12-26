@@ -101,11 +101,16 @@ function Life.start(model: Model, doors: { [string]: { BasePart } }, moving: Thi
 		e.Attachment0, e.Attachment1 = one, two
 		e.FaceCamera = true
 		e.Width0, e.Width1 = w0, w1
-		e.Segments = 1
+		e.Segments = 8
 		e.LightEmission = 1
 		e.LightInfluence = 0
 		e.Color = ColorSequence.new(color)
-		e.Transparency = NumberSequence.new(clear)
+		e.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.12, clear),
+			NumberSequenceKeypoint.new(0.4, clear),
+			NumberSequenceKeypoint.new(1, 1),
+		})
 		e.TextureMode = Enum.TextureMode.Stretch
 		e.TextureLength = 1
 		e.TextureSpeed = 0

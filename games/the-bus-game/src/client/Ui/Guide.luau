@@ -369,7 +369,7 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 	end
 	if state.phase ~= "over" and state.phase ~= "workshop" then
 		if state.danger and state.danger.id == "fire" then
-			add("urg_fire", "fire", P.TEA.Position, state.danger.at)
+			add("urg_fire", "fire" .. (state.danger.step or ""), P.TEA.Position, state.danger.at)
 		end
 		for _, m in state.crew do
 			if m.curled and m.user ~= user then
@@ -403,7 +403,7 @@ function Guide.urgent(state: any, now: number, P: any, user: number?, loose: boo
 			end
 		end
 		if state.danger and state.danger.id == "lanternfish" and state.lit then
-			add("urg_lights", "lights", P.LIGHT_SWITCH.Position, state.danger.at)
+			add("urg_lights", "lights" .. (state.danger.step or ""), P.LIGHT_SWITCH.Position, state.danger.at)
 		end
 		local d = state.danger
 		if d then
