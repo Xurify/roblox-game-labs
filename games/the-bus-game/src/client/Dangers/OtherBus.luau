@@ -12,7 +12,8 @@ It.__index = It
 local v3, cf, ang = Vector3.new, CFrame.new, CFrame.Angles
 local sin, pi = math.sin, math.pi
 local c = Color3.fromRGB
-local DARK, GLASS, WARM = c(82, 72, 142), c(38, 34, 62), c(255, 176, 92)
+-- night blue and not black: a hole in the shape of a bus is no bus
+local DARK, GLASS, WARM = c(128, 114, 188), c(48, 44, 82), c(255, 176, 92)
 local SIDE = 8.8
 local X = -27
 

@@ -223,6 +223,9 @@ Each place was drawn from where a player really stands, before and after: `docs/
 | low streets ([picture](pictures/look-target/two-low.jpg)) | the foot of the houses nearly black; every window dark; an empty pavement | a lighter foot; six more windows with light; the light of a low window lies on the stones before it | the same |
 | hill road, river, sky stage | nothing that disturbs: looked at from the seat and both sides | left as they are, only the crowns changed | |
 | school, homes, shelter, rescue, dock ([school](pictures/look-target/two-school.jpg), [rescue](pictures/look-target/two-rescue.jpg)) | the large trees one stands under were nearly black, with yellow crumbs | no single leaves on the underside, and a colour as if the grass shone up; the houses are good and stay | 1 to 4 % fewer triangles |
+| troubles ([picture](pictures/look-target/two-fallen-tree.jpg)): tree, mud, tyre, boil, lamps, door | the crown of the fallen tree was dark, with a fringe of small leaves; the other five are good | clean balls in their own colours | 1 % fewer triangles |
+| Other Bus ([picture](pictures/look-target/two-other-bus.jpg)) | a black hole in the shape of a bus | night blue, one sees its rounded body, wheel and mirror before its lamps go on | the same |
+| bus with floats, submarine parts, balloon, upgrades | the red and cream beads, periscope, horns and spare wheel are clear from far and near | left as they are | |
 
 ## How we judge
 Pictures from real play, not from arranged corners. Transitions as a sheet of 12 frames. Somebody who knows nothing of the game looks at them next to these:
