@@ -159,6 +159,19 @@ function MOMENTS.rest()
 	pass(1)
 	shot("rest_down")
 end
+function MOMENTS.stances()
+	for _, name in { "now", "low", "ready", "together", "sides", "walk" } do
+		Paws.stance = name
+		stand()
+		pass(1.5)
+		shot("stance_" .. name)
+		walk(0.45)
+		shot("stance_" .. name .. "_step")
+	end
+	Paws.stance = "now"
+	stand()
+	pass(1)
+end
 function MOMENTS.drive()
 	sit()
 	pass(1.5)
@@ -242,7 +255,7 @@ for _, what in THINGS do
 end
 pass(0.1)
 task.wait(1)
-for _, name in { "rest", "drive", "things", "gestures" } do
+for _, name in if process.args[6] then { process.args[6] } else { "rest", "stances", "drive", "things", "gestures" } do
 	local ok, err = pcall(MOMENTS[name])
 	if not ok then
 		print("FAILS", name, err)

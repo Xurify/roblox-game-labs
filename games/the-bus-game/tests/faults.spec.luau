@@ -279,6 +279,27 @@ return function(t: any)
 		end
 	end)
 
+	-- the sun stands low: a slope of a few degrees is a dark mound (the owner's picture of 26 December 2026)
+	t.test("the lawn of a stop ends under the land of the road before it gets steep", function()
+		local Yard = A.req("client/Places/Kit/Yard")
+		local UNDER = -0.6 -- so far below a stop lies the land beside the road
+		local land = Yard.land(0, 6, 0)
+		for _, side in { { 40, Yard.X1 }, { -40, Yard.X0 } } do
+			local step = if side[2] > 0 then 1 else -1
+			local steep, under = 0, false
+			for x = side[1], side[2] - step, step do
+				local y = land(x, 4)
+				if y > UNDER then
+					steep = math.max(steep, math.abs(land(x + step, 4) - y))
+				else
+					under = true
+				end
+			end
+			t.ok(steep < 0.08, `one sees a slope of {steep}`)
+			t.ok(under, "it never goes under")
+			t.ok(land(side[2], 4) < -8, "its edge is not deep in the ground")
+		end
+	end)
 	t.test("every mailbox has the number and the color of its own house", function()
 		local Yard, Marks = A.req("client/Places/Kit/Yard"), A.req("client/Places/Kit/Marks")
 		local Street = A.req("client/Places/Spots/Street")

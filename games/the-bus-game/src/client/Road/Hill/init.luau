@@ -215,11 +215,11 @@ end
 -- the right one is short: where a lake is, whole pieces of it are left out (Road, `bank`)
 local function garden(n: number): Carve.Builder
 	local b = Mesh.new()
-	local G = Green.GRASS
+	local G = Green.LAWN
 	Carve.ribbon(b, straight(2, 2), {
 		{ 13.4, LOW, G },
 		{ 28, LOW, tone(G, 1.04) },
-		{ 60, LOW - 0.1, tone(Green.STRAW, 0.9) },
+		{ 60, LOW - 0.1, tone(Green.LAWN, 1.02) },
 		{ 108, LOW - 0.4, G },
 		{ 124, -12, tone(G, 0.8) },
 		{ 170, -80, tone(G, 0.6) },
@@ -229,12 +229,12 @@ end
 -- where the road is straight a place may stand on the right: there the ground goes on
 local function meadow(n: number): Carve.Builder
 	local b = Mesh.new()
-	local G = Green.GRASS
+	local G = Green.LAWN
 	Carve.ribbon(b, straight(2, 2), {
 		{ 100, LOW - 0.3, G },
-		{ 190, LOW + 1, tone(Green.STRAW, 0.92) },
+		{ 190, LOW + 1, tone(Green.LAWN, 1.03) },
 		{ 300, LOW - 0.4, tone(G, 0.94) },
-		{ 430, LOW + 3, tone(Green.STRAW, 0.84) },
+		{ 430, LOW + 3, tone(Green.LAWN, 0.98) },
 		{ 640, LOW - 2, tone(G, 0.8) },
 	}, 0)
 	return plate(b, n * STEP * 2, STEP + 1, 0)

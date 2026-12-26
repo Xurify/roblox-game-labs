@@ -3,6 +3,7 @@
 --[[ Yard: everything around a house. Ground, paving, fences, trees, lamps, neighbours and the hills far behind.
 The same frame as House: x to the right, y up from the ground, z towards the bus; the kerb is at z = 15. ]]
 local Client = script.Parent.Parent.Parent
+local Ground = require(game:GetService("ReplicatedStorage").Shared.Sim.Ground)
 local Trees = require(Client.Kit.Tree)
 local Mesh = require(Client.Kit.Mesh)
 local Carve = require(Client.Road.Kit.Carve)
@@ -23,6 +24,7 @@ Yard.KERB = 15
 Yard.X0, Yard.X1, Yard.Z1 = -112, 104, -198 -- what BusPlan.STOP leaves for a place, in this frame
 Yard.LIGHT = c(255, 186, 104)
 local GRASS, GRASS2, DRY = c(140, 172, 74), c(98, 146, 70), c(206, 188, 96)
+local LAWN, SHADE = c(Ground.LAWN[1], Ground.LAWN[2], Ground.LAWN[3]), c(142, 174, 76)
 local PALE, SUNNY = c(156, 170, 146), c(232, 206, 128)
 
 local function smooth(a: number, b: number, x: number): number
@@ -43,9 +45,14 @@ function Yard.land(rise: number, seed: number, lean: number?): (x: number, z: nu
 			+ (noise(x * 0.02 + seed, z * 0.02) * 16 + noise(x * 0.06, z * 0.06 + seed) * 4) * smooth(-24, -80, z)
 		-- the far edge goes down, so nobody sees that the land ends
 		y -= smooth(-176, -198, z) * (rise + 30)
-		-- so do both sides, whatever the hill: from the road one once saw it end like a cut cake
-		local e = smooth(Yard.X1 - 34, Yard.X1 - 4, x) + smooth(Yard.X0 + 34, Yard.X0 + 4, x)
-		return y * (1 - e) - 10 * e * smooth(16, 4, z)
+		-- so do both sides, whatever the hill: from the road one once saw it end like a cut cake. First so gently that it is under
+		-- the land of the road before anybody sees a slope, and only there steeply: the sun stands so low that a slope of a few
+		-- degrees was a dark mound across the lawn (seen in Roblox, 26 December 2026)
+		local function out(from: number, to: number): number
+			return smooth(Yard.X1 - from, Yard.X1 - to, x) + smooth(Yard.X0 + from, Yard.X0 + to, x)
+		end
+		local front = smooth(16, 4, z)
+		return y * (1 - out(34, 4)) - (1.3 * out(52, 18) + 9 * out(11, 2)) * front
 	end
 end
 
@@ -76,16 +83,16 @@ function Yard.ground(s: Set, land: (x: number, z: number) -> number, paint: ((x:
 		for i, x in xs do
 			local y = land(x, z)
 			local n = noise(x * 0.07, z * 0.07, 3) + noise(x * 0.23, z * 0.23, 8) * 0.5
-			local col = GRASS:Lerp(GRASS2, math.clamp(0.4 + n, 0, 1))
-				:Lerp(DRY, math.clamp(noise(x * 0.035, z * 0.05, 5) * 1.6 + 0.1, 0, 0.7))
+			local col = LAWN:Lerp(SHADE, math.clamp(n, 0, 0.6))
+				:Lerp(DRY, math.clamp(noise(x * 0.035, z * 0.05, 5) * 0.5, 0, 0.18))
 			local own = if paint then paint(x, z) else nil
 			if own then
-				col = own
+				col = vary(own, 0.86) -- earth and sand stay as dim as the rest of the place
 			end
 			-- behind the houses the slopes get paler with every hill, and light lies on their tops
 			local far, up = smooth(-46, -170, z), smooth(4, 34, y)
 			col = col:Lerp(PALE, 0.42 * far):Lerp(SUNNY, 0.2 * up)
-			ids[j][i] = b:vert(v3(x, y - 0.06, z), vary(col, 1 + n * 0.1))
+			ids[j][i] = b:vert(v3(x, y - 0.06, z), vary(col, 1 + n * 0.03))
 		end
 		Craft.rest()
 	end

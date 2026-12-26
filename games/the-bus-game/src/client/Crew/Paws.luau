@@ -56,7 +56,77 @@ local GRIP_HOME, GRIP_LOW = 0.95, 1.42
 local GRIP_MIN, GRIP_MAX = 0.12, 1.6 -- further than this no arm goes along: it lets go and takes hold again
 local REGRIP = 0.3
 
-local Paws: any = { kit = nil, item_ = nil }
+-- How empty paws are held while nothing is going on. x, y: where the wrist is, 1 is the edge of the picture; far: studs from
+-- the eye; finger, thumb, elbow: for the right paw, the left one is its mirror image
+type Stance = {
+	x: number,
+	y: number,
+	far: number,
+	finger: Vector3,
+	thumb: Vector3,
+	elbow: Vector3,
+	swing: number, -- how much they go along with the steps
+	hide: number?, -- so far below while standing still
+}
+local STANCES: { [string]: Stance } = {
+	now = {
+		x = 0.6,
+		y = -0.83,
+		far = 1.14,
+		finger = v3(-0.2, 0.5, -0.9),
+		thumb = v3(-0.94, 0.12, 0.3),
+		elbow = v3(0.26, -0.52, 0.34),
+		swing = 1,
+	},
+	low = {
+		x = 0.66,
+		y = -1.02,
+		far = 1.14,
+		finger = v3(-0.12, 0.3, -1),
+		thumb = v3(-0.94, 0.2, 0.2),
+		elbow = v3(0.2, -0.5, 0.5),
+		swing = 1,
+	},
+	ready = {
+		x = 0.42,
+		y = -0.84,
+		far = 1.2,
+		finger = v3(-0.25, 0.25, -1),
+		thumb = v3(-0.35, 0.93, 0),
+		elbow = v3(0.34, -0.5, 0.5),
+		swing = 0.8,
+	},
+	together = {
+		x = 0.12,
+		y = -0.92,
+		far = 1.1,
+		finger = v3(-0.8, 0.3, -0.5),
+		thumb = v3(-0.1, 0.95, 0.2),
+		elbow = v3(0.6, -0.45, 0.3),
+		swing = 0.4,
+	},
+	sides = {
+		x = 0.76,
+		y = -1.0,
+		far = 1.1,
+		finger = v3(-0.08, -0.05, -1),
+		thumb = v3(-0.97, 0.15, 0),
+		elbow = v3(0.12, -0.34, 0.6),
+		swing = 1.8,
+	},
+	walk = {
+		x = 0.62,
+		y = -0.95,
+		far = 1.14,
+		finger = v3(-0.14, 0.3, -1),
+		thumb = v3(-0.8, 0.55, 0.1),
+		elbow = v3(0.24, -0.5, 0.5),
+		swing = 2,
+		hide = 0.6,
+	},
+}
+
+local Paws: any = { kit = nil, item_ = nil, stance = "now" }
 
 type Bit = { part: BasePart, off: Vector3, base: Vector3 }
 type Arm = {
@@ -1177,17 +1247,24 @@ function Paws.step(camera: Camera, dt: number)
 		local phase = if s < 0 then 0.6 else 0
 		local breath = sin(time * 1.55 + phase)
 		local stride = sin(walkT + (if s > 0 then 0 else pi)) * walk
+		local st = STANCES[Paws.stance] or STANCES.now
+		-- hidden while standing still: comes up with the first steps
+		local down = (st.hide or 0) * (1 - walk)
 		local restPos = spot(
-			s * (0.6 + stride * 0.015),
-			-0.83 + breath * 0.012 + stride * 0.05 - abs(cos(walkT)) * 0.03 * walk,
-			1.14 + stride * 0.1
+			s * (st.x + stride * 0.015),
+			st.y - down + breath * 0.012 + stride * 0.05 * st.swing - abs(cos(walkT)) * 0.03 * walk,
+			st.far + stride * 0.1 * st.swing
 		)
 		-- now and then the toes move a little, each paw for itself
 		local idle = sin(time * 0.43 + phase * 5) * sin(time * 1.9 + phase * 3) * 0.05
-		local restFinger = v3(-s * (0.2 + idle), 0.5 + breath * 0.02 + stride * 0.12, -0.9).Unit
-		local restThumb = v3(-s * 0.94, 0.12, 0.3 + idle).Unit
+		local restFinger = (v3(s * st.finger.X, st.finger.Y, st.finger.Z) + v3(
+			-s * idle,
+			breath * 0.02 + stride * 0.12,
+			0
+		)).Unit
+		local restThumb = (v3(s * st.thumb.X, st.thumb.Y, st.thumb.Z) + v3(0, 0, idle)).Unit
 		local restRot = pawMatrix(restFinger, restThumb)
-		local restElbow = restPos + v3(s * 0.26, -0.52, 0.34)
+		local restElbow = restPos + v3(s * st.elbow.X, st.elbow.Y, st.elbow.Z)
 
 		local targetWrist = restPos
 		local targetElbow = restElbow

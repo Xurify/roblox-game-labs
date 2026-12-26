@@ -13,6 +13,15 @@ local IN_LINE = 5
 Tester.LIST = {
 	{ "Sound", { "Listen", "listen" }, { "Portraits: next ten", "portraits" } },
 	{
+		"My paws",
+		{ "Now", "stance", "now" },
+		{ "1 Low", "stance", "low" },
+		{ "2 Ready", "stance", "ready" },
+		{ "3 Together", "stance", "together" },
+		{ "4 Sides", "stance", "sides" },
+		{ "5 Only walking", "stance", "walk" },
+	},
+	{
 		"Stages",
 		{ "Only the bus", "stages", 1 },
 		{ "Boat open", "stages", 6 },
@@ -497,6 +506,8 @@ function Tester.open(send: (string, any?) -> ())
 			button(panel, b[1], 68 + column * (w + 4), y + line * 40, w, function()
 				if b[2] == "listen" then
 					require(script.Parent.Sounds.Listen).show(gui, panel)
+				elseif b[2] == "stance" then
+					require(script.Parent.Crew.Paws).stance = b[3]
 				elseif b[2] == "portraits" then
 					require(script.Parent.Ui.Portraits).show(gui)
 				elseif b[2] == "stages" then
