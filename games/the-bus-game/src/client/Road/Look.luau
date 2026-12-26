@@ -156,6 +156,7 @@ local function soften(l: Light): Light
 	local out = table.clone(l)
 	local a = l.ambient
 	out.ambient = Color3.fromRGB(SoftLight.shadow(a.R * 255, a.G * 255, a.B * 255, k))
+	out.exposure = l.exposure + SoftLight.EXPOSURE * k
 	out.contrast = SoftLight.contrast(l.contrast, k)
 	out.bloom = SoftLight.bloom(l.bloom or 0.32, k)
 	return out
