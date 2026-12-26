@@ -69,6 +69,29 @@ function Carve.sweep(b: Builder, path: { Point }, profile: { Vector2 }, color: C
 	end
 end
 
+-- A tile or a stone in a wall: soft edges on the side one sees (+Y of `at`), hard ones at its back. 20 triangles; a box
+-- with soft edges has 64. open: no back at all, for a stone that sits in a wall
+function Carve.slab(b: Builder, size: Vector3, soft: number, at: CFrame, col: Color3, open: boolean?)
+	local h = size / 2
+	local rows: { { number } } = {}
+	for r, q in { { 0, -h.Y }, { 0, h.Y - soft }, { soft, h.Y } } do
+		rows[r] = {}
+		for k, s in { { 1, 1 }, { 1, -1 }, { -1, -1 }, { -1, 1 } } do
+			rows[r][k] = b:vert(at * Vector3.new(s[1] * (h.X - q[1]), q[2], s[2] * (h.Z - q[1])), col)
+		end
+	end
+	for r = 1, 2 do
+		for k = 1, 4 do
+			local j = k % 4 + 1
+			b:quad(rows[r][k], rows[r][j], rows[r + 1][j], rows[r + 1][k])
+		end
+	end
+	b:quad(rows[3][1], rows[3][2], rows[3][3], rows[3][4])
+	if not open then
+		b:quad(rows[1][4], rows[1][3], rows[1][2], rows[1][1])
+	end
+end
+
 -- A small rectangle with cut corners, as a profile for sweep.
 function Carve.bar(u0: number, u1: number, v0: number, v1: number, cut: number): { Vector2 }
 	return {

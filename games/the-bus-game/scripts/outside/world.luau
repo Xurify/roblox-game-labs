@@ -2,9 +2,10 @@
 --[[ The whole world without Studio: the real Road lays a landscape, the real Places put a stop beside it, and world.mjs draws it.
   lune run scripts/outside/world <out.js> <landscape> [distance] [stop]
     landscapes: HILL LOW RIVER SKY (names as in src/client/Road)      lune run scripts/outside/world hill.js HILL 480 School
-    a stop: a file of Places/Spots, a family (fam_03), Workshop, Station, Hall or Yard; NONE as landscape draws only the stop
+    a stop: a file of Places/Spots, a family (fam_03), Workshop, Station, Hall, Yard, Trees or Street; NONE as landscape draws only the stop
     or our bus and what happens to it: bus, bus:boat, bus:sub, bus:parts, bus:deep, trouble:tree, danger:otherbus ... (a third
     word after it says how far it is: trouble:tyre:0.5; a danger: seconds)
+    LIGHT=evening or LIGHT=storm before the command: the light of the game's own Road/Look, not that of the mock-ups
 A shape is written once and placed many times, as in the game. Pictures, light and weather are missing. ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -107,6 +108,13 @@ if KIND ~= "NONE" then
 		road:step(1 / 30)
 	end
 end
+local stormy = process.env.LIGHT == "storm"
+if process.env.LIGHT and KIND == "NONE" then
+	fake.req("client/Road/Look").apply(fake.req("client/Road/Hill").light, 0) -- without a landscape: the light of the hill
+end
+if stormy then
+	fake.req("client/Road/Look").storm(1)
+end
 print(string.format("%s laid after %.1f s", KIND, os.clock() - from))
 
 local light = nil
@@ -122,10 +130,23 @@ do
 		power = lighting.Brightness,
 		sky = "#" .. (road.scene and road.sky or R.Color3.fromHex("F0B28E")):ToHex(),
 		air = if road.scene then "#" .. road.scene.land.light.air:ToHex() else "#E9C48E",
+		storm = stormy,
+		exposure = lighting.ExposureCompensation,
 		sunColor = if road.scene then "#" .. road.scene.land.light.moonColor:ToHex() else "#FFD9A0",
 	}
 end
 
+if process.env.LIGHT then
+	local lighting = fake.env.game:GetService("Lighting")
+	local grade = lighting:FindFirstChild("RoadGrade")
+	light.real = true
+	if grade then
+		light.sunColor = "#" .. lighting.ColorShift_Top:ToHex()
+		light.contrast, light.saturation = grade.Contrast, grade.Saturation
+	end
+	-- the far hills and clouds of the photographs
+	light.fog, light.back = if stormy then "#8A8296" else "#D8A79A", if stormy then "#6d6378" else "#CFA48F"
+end
 local shapes, known, list = {}, {}, {}
 local triangles = 0
 local function put(p)
@@ -196,10 +217,59 @@ local function all(root)
 	end
 end
 local WHOLE = {
+	-- every kind of tree of the landscapes in one row, 22 studs apart: tree, apple tree, two poplars, lime, oak, bush
+	Trees = function()
+		local Green, Scenes = fake.req("client/Road/Hill/Green"), fake.req("client/Road/Hill/Scenes")
+		local col = Green.LEAVES
+		local row = {
+			Green.tree(1, col[1], false),
+			Green.tree(4, col[4], true),
+			Green.poplar(1, col[2]),
+			Green.poplar(2, col[4]),
+			Scenes.lime(1, col[2]),
+			(Scenes.oak()),
+			Green.bush(1, R.Color3.fromRGB(120, 142, 66), R.Color3.fromRGB(230, 92, 80)),
+		}
+		for i, b in row do
+			local p = b:build({ smooth = 60, of = "leaf" })
+			p.CFrame = R.CFrame.new((i - 1) * 22 + (if i > 5 then 14 else 0) + (if i > 6 then 14 else 0), 0, 0)
+				* R.CFrame.new(p:GetAttribute("Offset"))
+			print("kind", i, #b.f // 3)
+			put(p)
+		end
+		local floor = fake.make("Part")
+		floor.Size, floor.Color = R.Vector3.new(600, 1, 600), R.Color3.fromRGB(146, 158, 70)
+		floor.CFrame = R.CFrame.new(0, -0.5, 0)
+		put(floor)
+	end,
 	Workshop = function()
 		for _, p in fake.req("client/Places/Workshop").load().parts do
 			put(p)
 		end
+	end,
+	-- the houses of the hill road side by side, doors towards the eye
+	Street = function()
+		local ok, Brush = pcall(fake.req, "client/Kit/Brush")
+		for i, make in fake.req("client/Road/Hill/Street").ALL do
+			local h = make()
+			if ok then
+				Brush.paint(h.b)
+			end
+			for k, b in { h.b, h.lit } do
+				local p = b:build({ smooth = 30, material = if k == 2 then fake.env.Enum.Material.Neon else nil })
+				if p then
+					p.Color = if k == 2 then R.Color3.fromRGB(255, 196, 110) else p.Color
+					p.CFrame = R.CFrame.new((i - 1) % 6 * 27, 0, (i - 1) // 6 * -90)
+						* R.CFrame.new(p:GetAttribute("Offset"))
+					put(p)
+				end
+			end
+			print("house", i, #h.b.f // 3)
+		end
+		local floor = fake.make("Part")
+		floor.Size, floor.Color = R.Vector3.new(900, 1, 900), R.Color3.fromRGB(146, 158, 70)
+		floor.CFrame = R.CFrame.new(0, -0.5, 0)
+		put(floor)
 	end,
 	Station = function()
 		for _, p in fake.req("client/Station").load().parts do
@@ -345,4 +415,11 @@ local most = 0
 for _, s in shapes do
 	most = math.max(most, #s.f // 3)
 end
+local leaves = 0
+for _, p in list do
+	if p.k == "leaf" and p.g then
+		leaves = math.max(leaves, #shapes[p.g].f // 3)
+	end
+end
+print("largest mesh of leaves " .. leaves .. " (the engine takes 9,000)")
 print("largest shape " .. most .. ", " .. #list .. " parts, " .. #shapes .. " shapes, " .. triangles .. " triangles")

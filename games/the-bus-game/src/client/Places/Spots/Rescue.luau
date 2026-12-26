@@ -22,7 +22,7 @@ local c = Color3.fromRGB
 local vary, hash = Craft.vary, House.hash
 type Set = Craft.Set
 
-local BARK, LEAF, APPLE = c(116, 84, 72), c(136, 148, 72), c(200, 62, 50)
+local BARK, LEAF, APPLE = c(150, 112, 98), c(136, 148, 72), c(200, 62, 50)
 local TWIG = v3(-1.2, 9.6, 8.2) -- here hang the umbrella and the lantern
 
 Spot.HOUSE = cf(-19, 0, 0.4) * ang(0, 0.16, 0)
@@ -88,8 +88,9 @@ function Spot.tree(s: Set)
 				return r * (1 - t * 0.75)
 			end, 7, BARK)
 		end
-	end, nil, { low = 0.74, high = 1.03, under = 0.26, grain = 0.2 })
+	end, nil, { low = 0.88, high = 1.04, under = 0.2, grain = 0.03 })
 	local b = Craft.new()
+	local lumps: { Yard.Lump } = {}
 	for i, q in
 		{
 			{ 9, 21, -1, 12 },
@@ -104,18 +105,13 @@ function Spot.tree(s: Set)
 			{ -2.6, 23.4, -1.6, 8 },
 		}
 	do
-		Craft.rest()
-		Yard.clump(
-			b,
-			v3(q[1], q[2], q[3]),
-			v3(q[4], q[4] * 0.68, q[4]) * 1.12,
-			LEAF:Lerp(if hash(i, 2) > 0.5 then c(206, 150, 60) else c(110, 138, 72), hash(i, 1) * 0.7),
-			150,
-			i * 3 + 2,
-			1
-		)
+		lumps[i] = {
+			at = v3(q[1], q[2], q[3]),
+			size = v3(q[4], q[4] * 0.68, q[4]) * 1.12,
+			col = LEAF:Lerp(if hash(i, 2) > 0.5 then c(206, 150, 60) else c(110, 138, 72), hash(i, 1) * 0.5),
+		}
 	end
-	b:shade({ low = 1, high = 1.08, under = 0, grain = 0.04 })
+	Yard.crown(b, lumps, LEAF, 330, 2)
 	s:lay("leaf", b)
 	s:put("plain", function(f)
 		for i = 1, 30 do

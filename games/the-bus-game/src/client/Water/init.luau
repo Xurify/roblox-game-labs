@@ -244,7 +244,7 @@ function Water.under(self: any, dt: number, y: number, look: Vector3, here: Vect
 		local yaw = math.atan2(-look.X, -look.Z)
 		local swell = sin(self.time * 0.8) * 0.12 * (1 + self.wildNow * 3)
 		local tone = if k > 0.5
-			then c(56, 140, 148):Lerp(c(26, 62, 76), Look.gloom):Lerp(c(8, 20, 34), Look.black)
+			then c(56, 140, 148):Lerp(c(26, 62, 76), Look.gloom):Lerp(c(40, 104, 116), Look.black)
 			else DEEP:Lerp(STORM, Look.gloom)
 		for i, q in plates do
 			local p: Part = q.part

@@ -12,7 +12,7 @@ Everything flat has a height of its own, so that no two faces share a plane: lin
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Client = script.Parent.Parent
 local Green = require(Client.Road.Hill.Green)
-local Leaf = require(Client.Kit.Leaf)
+local Tree = require(Client.Kit.Tree)
 local Mesh = require(Client.Kit.Mesh)
 local DepotPlan = require(ReplicatedStorage.Shared.DepotPlan)
 
@@ -161,19 +161,13 @@ function Ground.grow(b: B)
 	-- ivy up the wall, wider the higher it gets, and a little over the top
 	for n, q in { { v3(-36, 0, Z0), 0 }, { v3(X, 0, 20), -pi / 2 } } do
 		local place = cf(q[1] :: Vector3) * ang(0, q[2] :: number, 0)
-		for i = 0, 15 do
-			local up = (i / 15) ^ 0.8
-			local x = noise(i * 2.7, n * 3.1, 1) * 4 * up + (i % 5 - 2) * 1.25 * up
-			local at = place * v3(x, 0.5 + up * 5.3, 0.25 + (if i > 12 then -0.7 else 0))
-			local start = #b.p + 1
-			b:blob(
-				v3(2, 1.7, 1) * (1 + noise(i, n, 9) * 0.5),
-				1,
-				cf(at) * place.Rotation,
-				tone(DEEP, 1 + noise(i, n, 7) * 0.3)
-			)
-			Leaf.paint(b, start, at, 1)
-		end
+		Tree.ivy(b, place * cf(0, 0.4, 0.06), 5.8, function(t)
+			return 0.7 + 4.4 * t ^ 0.8
+		end, tone(DEEP, 1.1), 0.8, n * 3)
+		Tree.crown(b, {
+			{ at = place * v3(-1.8, 6, -0.4), size = v3(3.2, 1.4, 2.2) },
+			{ at = place * v3(1.4, 6.1, -0.5), size = v3(4, 1.7, 2.4) },
+		}, { col = tone(DEEP, 1.16), seed = n, leaf = 0.8 })
 	end
 	-- what fell from the trees, most of it close by
 	for _, q in DepotPlan.TREES do

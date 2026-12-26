@@ -14,6 +14,7 @@ local Walls = require(ReplicatedStorage.Shared.Sim.Walls)
 local Mesh = require(Client.Kit.Mesh)
 local Pace = require(Client.Kit.Pace)
 local Carve = require(Client.Road.Kit.Carve)
+local Brush = require(Client.Kit.Brush)
 local Green = require(Client.Stops.ShelterGreen)
 
 local Craft = {}
@@ -54,6 +55,8 @@ local MATS: { [string]: Mesh.BuildOptions } = {
 	water = { of = "sweet", smooth = 60, reflectance = 0.25 },
 }
 local MOST = 14000 -- triangles in one mesh; the engine refused 17,000 ("Normal count above limit")
+-- what gets light edges, a cool foot and strokes (Kit/Brush): what stands and is made by hand
+local PAINTED = { wood = true, boards = true, plain = true, stone = true, brick = true, plaster = true, metal = true }
 local LEAVES = 9000 -- every corner of a leaf looks its own way: 14,000 of them were refused, and all green was missing
 
 -- ---------------------------------------------------------------- not too much in one frame
@@ -90,7 +93,9 @@ function Craft.put(self: Set, key: string, make: (B) -> (), at: CFrame?, shade: 
 	Craft.rest()
 	local b = Craft.new()
 	make(b)
-	b:shade(shade or { low = 0.86, high = 1.04, under = 0.22, grain = 0.06 })
+	local o: Mesh.Shade = if shade then table.clone(shade) else { low = 0.86, high = 1.04, under = 0.22 }
+	o.grain = math.min(o.grain or 0, 0.015) -- speckles are noise, the brush does the rest
+	b:shade(o)
 	self:on(key):add(b, at)
 end
 
@@ -315,6 +320,9 @@ function Craft.build(self: Set, name: string): Made
 	for _, key in self.order do
 		local whole = self.list[key][1]
 		out.count ..= string.format("%s %.1fk  ", key, #whole.f / 3000)
+		if PAINTED[key] then
+			Brush.paint(whole)
+		end
 		if key ~= "glow" and key ~= "glass" and key ~= "inner" then
 			tone(whole)
 		end

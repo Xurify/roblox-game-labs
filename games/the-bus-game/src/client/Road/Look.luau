@@ -2,6 +2,7 @@
 -- Look: light, air and colour of a landscape, and the mist that hides the change from one to the next.
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Ink = require(ReplicatedStorage.Shared.Sim.Ink)
 local SoftLight = require(ReplicatedStorage.Shared.Sim.SoftLight)
 local Surface = require(script.Parent.Parent.Kit.Surface)
 
@@ -116,17 +117,6 @@ local DEEP: { [string]: any } = {
 	bloom = 0.42,
 	shine = 0.3,
 }
--- the same while the Lantern Fish is near: ink
-local INK: { [string]: any } = {
-	moon = 0.12,
-	ambient = Color3.fromRGB(20, 26, 42),
-	outdoor = Color3.fromRGB(12, 24, 40),
-	density = 0.56,
-	air = Color3.fromRGB(8, 20, 34),
-	decay = Color3.fromRGB(4, 10, 22),
-	mist = Color3.fromRGB(8, 22, 36),
-	saturation = -0.06,
-}
 -- a dark stretch with fog in it (Later/Cockpit). One sees the next lamp post, never nothing
 local MURK: { [string]: any } = {
 	moon = 0.42,
@@ -145,7 +135,7 @@ Look.wet = 0 -- read it: how far the camera is under water
 -- dive the fog is still as pink as the evening. For that moment everything is seen through sea water. Counted in frames
 local PLUNGE = { hold = 40, frames = 80, tint = Color3.fromRGB(166, 222, 228) }
 local plunge = 0
-Look.black = 0 -- read it: how black the water is
+Look.black = 0 -- read it: how dark the water is
 Look.surge = 0 -- a wave of the big storm goes through the street under water: 0 to 1 (Water/Deep)
 local yaw = 0 -- how far the bus has turned, degrees
 Look.gloom = 0 -- read it: 0 golden evening, 1 the storm has eaten all colour
@@ -168,7 +158,36 @@ local function soften(l: Light): Light
 	out.saturation = SoftLight.colour(l.saturation, k)
 	out.contrast = SoftLight.contrast(l.contrast, k)
 	out.bloom = SoftLight.bloom(l.bloom or 0.32, k)
+	local gale = gloom * (1 - Look.wet) * (1 - murk) * (1 - hall)
+	if gale > 0 then
+		local s, i = out.outdoor, out.ambient
+		local sky, shadow = SoftLight.gale(
+			{ s.R * 255, s.G * 255, s.B * 255 },
+			{ i.R * 255, i.G * 255, i.B * 255 },
+			gale
+		)
+		out.outdoor = Color3.fromRGB(sky[1], sky[2], sky[3])
+		out.ambient = Color3.fromRGB(shadow[1], shadow[2], shadow[3])
+		out.contrast += (SoftLight.STORM.contrast - out.contrast) * gale
+		out.moon *= 1 + (SoftLight.STORM.sun - 1) * gale
+	end
 	return out
+end
+-- the water while the Lantern Fish is near (Sim/Ink says why the air stays as it is)
+local function inked(out: any, k: number)
+	local function rgb(x: Color3): { number }
+		return { x.R * 255, x.G * 255, x.B * 255 }
+	end
+	local dark = Ink.mix({
+		exposure = out.exposure,
+		contrast = out.contrast,
+		tint = rgb(out.tint),
+		ambient = rgb(out.ambient),
+		outdoor = rgb(out.outdoor),
+	}, k) :: any
+	for name, x in dark do
+		out[name] = if type(x) == "table" then Color3.fromRGB(x[1], x[2], x[3]) else x
+	end
 end
 local function blended(l: Light): Light
 	l = crossed(l)
@@ -186,20 +205,19 @@ local function blended(l: Light): Light
 	end
 	if Look.wet > 0 then
 		local out = table.clone(l :: any)
-		for _, layer in { { DEEP, Look.wet }, { INK, Look.black * Look.wet } } do
-			local k = layer[2] :: number
-			for name, there in if k > 0 then layer[1] :: any else {} do
-				local here = out[name]
-				if here == nil then
-					here = if name == "tint" then Color3.new(1, 1, 1) elseif name == "bloom" then 0.32 else 0.35
-				end
-				out[name] = if name == "sun"
-					then (if k > 0.5 then there else out.sun)
-					elseif
-						typeof(there) == "Color3"
-					then here:Lerp(there, math.min(1, k * 20)) -- the mist is never pink
-					else here + (there - here) * k
+		local k = Look.wet
+		for name, there in DEEP do
+			local here = out[name]
+			if here == nil then
+				here = if name == "tint" then Color3.new(1, 1, 1) elseif name == "bloom" then 0.32 else 0.35
 			end
+			out[name] = if name == "sun"
+				then (if k > 0.5 then there else out.sun)
+				elseif typeof(there) == "Color3" then here:Lerp(there, math.min(1, k * 20)) -- the mist is never pink
+				else here + (there - here) * k
+		end
+		if Look.black > 0 then
+			inked(out, Look.black * k)
 		end
 		-- the storm is still up there
 		out.moon *= 1 - 0.5 * gloom * Look.wet

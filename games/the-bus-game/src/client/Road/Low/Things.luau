@@ -8,6 +8,7 @@ local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local House = require(Kit.House)
 local Homes = require(Kit.Homes)
+local Tree = require(script.Parent.Parent.Parent.Kit.Tree)
 
 local Things = {}
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
@@ -52,20 +53,18 @@ end
 function Things.tree(): B
 	local b = Mesh.new()
 	local rng = Random.new(6)
-	local bark = c(76, 68, 94)
+	local bark = c(112, 98, 128)
 	local trunk = Mesh.curve({ v3(0, -0.6, 0), v3(-1, 6, 0.6), v3(1.4, 13, -1), v3(-0.6, 20, -2), v3(1, 27, -1) }, 5)
-	b:tube(trunk, function(t)
+	Tree.trunk(b, trunk, function(t)
 		return 1.7 * (1 - t) ^ 0.7 + 0.24
-	end, 9, bark)
+	end, 9, bark, { seed = 6, foot = 1.6 })
 	for i = 0, 12 do
 		local at = trunk[math.floor(#trunk * (0.42 + i * 0.045))]
 		if at then
 			local a, long = i * 2.4, rng:NextNumber(6, 11) * (1 - i * 0.03)
 			local out = v3(cos(a), 0, sin(a))
 			local tip = at + out * long + v3(0, long * 0.45, 0)
-			b:tube(Mesh.curve({ at, at + out * long * 0.5 + v3(0, long * 0.06, 0), tip }, 4), function(t)
-				return 0.46 * (1 - t) + 0.09
-			end, 5, bark)
+			Tree.limb(b, Mesh.curve({ at, at + out * long * 0.5 + v3(0, long * 0.06, 0), tip }, 3), 0.55, 0.1, bark, 5)
 			for k = 0, 2 do
 				local from = at:Lerp(tip, 0.55 + k * 0.16)
 				local e = a + (if k % 2 == 0 then 0.9 else -0.9)
@@ -73,7 +72,6 @@ function Things.tree(): B
 			end
 		end
 	end
-	b:shade({ low = 0.7, high = 1.06, grain = 0.04 })
 	return b
 end
 

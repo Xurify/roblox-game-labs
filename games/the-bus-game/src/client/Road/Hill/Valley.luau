@@ -100,7 +100,7 @@ function Valley.quilt(seed: number, x0: number, x1: number, cols: number, houses
 	end
 	for i = 1, houses do
 		local x, z = x0 + (x1 - x0) * rng:NextNumber(0.2, 0.9), rng:NextNumber(-46, 46)
-		Green.cottage(b, g, cf(x, floor(x, z) + 0.8, z) * ang(0, rng:NextNumber(0.4, 2.6), 0), 1.5, seed * 5 + i)
+		Green.cottage(b, g, cf(x, floor(x, z) + 0.8, z) * ang(0, rng:NextNumber(0.4, 2.6), 0), 1.5, seed * 5 + i, 0.2)
 	end
 	return b, g
 end

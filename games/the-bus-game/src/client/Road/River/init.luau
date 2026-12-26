@@ -8,6 +8,7 @@ Read by client/Water: land.surface(road) -> height of the water seen from the bu
 local Kit = script.Parent.Kit
 local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
+local Brush = require(script.Parent.Parent.Kit.Brush)
 local Homes = require(Kit.Homes)
 local Stones = require(Kit.Stones)
 local Weave = require(Kit.Weave)
@@ -40,6 +41,9 @@ local function finish(name: string, b: Carve.Builder?, o: Mesh.BuildOptions?, be
 	end
 	local q: Mesh.BuildOptions = table.clone(o or { smooth = 30 } :: Mesh.BuildOptions)
 	q.name = name
+	if q.material == nil and q.of ~= "leaf" and not string.find(name, "^cat") then
+		Brush.paint(b, { strokes = (behind == nil or behind < 300) and not string.find(name, "^bell") }) -- what is far away only gets its light and shade
+	end
 	local part = b:build(q)
 	if part then
 		part.Name = name

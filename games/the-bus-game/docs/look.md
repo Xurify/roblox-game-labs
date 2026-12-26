@@ -287,3 +287,107 @@ The same moment was photographed in four strengths. All numbers are in `Sim/Soft
 **The ground** (`Sim/Ground`, baked by `Road/Kit/Weave`): grass was a smear of noise, blurred beside crisp kids. Now it is 15,600 blades in tufts, dark at the root and light at the tip, painted once in about a quarter of a second for all lands. Its big patches are weak on purpose: strong ones show how the picture repeats. Slabs have soft worn patches and no pattern.
 
 **The ceiling of the storm** only comes when the storm grabs for the bus. Its edge was hidden by 26 lumps that were black, then flat; without them it is a jagged shelf. The painted wall is enough until then.
+
+## Dark water without a band (26 December 2026)
+**Nobody has seen this in Roblox yet.** Before: [the band](pictures/look-95/1-water-band-outside.jpg), [then black](pictures/look-95/1-water-black.jpg).
+
+**Cause.** The sky was never swapped when the Lantern Fish came: it is the same painted sky before and after. But `INK` turned the colour of the air from turquoise to nearly black, and `Look` did that within the first twentieth of the dark. The engine works such a change into its far fog side by side, so for some moments the horizon was black and the rest was not.
+
+**Now.** `Sim/Ink` changes nothing the engine bakes into that fog: not the sky, the colour, density or haze of the air, the sun or its strength. The dark comes only from what counts for the whole picture in the same frame:
+- `Lighting.ExposureCompensation` 0.2 to -0.7. It is applied to "the exposure level of the scene prior to the tonemap step" ([Lighting](https://create.roblox.com/docs/reference/engine/classes/Lighting));
+- one tint, 120, 156, 163. It is a plain factor for the "RGB channels of pixel colors" ([ColorCorrectionEffect](https://create.roblox.com/docs/reference/engine/classes/ColorCorrectionEffect)). As blue as `PLUNGE` and no bluer, so the crew is not green;
+- less light on things and no contrast, because contrast pushes a dark picture to black.
+
+So there is nothing left that could arrive on one side first. That holds without knowing how the engine does it; the [guide to the atmosphere](https://create.roblox.com/docs/environment/atmosphere) does not say where the fog takes its colour from.
+
+| | before | now, calculated |
+|---|---|---|
+| turquoise of the far water, 0, 122, 146 in the photograph | 0, 0, 0 | about 0, 56, 70 |
+| air, sky, sun | changed at once | the same in every one of 100 steps (`tests/ink.spec.luau` runs the real `Look`) |
+| inside, lamps off | 20, 26, 42 | about 21, 32, 40 |
+| lantern of the fish | 1.25 | up to 1.9 times that, so it stays the brightest |
+
+**Guess:** the curve of the engine is left out of the arithmetic. If it is too dark or too light, turn `Ink.TO.exposure`, never the air. The lamps of the bus are about half as bright in the picture while the fish is there.
+
+## The storm has colours in its shade (26 December 2026)
+**Nobody has seen this in Roblox yet.** [Before and after](pictures/look-95/drawn/storm-trees.jpg), drawn.
+
+The trunks in the [photograph](pictures/look-95/2-storm-trees.jpg) measure 9, 6, 5 of 255. The wood was not the cause: grass beside them is 86, 99, 44.
+
+| What darkens in the storm | What it did | Now (`SoftLight.STORM`, `SoftLight.gale`) |
+|---|---|---|
+| contrast 0.126 | takes 16 of 255 off every dark colour. Dark wood had no more than that | 0.01 |
+| light of the sky, 104, 118, 116 | greenish, and brown wood has little green to give back | up to 128, 122, 140: a plum shade |
+| light inside, 66, 73, 77 | faces dark | at least 78, 76, 88 |
+| sun, exposure, saturation, fog, painted sky | make it a storm | as they were |
+| `Moments/Mood` 0.05 to 0.08 contrast for some seconds in a scene | short | as it was |
+| `Storm`: `Look.dark` when it grabs for the bus | wanted | as it was |
+
+It counts in all four landscapes and not under water, in the fog or in the hall. In the drawn avenue nearly black fell from 20.3 % of the picture to 0.1 %, and the middle brightness rose from 70 to 83 of 255; the same street in the evening has 142.
+
+**The drawing tool has the real light now.** `LIGHT=evening` or `LIGHT=storm` before `scripts/outside/world` takes sun, sky, exposure, contrast and saturation from the real `Road/Look`. Two factors (0.6 for the sky, 1 for the sun) were fitted to grass and trunks of the photographs; the black posts come out as black as in Roblox. Fog and sky are only two colours picked from the photographs. Pale things in the evening sun are too bright in it.
+
+## Trees have leaves (26 December 2026)
+**Nobody has seen this in Roblox yet.** Drawn before and after: [near and far](pictures/look-95/drawn/trees.jpg), [at the stops](pictures/look-95/drawn/trees-places.jpg).
+
+One module makes every trunk and crown: `Kit/Tree`.
+- **Crown:** a few large lumps, covered with sprigs of three broad leaves that hang over each other like tiles. All point down and outwards. The three tones of `Kit/Leaf` go by where a leaf looks, and it gets cooler and darker where two lumps meet, so from far one still sees lumps. Neighbouring leaves differ by 4 % at most: more were crumbs.
+- **Trunk:** bent, a foot that runs out into roots, a warm side and a plum side, a few strokes as wide as one side of it. The wood is a third lighter. No grain.
+- **Limit:** a mesh of leaves keeps under 9,000 triangles (`tests/tree.spec.luau`): the engine refused 14,000.
+
+Tried on the way: leaves that looked inwards (one saw only bare balls with a fringe), and three pointed leaves of the same shape (a hedgehog from near; the middle one is round now).
+
+| Looked at | |
+|---|---|
+| `Road/Hill/Green`: tree, apple tree, poplar, bush, hedge; `Scenes`: lime, oak; `Street`: the house in the tree | new |
+| River and sky stage (they use `Green`), `Sky/Things.shrub` | new |
+| `Places/Kit/Yard`: tree, bush, clump, so every home and stop; school oak, rescue tree; station and workshop | new |
+| `Depot`: the tree in the yard and the ivy on its walls; ivy on `Kit/Homes`; `Stops/ShelterCarve` | new |
+| `Trouble/Tree`: leaves new, its bark with moss was good and stays | half |
+| `Low/Things`: the bare tree, only its trunk and limbs, a lighter plum | new |
+| trees on the far hills (`Green.knoll`, `Far`, `Valley`, `Yard` behind the houses) | left: more than 80 studs away, one soft ball with three tones |
+| `Trouble/Lamps`: the small branch | left, it is a twig |
+
+| Triangles | before | now |
+|---|---|---|
+| tree, apple tree | 12,432 and 13,712 | 4,362 and 5,538 |
+| poplar, bush | 13,146 and 11,256 | 6,000 and 3,304 |
+| lime, oak | 8,538 and 14,688 | 8,760 and 8,868 |
+| hill, 480 studs into a leg | 2,075,077 in 666 parts | 1,731,247 in 666 parts |
+| river | 800,122 | 587,472 |
+| sky stage | 882,568 | 925,496 (4.9 % more: the shrubs of the islands) |
+| school, rescue, shelter, dock, first home | 2.16 to 2.23 million | 1.81 to 1.88 million |
+
+No pictures, so no memory for them. No scene has more parts than before; a stop has up to two fewer.
+
+## Paint, edges, depth, homes (26 December 2026)
+**Nobody has seen this in Roblox yet.** Drawn before and after: [the houses](pictures/look-95/drawn/houses.jpg), [the road near and far, evening and storm](pictures/look-95/drawn/road.jpg).
+
+Beside the goal the game had three things that say "simple Roblox game": every surface one flat colour from edge to edge, houses that are boxes set on a lawn, and a far town of the same house forty times.
+
+| | Now | Where |
+|---|---|---|
+| **Paint** | `Kit/Brush` goes over everything that is carved: each piece has a lighter, warm upper edge and a darker, cool foot, in corners it has already. Upright walls get up to 8 flat strokes, and some of them a few bricks where the plaster is off. The speckles (`grain`) of the places are gone | hill, low streets, river, sky stage, every stop, workshop, station, houses of the yard |
+| **Edges** | roof tiles, foundation stones: soft edges on the side one sees (`Carve.slab`, 20 triangles instead of 64). Lamp posts have eight flat sides, are half as thick again and no longer nearly black | houses, `Homes.lampPost` |
+| **Where things meet the ground** | houses stand on field stones and have dressed stones at their corners; trees on roots | `House.wall`, `Kit/Tree` |
+| **Depth** | hills behind the gardens 10 to 16 % paler and cooler, the valley 20 %, the town under the clock 30 %; the near keeps full colour | `Green.HAZE` |
+| **Homes one knows by their outline** | five shapes far away: gable, tall under a tent roof, long low farm with a lean-to, one with a wing, one with a round tower. The twelve houses of the road had their own shapes already | `Green.cottage` |
+| **Life in the near** | two corners in each 24 studs of wall or fence where nobody mows: stones with moss, a fern, three mushrooms. Empty grass between them. Two plants beside each front door | `Green.nook`, `House.door` |
+
+**Tried and thrown away:** strokes spread with the golden ratio in both directions stood on one slanted line; strokes on the far hills cost 16,000 triangles and nobody would have seen them; roof tiles without a back were holes when one stood under the gable.
+
+**Left:** outside of the bus, driver's corner, kids and crew, storm bear, menus and signs, as asked. The cobbles of the road keep their painted picture. The road, pavement and fences only got the paint. A cat on the wall and a letter box were there already.
+
+| Scene | triangles before this day | now | parts |
+|---|---|---|---|
+| hill at 480 | 2,075,077 | 1,814,633 | 666, the same |
+| hill at 900, the avenue | 1,683,168 | 1,609,796 | 629, the same |
+| hill at 1200, the mill | 1,864,995 | 1,545,667 | 659, the same |
+| low streets | 592,808 | 619,468 (4.5 % more) | 512, the same |
+| river | 800,122 | 585,204 | 231, the same |
+| sky stage | 882,568 | 924,472 (4.7 % more) | 253, the same |
+| depot yard | 1,033,918 | 982,614 | 900, the same |
+
+No new picture, so no memory for one. **The start gets a little slower:** laying the hill takes 5.9 s instead of 4.7 s in the drawing tool, because the brush looks at every piece. It pauses between frames as the carving does. How long it is in Roblox has to be measured.
+
+**Photograph all of it:** `bash scripts/photos.sh look95 235 scripts/play/photos/look95.luau`. The route has never been run.

@@ -6,6 +6,7 @@ local Kit = script.Parent.Parent.Kit
 local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local Homes = require(Kit.Homes)
+local Tree = require(script.Parent.Parent.Parent.Kit.Tree)
 local Green = require(script.Parent.Parent.Hill.Green)
 
 type B = Carve.Builder
@@ -200,18 +201,17 @@ end
 
 -- seen from far: a trunk and a few round heaps of leaves
 local function shrub(b: B, at: Vector3, col: Color3, k: number, seed: number)
-	b:tube({ at - v3(0, 1, 0), at + v3(0.2, 3.4 * k, 0) }, 0.5 * k, 5, c(120, 82, 66))
+	Tree.limb(b, { at - v3(0, 1, 0), at + v3(0.2, 3.4 * k, 0) }, 0.6 * k, 0.4 * k, c(146, 106, 92))
+	local lumps: { Tree.Lump } = {}
 	for i = 0, 3 do
 		local a = i * 1.7 + seed
 		local out = if i == 3 then 0 else 1.9 * k
-		b:blob(
-			v3(5, 4.4, 5) * k,
-			1,
-			cf(at + v3(cos(a) * out, (5 + (if i == 3 then 2 else 0)) * k, sin(a) * out)) * ang(0, a, 0),
-			tone(col, 0.9 + i * 0.05),
-			Mesh.rough(0.14, 1.8, seed + i)
-		)
+		lumps[i + 1] = {
+			at = at + v3(cos(a) * out, (5 + (if i == 3 then 2 else 0)) * k, sin(a) * out),
+			size = v3(5, 4.4, 5) * k,
+		}
 	end
+	Tree.crown(b, lumps, { col = col, seed = seed, leaf = 2.5 * k })
 end
 
 -- a small one with houses, trees and washing on it: a street corner of the town
