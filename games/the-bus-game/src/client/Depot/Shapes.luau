@@ -1,8 +1,9 @@
 --!strict
 --!native
 --[[ Shapes: what is carved for the yard of the depot: three houses, a lamp, and in one piece the walls, Lou's workshop, the
-board and the benches; rings and tubs; and a tree from beside the road. Twelve bakes, everything else is a copy. In the frame of the yard: y = 0 is the ground.
-  Shapes.build() -> { house = { { body, glow } }, lamp = { body, glow }, yard = { body, glow }, green = { body }, tree = { body } }      yields ]]
+board and the benches; rings, tubs and what grows; puddles; far hills; and a tree from beside the road. Fourteen bakes, everything else is a copy. In the frame of the yard: y = 0 is the ground.
+  Shapes.build() -> { house = { { body, glow } }, lamp = { body, glow }, yard = { body, glow }, green = { body }, water = { body },
+                      far = { body }, tree = { body } }      yields ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Client = script.Parent.Parent
 local Green = require(Client.Road.Hill.Green)
@@ -10,6 +11,7 @@ local Homes = require(Client.Road.Kit.Homes)
 local Weave = require(Client.Road.Kit.Weave)
 local Mesh = require(Client.Kit.Mesh)
 local DepotPlan = require(ReplicatedStorage.Shared.DepotPlan)
+local Ground = require(script.Parent.Ground)
 local Surface = require(script.Parent.Parent.Kit.Surface)
 
 local Shapes = {}
@@ -101,6 +103,15 @@ local function workshop(b: Mesh.Builder, g: Mesh.Builder)
 		b:box(v3(0.5, 2, 0.5), 0.12, leaf * cf(-s * 2.9, 0.2, 0.6), IRON)
 	end
 	b:box(v3(18, 0.6, 0.8), 0.12, f * cf(0, 11.5, 0.6), IRON)
+	-- a lamp on a bent arm over the door: from everywhere in the yard one sees that somebody is in
+	b:tube(
+		Mesh.curve({ f * v3(0, 13.3, -0.4), f * v3(0, 14.2, 0.9), f * v3(0, 14.1, 2.2), f * v3(0, 13.4, 2.6) }, 4),
+		0.16,
+		7,
+		IRON
+	)
+	b:lathe({ v2(0.3, 0.7), v2(0.5, 0.5), v2(1.5, 0), v2(1.35, 0), v2(0, 0.45) }, 16, f * cf(0, 12.8, 2.6), GREEN)
+	g:blob(v3(0.95, 0.8, 0.95), 2, f * cf(0, 12.75, 2.6), WARM)
 	-- a window on each side
 	for _, x in { -12.2, 12.2 } do
 		b:box(v3(5, 4.8, 0.5), 0.12, f * cf(x, 7, -0.2), CREAM)
@@ -174,13 +185,14 @@ local function green(b: Mesh.Builder)
 	end
 end
 
-function Shapes.build(): { house: { Pair }, lamp: Pair, yard: Pair, green: Pair, tree: Pair }
-	local out = { house = {} :: { Pair }, lamp = {} :: Pair, yard = {} :: Pair, green = {} :: Pair, tree = {} :: Pair }
+type Made = { house: { Pair }, lamp: Pair, yard: Pair, green: Pair, water: Pair, far: Pair, tree: Pair }
+function Shapes.build(): Made
+	local out: Made = { house = {}, lamp = {}, yard = {}, green = {}, water = {}, far = {}, tree = {} }
 	local left = 0
-	local function pair(into: Pair, name: string, b: Mesh.Builder, g: Mesh.Builder)
+	local function pair(into: Pair, name: string, b: Mesh.Builder, g: Mesh.Builder, of: string?)
 		left += 2
 		task.spawn(function()
-			into.body = b:build({ name = name, smooth = 32 })
+			into.body = b:build({ name = name, smooth = 32, of = of })
 			left -= 1
 		end)
 		task.spawn(function()
@@ -213,7 +225,15 @@ function Shapes.build(): { house: { Pair }, lamp: Pair, yard: Pair, green: Pair,
 	local trees = Mesh.new()
 	green(trees)
 	trees:shade({ low = 0.72, high = 1.08, under = 0.3, grain = 0.05 })
+	Ground.lay(trees)
+	Ground.wet(trees)
+	Ground.grow(trees)
 	pair(out.green, "YardGreen", trees, Mesh.new())
+	local water, far = Mesh.new(), Mesh.new()
+	Ground.water(water)
+	pair(out.water, "YardWater", water, Mesh.new(), "sweet")
+	Ground.far(far)
+	pair(out.far, "YardHills", far, Mesh.new())
 	-- the same tree as on the hill road, with the same leaves
 	left += 1
 	task.spawn(function()
@@ -231,6 +251,8 @@ function Shapes.build(): { house: { Pair }, lamp: Pair, yard: Pair, green: Pair,
 	end
 	return out
 end
+
+Shapes.CHIMNEY = at(DepotPlan.LOU) * ang(0, pi, 0) * cf(10, 23.2, -6)
 
 -- the houses round the yard: which one, where, and how it is turned
 Shapes.HOUSES = {} :: { { n: number, at: CFrame } }

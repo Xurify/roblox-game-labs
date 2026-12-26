@@ -189,6 +189,15 @@ local WHOLE = {
 	Yard = function()
 		local folder = fake.make("Folder")
 		local bus = { model = fake.make("Model") }
+		-- three copies of our own bus stand there
+		for name, fn in { ["client/Bus/Shell"] = "build", ["client/Bus/Inside"] = "new" } do
+			local ok, why = pcall(function()
+				fake.req(name)[fn](bus.model)
+			end)
+			if not ok then
+				print("no " .. name .. ": " .. tostring(why))
+			end
+		end
 		local yard = fake.req("client/Depot").new({ parent = folder, bus = bus })
 		yard:build()
 		local back = fake.req("shared/DepotPlan").ORIGIN:Inverse()
@@ -198,6 +207,11 @@ local WHOLE = {
 			end
 		end
 		all(yard.model)
+		local Plan = fake.req("shared/DepotPlan")
+		for bus = 1, 3 do
+			local eye = back * Plan.before(bus, 1) * R.CFrame.new(0, 5, 0)
+			print("one appears at", eye.Position, "and looks along", eye.LookVector)
+		end
 	end,
 }
 if WHOLE[STOP] then

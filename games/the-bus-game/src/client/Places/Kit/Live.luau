@@ -10,6 +10,7 @@ local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Town = require(ReplicatedStorage.Shared.Town)
 local TripTypes = require(ReplicatedStorage.Shared.TripTypes)
 local Mesh = require(Client.Kit.Mesh)
+local Smoke = require(Client.Kit.Smoke)
 local Craft = require(script.Parent.Craft)
 local House = require(script.Parent.House)
 local Surface = require(script.Parent.Parent.Parent.Kit.Surface)
@@ -176,30 +177,7 @@ function Live.gather(self: Live)
 	self:adapt()
 end
 function Live.smoke(self: Live, at: Vector3, k: number?): ParticleEmitter
-	local e = Instance.new("ParticleEmitter")
-	local q = k or 1
-	e.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	e.Color = ColorSequence.new(Color3.fromRGB(255, 232, 206), Color3.fromRGB(206, 190, 206))
-	e.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.7 * q),
-		NumberSequenceKeypoint.new(0.4, 2.6 * q),
-		NumberSequenceKeypoint.new(1, 5.4 * q),
-	})
-	e.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.12, 0.55),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	e.Lifetime = NumberRange.new(4, 6)
-	e.Rate = 2.6
-	e.Speed = NumberRange.new(2.2, 3.2)
-	e.SpreadAngle = Vector2.new(9, 9)
-	e.Acceleration = v3(0.5, 0.25, 0.9)
-	e.Rotation = NumberRange.new(0, 360)
-	e.RotSpeed = NumberRange.new(-14, 14)
-	e.LightEmission, e.LightInfluence = 0.1, 0.8
-	e.Parent = dot(self, at)
-	return e
+	return Smoke.new(dot(self, at), k)
 end
 
 -- the front door: hinge at `at`, the leaf goes along +x and opens into the house

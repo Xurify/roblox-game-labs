@@ -213,6 +213,13 @@ Drawn with our own code, at least three rounds each. What was weakest, and what 
 
 **Decide it:** `bash scripts/photos.sh looktarget 230 scripts/play/photos/looktarget.luau`, some four minutes: five spots in every version at the same moment. Then `lookall` for one picture of every place.
 
+## The second round, place by place (26 December 2026)
+Each place was drawn from where a player really stands, before and after: `docs/pictures/look-target/two-*.jpg`. The light in them is that of the drawing code. **Nobody has seen any of it in Roblox.**
+
+| Place | The three weakest things | Now | Cost |
+|---|---|---|---|
+| depot yard ([picture](pictures/look-target/two-yard.jpg)) | one bare colour for a ground; walls, trees and lamps stand on it without a join; nothing behind the houses | two rows of worn slabs from the gate to the buses, puddles, flagstones and a lamp at Lou's door, smoke from the chimney; grass and ivy at the walls, fallen leaves; two rows of hills | 2 parts, 1 % more triangles |
+
 ## How we judge
 Pictures from real play, not from arranged corners. Transitions as a sheet of 12 frames. Somebody who knows nothing of the game looks at them next to these:
 - `E:\t3-worktrees\roblox-game-labs\carpet-mockups\games\dont-touch-the-carpet\mockups\1-title.jpg` and `5-bell.jpg` (light, one strong idea)
