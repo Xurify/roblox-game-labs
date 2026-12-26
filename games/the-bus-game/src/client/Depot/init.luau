@@ -2,7 +2,7 @@
 --[[ Depot: the yard where groups come together, as a player sees it: three copies of our bus, people, and what one can do there.
 The server (server/Lobby) decides everything; here only wishes are sent.
   local d = Depot.new({ kit, bus, crew, ask, signs })
-  d:build()          yields the first time: eleven bakes, the rest are copies
+  d:build()          yields the first time: fourteen bakes, the rest are copies
   d:show(on)         puts the yard there, or away
   d:hear(data)       { buses, people } or { no = "full" | "shut" | "leaving" } or { refused = true }
   d:step(dt)         once per frame ]]
@@ -18,6 +18,7 @@ local Words = require(ReplicatedStorage.Shared.Words)
 local Carve = require(script.Parent.Road.Kit.Carve)
 local Stones = require(script.Parent.Road.Kit.Stones)
 local Hands = require(script.Parent.Hands)
+local Smoke = require(script.Parent.Kit.Smoke)
 local Surface = require(script.Parent.Kit.Surface)
 local Pictures = require(script.Parent.Ui.Pictures)
 local Stages = require(script.Parent.Ui.Stages)
@@ -148,6 +149,12 @@ function Depot.build(self: Depot)
 		local ground = DepotPlan.ORIGIN * cf(0, DepotPlan.GROUND, 0)
 		put(folder, made.yard, ground)
 		put(folder, made.green, ground)
+		for _, pair in { made.water, made.far } do
+			if pair.body then
+				pair.body.CastShadow = false
+			end
+			put(folder, pair, ground)
+		end
 		for i, q in DepotPlan.TREES do
 			put(folder, made.tree, ground * cf(q + v3(0, 0.5, 0)) * CFrame.Angles(0, i * 2.3, 0))
 		end
@@ -159,6 +166,10 @@ function Depot.build(self: Depot)
 			light(folder, ground * cf(at + v3(0, 9.4, 0)), 30, 1.3)
 		end
 		light(folder, DepotPlan.LOU * cf(0, 9, -6), 26, 1.1)
+		-- Lou has the stove on
+		local chimney = Carve.part(folder, Vector3.one * 0.2, ground * Shapes.CHIMNEY, Color3.new(1, 1, 1))
+		chimney.Transparency, chimney.CastShadow = 1, false
+		Smoke.new(chimney, 0.9)
 		local X, Z0, Z1 = DepotPlan.X, DepotPlan.Z0, DepotPlan.Z1
 		local floor = Carve.part(
 			folder,

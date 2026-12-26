@@ -303,6 +303,7 @@ function Fox.jobs(look: number): { [string]: Shape.Job }
 				local b = Mesh.new()
 				local s = Dress.body(b, TRUNK, o)
 				-- the strap of the bag, from one shoulder across the belly to the other hip
+				local strap = #b.p
 				Shape.strap(
 					b,
 					Dress.way(s, {
@@ -321,6 +322,7 @@ function Fox.jobs(look: number): { [string]: Shape.Job }
 					0.03,
 					BAGS[l[2]]
 				)
+				Shape.plain(b, strap)
 				b:shade({ low = 0.88, high = 1.05, grain = 0.03, under = 0.2 })
 				-- the collar is its own: one roll of soft wool
 				local wool = #b.p

@@ -25,7 +25,7 @@ Or all views of `docs/pictures/look-target` at once, about 10 s:
     lune run scripts/outside/world hill.js HILL 480 School    # HILL LOW RIVER SKY or NONE; the stop is optional
     node scripts/outside/world.mjs hill.js <folder with three.min.js> <folder for the pictures> hill- '{"seat":[[-3,7,-16],[0,6,-90],70]}'
 
-The real `Road` lays the landscape 480 studs into a leg, the real `Places` carve the stop: a file of `Places/Spots`, a family (`fam_03`), `Workshop`, `Station`, `Hall` or `Yard`. It prints the triangles of the largest shape: the engine refused 17,000.
+The real `Road` lays the landscape 480 studs into a leg, the real `Places` carve the stop: a file of `Places/Spots`, a family (`fam_03`), `Workshop`, `Station`, `Hall` or `Yard`. `NONE 0 bus:boat`, `trouble:tree`, `danger:otherbus:6` draw our bus and what happens to it. It prints the triangles of the largest shape: the engine refused 17,000.
 
 ## Every kid, painted and real
 

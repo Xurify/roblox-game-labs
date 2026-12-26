@@ -358,8 +358,11 @@ function Shape.plain(b: Mesh.Builder, from: number, to: number?)
 		b.u[i] = Shape.SPOT
 	end
 end
+-- a design that belongs to a character, not the grain of its cloth: Kit/Surface draws it in every version
+local DESIGNED = { plaid = "tartan", stripe = "striped" }
 function Shape.wear(b: Mesh.Builder, name: string, cloth: string, uv: number?): BasePart?
-	return Shape.bake(b, { smooth = 75, of = "wool", name = name, uv = uv or 1.4 }, Shape.cloth(cloth))
+	local of = DESIGNED[cloth] or "wool"
+	return Shape.bake(b, { smooth = 75, of = of, name = name, uv = uv or 1.4 }, Shape.cloth(cloth))
 end
 
 -- ---------------------------------------------------------------- small parts of a costume

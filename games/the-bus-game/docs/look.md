@@ -156,6 +156,12 @@ The owner, 25 December 2026: the game shall look like the mock-ups. Pictures: [`
 - **Against it:** the roughness map alone gave white spots here, and we do not know why. C brings all three maps, as the tiles and slabs of `Road/Skins` do. That a wholly see-through map behaves like a half see-through one is not shown anywhere.
 - In a ViewportFrame painted colours do not always show ([forum, 2026](https://devforum.roblox.com/t/viewport-issues-with-vertex-color/4433191)), so mirror and portraits take the skin off (`Surface.bare`).
 
+**Read again as a stranger, against the documentation of 26 December 2026: C stays, still about 75 %.**
+- For it: Roblox staff call it "cheap to tint the underlying body color by vertex color" ([forum, 2021](https://devforum.roblox.com/t/surfaceappearence-colormap-does-not-respect-baked-vertex-colors/985602)); that is what C relies on. `CreateSurfaceAppearanceAsync` takes the maps we give it, and a map that is left out is simply "not applied" ([reference](https://create.roblox.com/docs/reference/engine/classes/AssetService)), so nothing becomes metal. White in a roughness map is the roughest.
+- Against it, and unchanged: nobody shows a wholly see-through map, and one [feature request](https://devforum.roblox.com/t/vertex-coloring-support-for-surfaceappearance/3981469) says vertex colours have "no effect" on a `SurfaceAppearance`; the same person found later that they do come through where the map is see-through.
+- [One bug makes Overlay white](https://devforum.roblox.com/t/surfaceappearance-with-local-rbxasset-textures-renders-transparentwhite-when-resamplemode-is-pixelated/5003914): `rbxasset://` pictures with `ResampleMode = Pixelated`. We use neither.
+- Read in the diff of pull request 74: every call that can fail lies in a `pcall`, no wait is without a limit (4 s and 6 s), nothing is built in every frame.
+
 **If C is wrong, take B**, then D. B has no pattern one sees, but it is a little less matt and, by its picture, about a quarter darker than plaster.
 
 **The built-in materials, measured** in Roblox's own pictures ([list of their maps](https://create.roblox.com/docs/parts/materials#base-materials)), 420 pixels each:
@@ -170,9 +176,17 @@ The owner, 25 December 2026: the game shall look like the mock-ups. Pictures: [`
 | Fabric | 6.9 % | 0.7 % | 0.89 | 27 |
 | Wood | 11.9 % | 2.1 % | 0.63 | 17 |
 
-**What it costs.** The number of drawn parts is the same in all versions. C: four pictures of 16 x 16 for the whole game, 4 KB, and one small object in every mesh that wears it. B and D: nothing. All three save about 3.3 MB of pictures that are no longer painted at the start (brush strokes 1 MB, knit, fur, waxed cloth, threads, leaves).
+**What it costs.** The number of drawn parts is the same in all versions. C: six small pictures of 16 x 16 for the whole game, 6 KB, the tartan and the stripes (1 MB, in every version), and one small object in every mesh that wears it. B and D: nothing. All three save about 3.3 MB of pictures that are no longer painted at the start (brush strokes 1 MB, knit, fur, waxed cloth, threads, leaves).
 
-**Keep a pattern:** floorboards, cobbles, slabs, brick, the grass beside the road, painted pictures (quilt, runner, curtains, drawings). **Lost theirs:** walls, ceilings, counters, coats, hats, fur, seats, tree tops, the white and yellow of the bus. With the knit the woven tartans of Arthur's dressing gown and Marge's skirt went as well; stripes that are painted into the shape stay.
+**Keep a pattern:** floorboards, cobbles, slabs, brick, the grass beside the road, painted pictures (quilt, runner, curtains, drawings). **Lost theirs:** walls, ceilings, counters, coats, hats, fur, seats, tree tops, the white and yellow of the bus.
+
+**Tartans and stripes are no grain** (26 December 2026). `Surface.woven()` guarded both, so the plaid coats of the kids, Marge's skirt and Arthur's dressing gown had gone plain. All places that ask it, and what they are now:
+
+| Off: grain | On: designed for somebody |
+|---|---|
+| `Art.weave`, `Paints.weave`, `Weave.cloth`, `DepotThings` (threads), `Paints.brush` (strokes), `Animals` (hair), `Coat` (wax), `Carve.dress` (felt, enamel), `Weave.leaves`, `Held` (knit), `Shape.cloth`: knit, cord, leather, fur | `Shape.cloth`: `plaid` and `stripe` |
+
+They are kinds of their own now, `tartan` and `striped`. In C the dark ink lies in the colour map of their own matt skin, see-through between the lines, so one picture does for every coat and nothing wears two skins. That is the half see-through case somebody has shown to work, so it is surer than the rest of C. In B and D, and in the mirror and the portraits, the same drawing is a nearly white picture on the shape. Two drawings, each twice, 256 x 256: 1 MB. `tests/tartan.spec.luau` builds every figure and holds it.
 
 ## Light like the mock-up
 `src/shared/Sim/SoftLight.luau`, on by default. Dark brown was black for three reasons: violet light in the shadow, contrast added twice (landscape and `Moments/Mood`), and few strong lamps.
@@ -204,6 +218,24 @@ Drawn with our own code, at least three rounds each. What was weakest, and what 
 **Left on purpose:** the title picture and the pictures of the stage screen: they are mock-ups already. Shapes of kids, grown-ups, paws, balloon, storm bear and Lantern Fish: beside the mock-ups only their surface was different.
 
 **Decide it:** `bash scripts/photos.sh looktarget 230 scripts/play/photos/looktarget.luau`, some four minutes: five spots in every version at the same moment. Then `lookall` for one picture of every place.
+
+## The second round, place by place (26 December 2026)
+Each place was drawn from where a player really stands, before and after: `docs/pictures/look-target/two-*.jpg`. The light in them is that of the drawing code. **Nobody has seen any of it in Roblox.**
+
+| Place | The three weakest things | Now | Cost |
+|---|---|---|---|
+| tartans and stripes ([picture](pictures/look-target/two-tartan.jpg)) | gone with the knit | back, see "One place for every surface" | 1 MB |
+| depot yard ([picture](pictures/look-target/two-yard.jpg)) | one bare colour for a ground; walls, trees and lamps stand on it without a join; nothing behind the houses | two rows of worn slabs from the gate to the buses, puddles, flagstones and a lamp at Lou's door, smoke from the chimney; grass and ivy at the walls, fallen leaves; two rows of hills | 3 parts, one of them only for the smoke, 1 % more triangles |
+| tree crowns, everywhere ([picture](pictures/look-target/two-crowns.jpg)) | dark underneath, where one looks from the road; small leaves in all directions like crumbs | an eighth darker below and no more, in a cool tone; two larger leaves lie on each ball | 1 % fewer triangles |
+| low streets ([picture](pictures/look-target/two-low.jpg)) | the foot of the houses nearly black; every window dark; an empty pavement | a lighter foot; six more windows with light; the light of a low window lies on the stones before it | the same |
+| hill road, river, sky stage | nothing that disturbs: looked at from the seat and both sides | left as they are, only the crowns changed | |
+| school, homes, shelter, rescue, dock ([school](pictures/look-target/two-school.jpg), [rescue](pictures/look-target/two-rescue.jpg)) | the large trees one stands under were nearly black, with yellow crumbs | no single leaves on the underside, and it is an eighth darker than the middle and no more; the houses are good and stay | 1 to 4 % fewer triangles |
+| troubles ([picture](pictures/look-target/two-fallen-tree.jpg)): tree, mud, tyre, boil, lamps, door | the crown of the fallen tree was dark, with a fringe of small leaves; the other five are good | clean balls in their own colours | 1 % fewer triangles |
+| Other Bus ([picture](pictures/look-target/two-other-bus.jpg)) | a black hole in the shape of a bus | night blue, one sees its rounded body, wheel and mirror before its lamps go on | the same |
+| bus with floats, submarine parts, balloon, upgrades | the red and cream beads, periscope, horns and spare wheel are clear from far and near | left as they are | |
+| Hitchhiker and Tapper ([picture](pictures/look-target/two-strangers.jpg)) | human faces, white in the eyes, a moustache, a finger like a bone | an old llama aunt and a greyhound gentleman with bead eyes, in the same coats and hats, with the same manners | 8 % and 19 % more triangles in these two figures, below 1 % of a scene |
+| crew, Lana and her family, Nikita, Lou, Marge, Benno, Arthur Cole; paws and things in the hand; copycat, roof, sunny day | nothing that disturbs | left as they are, only tartans and stripes came back | |
+| dock, deep water, storm, its bear and the inside of it, Lantern Fish | dock and what swims in the deep hold up. Storm, bear and fish are painted pictures, which this drawing tool cannot show | left as they are; judged only by older photographs in `docs/pictures/storm` and `dive` | |
 
 ## How we judge
 Pictures from real play, not from arranged corners. Transitions as a sheet of 12 frames. Somebody who knows nothing of the game looks at them next to these:

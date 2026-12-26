@@ -123,4 +123,62 @@ return function(t, ctx)
 			t.ok(Words.has("ui_yard_" .. why), why)
 		end
 	end)
+
+	-- the real ground, as the yard lays it
+	local fake = require("../scripts/start/fake")(1280, 760, { world = true })
+	fake.replace["client/Kit/Pace"] = function()
+		return { rest = function() end, fast = true }
+	end
+	local Mesh, Ground = fake.req("client/Kit/Mesh"), fake.req("client/Depot/Ground")
+	local function laid(name)
+		local b = Mesh.new()
+		Ground[name](b)
+		return b
+	end
+	t.test("whatever lies flat in the yard looks up, and no puddle has a stone, a tree or a lamp in it", function()
+		for _, name in { "lay", "wet", "water" } do
+			local b, flat = laid(name), 0
+			for i = 1, #b.f, 3 do
+				local p, q, r = b.p[b.f[i]], b.p[b.f[i + 1]], b.p[b.f[i + 2]]
+				local n = (q - p):Cross(r - p)
+				if n.Magnitude > 0.01 and math.abs(n.Unit.Y) > 0.99 and p.Y > 0 then
+					flat += 1
+					t.ok(n.Y > 0, `{name}: a face looks down, nobody would see it`)
+				end
+			end
+			t.ok(flat > 60, `{name}: {flat} flat faces`)
+		end
+		local water, n = laid("water"), 0
+		for _, p in laid("lay").p do
+			for _, q in water.p do
+				t.ok((V(p.X, 0, p.Z) - V(q.X, 0, q.Z)).Magnitude > 0.4, "a stone in the puddle")
+			end
+			n += 1
+		end
+		t.ok(n > 300, "no stones")
+		for _, q in water.p do
+			for _, at in Plan.TREES do
+				t.ok((V(at.X, 0, at.Z) - V(q.X, 0, q.Z)).Magnitude > 3.5, "a tree in the puddle")
+			end
+			for _, at in Plan.LAMPS do
+				t.ok((V(at.X, 0, at.Z) - V(q.X, 0, q.Z)).Magnitude > 1.5, "a lamp in the puddle")
+			end
+		end
+	end)
+
+	t.test("two slabs never lie on each other: they would flicker", function()
+		local b, tops = laid("lay"), {}
+		for i = 1, #b.p, 8 do
+			-- a slab is eight corners, top and foot in turn; pebbles come last
+			if math.abs(b.p[i].Y - 0.1) < 1e-3 and math.abs(b.p[i + 1].Y + 0.05) < 1e-3 then
+				table.insert(tops, (b.p[i] + b.p[i + 4]) / 2)
+			end
+		end
+		t.ok(#tops > 60, `{#tops} slabs`)
+		for i, p in tops do
+			for k = i + 1, #tops do
+				t.ok((p - tops[k]).Magnitude > 1.7, `slab {i} lies on slab {k}`)
+			end
+		end
+	end)
 end

@@ -21,7 +21,7 @@ local function files(dir, fn)
 	end
 end
 
--- the real Kit/Surface. o: { refuse = the engine gives no picture, never = it never answers, attributes = of ReplicatedStorage }
+-- the real Kit/Surface. o: { refuse = the engine gives no picture, coarse = none that is larger than 16, never = it never answers, attributes = of ReplicatedStorage }
 local function engine(o)
 	local w = { now = 0, warned = {}, images = {}, sleeping = {}, skins = 0, changed = {} }
 	local attributes = o.attributes or {}
@@ -48,6 +48,9 @@ local function engine(o)
 	end
 	local function skin(maps)
 		local s = { ClassName = "SurfaceAppearance", maps = maps }
+		function s:IsA(c)
+			return c == "SurfaceAppearance"
+		end
 		function s:Clone()
 			local q = skin(self.maps)
 			q.Name, q.AlphaMode = self.Name, self.AlphaMode
@@ -56,7 +59,7 @@ local function engine(o)
 				__newindex = function(t, k, v)
 					if k == "Parent" then
 						v.kids[t] = true
-						q.on = v
+						q.on, q.Parent = v, v
 					else
 						q[k] = v
 					end
@@ -72,7 +75,7 @@ local function engine(o)
 	end
 	local assets = {
 		CreateEditableImage = function(_, spec)
-			if o.refuse then
+			if o.refuse or (o.coarse and spec.Size.X > 16) then
 				return nil
 			end
 			local image = { size = spec.Size }
@@ -150,6 +153,7 @@ local function engine(o)
 			Enum = R.Enum,
 			Vector2 = R.Vector2,
 			Content = {
+				none = "none",
 				fromObject = function(x)
 					return x
 				end,
@@ -287,7 +291,75 @@ return function(t)
 		local q = w.part("MeshPart")
 		w.Surface.put(q, "wood")
 		t.eq(worn(q).maps, skin.maps, "each part has pictures of its own")
-		t.eq(#w.images, 4, "more pictures than needed")
+		local large, all = 0, 0
+		for _, image in w.images do
+			large += if image.size.X > 16 then 1 else 0
+			all += image.size.X * image.size.Y * 4
+		end
+		t.eq(large, 4, "large pictures: two drawings, each once see-through and once white")
+		t.ok(all < 1.1e6, `{all} bytes of pictures`)
+	end)
+
+	t.test("a coat with a tartan wears it in every version, and never two skins", function()
+		-- the darkest and the lightest place of the picture, as light from 0 to 1; a skin shows the coat where it is see-through
+		local function range(image, see)
+			local lo, hi = 1, 0
+			for i = 0, image.size.X * image.size.Y - 1 do
+				local x = buffer.readu32(image.pixels, i * 4)
+				local k = if see then 1 - x // 0x1000000 / 255 else (x % 256) / 255
+				lo, hi = math.min(lo, k), math.max(hi, k)
+			end
+			return lo, hi
+		end
+		for _, version in { "B", "C", "D" } do
+			for _, kind in { "tartan", "striped" } do
+				local w = engine({ attributes = { SurfaceVersion = version } })
+				w.go(1)
+				local p = w.part("MeshPart")
+				w.Surface.put(p, kind)
+				local skin = worn(p)
+				t.eq(skin ~= nil, version == "C", `{kind} in {version}: a skin`)
+				t.eq(p.TextureContent ~= nil, version ~= "C", `{kind} in {version}: a picture beside the skin`)
+				local lo, hi = range(if skin then skin.maps.ColorMap else p.TextureContent, skin ~= nil)
+				t.eq(hi, 1, `{kind} in {version}: no place keeps the colour of the coat`)
+				t.ok(lo < 0.75, `{kind} in {version}: nothing is drawn`)
+				if skin then
+					t.eq(buffer.readu32(skin.maps.RoughnessMap.pixels, 0), 0xFFFFFFFF, "not matte")
+				end
+				-- the same shape may be plain on somebody else (Kit/Mesh copies it)
+				w.Surface.put(p, "wool")
+				t.eq(p.TextureContent, if version == "C" then nil else "none", "the drawing stays on wool")
+			end
+		end
+	end)
+
+	t.test("in the mirror a tartan is a picture, because the skin comes off there", function()
+		local w = engine({})
+		w.go(1)
+		local p = w.part("MeshPart")
+		w.Surface.put(p, "tartan")
+		local skin = worn(p)
+		skin.Parent = p
+		w.Surface.bare({
+			GetDescendants = function()
+				return { skin }
+			end,
+			DescendantAdded = { Connect = function() end },
+		})
+		t.eq(worn(p), nil, "the skin is still on")
+		t.ok(p.TextureContent, "the coat is plain")
+	end)
+
+	t.test("no memory for the drawings: only the coats are plain, everything keeps its skin", function()
+		local w = engine({ coarse = true })
+		w.go(1)
+		t.ok(#w.warned > 0, "nobody hears of it")
+		local wall, coat = w.part("MeshPart"), w.part("MeshPart")
+		w.Surface.put(wall, "paint")
+		w.Surface.put(coat, "tartan")
+		t.ok(worn(wall), "the wall lost its skin")
+		t.eq(worn(coat), nil)
+		t.eq(coat.Material.Name, "Cardboard")
 	end)
 
 	t.test("a lamp that goes on loses its skin and gets it back", function()

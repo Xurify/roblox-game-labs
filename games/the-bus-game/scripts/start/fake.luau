@@ -456,6 +456,11 @@ return function(W, H, o)
 				function r:NextInteger(a, b)
 					return math.floor(self:NextNumber(a, b + 0.999))
 				end
+				function r:NextUnitVector()
+					local y, a = self:NextNumber(-1, 1), self:NextNumber(0, math.pi * 2)
+					local q = math.sqrt(1 - y * y)
+					return R.Vector3.new(math.cos(a) * q, y, math.sin(a) * q)
+				end
 				return r
 			end,
 		},
