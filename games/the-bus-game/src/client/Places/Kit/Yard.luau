@@ -3,6 +3,7 @@
 --[[ Yard: everything around a house. Ground, paving, fences, trees, lamps, neighbours and the hills far behind.
 The same frame as House: x to the right, y up from the ground, z towards the bus; the kerb is at z = 15. ]]
 local Client = script.Parent.Parent.Parent
+local Trees = require(Client.Kit.Tree)
 local Leaf = require(Client.Kit.Leaf)
 local Mesh = require(Client.Kit.Mesh)
 local Carve = require(Client.Road.Kit.Carve)
@@ -163,43 +164,23 @@ function Yard.stones(s: Set, points: { Vector3 }, wide: number, tone: Color3?)
 end
 
 -- ---------------------------------------------------------------- what grows
--- a clump of leaves: a dark rough ball that is covered with single leaves, like scales, each a little lifted
-function Yard.clump(b: B, at: Vector3, size: Vector3, col: Color3, leaves: number, seed: number, detail: number?)
-	local from = #b.p + 1
-	-- from the road one looks at the shadow side of a crown: its colour has to carry through that
-	col = vary(col, 1.16)
-	b:blob(size * 0.94, detail or 2, cf(at) * ang(0, seed, 0), vary(col, 0.95), Mesh.rough(0.08, 1.9, seed))
-	local r0 = (size.X + size.Y + size.Z) / 6
-	local long = math.clamp(4.1 * r0 / math.sqrt(math.max(leaves, 1)), 0.32, 0.72)
-	for i = 1, leaves do
-		-- evenly over the ball, a little shaken
-		local u = 1 - (i - 0.5) / leaves * 1.94 + (hash(i, seed) - 0.5) * 0.08
-		if u < -0.35 then
-			break -- below, a leaf that catches the light is a yellow crumb on a dark ball
-		end
-		local t = i * 2.39996 + (hash(seed + 3, i) - 0.5) * 0.5
-		local r = math.sqrt(math.max(0, 1 - u * u))
-		local d = v3(r * cos(t), u, r * sin(t))
-		local down = v3(0, -1, 0) + d * d.Y
-		if down.Magnitude < 0.2 then
-			down = v3(cos(i), 0, sin(i))
-		end
-		down = down.Unit
-		local side = d:Cross(down)
-		local twist = (hash(i, 4) - 0.5) * 1.3
-		local out = (down * cos(twist) + side * sin(twist) + d * (0.16 + hash(i, 9) * 0.3)).Unit
-		local wide = out:Cross(d).Unit
-		local p = at + d * size / 2 * (0.93 + hash(i, 8) * 0.12)
-		local l = long * (0.8 + hash(i, 5) * 0.5)
-		local k = vary(col, 0.95 + hash(i, 6) * 0.1)
-		local a = b:vert(p - out * l * 0.5, vary(k, 0.93))
-		local m1 = b:vert(p + wide * l * 0.36 + d * 0.03, k)
-		local m2 = b:vert(p - wide * l * 0.36 + d * 0.03, k)
-		local e = b:vert(p + out * l * 0.62 + d * 0.1, vary(k, 1.05))
-		Carve.tri(b, a, m1, m2, d)
-		Carve.tri(b, m1, e, m2, d)
+-- a clump of leaves. leaves: how many single ones it may have; three hang on one stem (Kit/Tree)
+function Yard.clump(b: B, at: Vector3, size: Vector3, col: Color3, leaves: number, seed: number, _: number?)
+	Yard.crown(b, { { at = at, size = size } }, col, leaves, seed)
+end
+export type Lump = Trees.Lump
+-- several clumps that know of each other: no leaf inside a neighbour, a cool fold where two meet
+function Yard.crown(b: B, lumps: { Trees.Lump }, col: Color3, leaves: number, seed: number)
+	local size: number = 0
+	for _, l in lumps do
+		size += (l.size.X * l.size.Y + l.size.X * l.size.Z + l.size.Y * l.size.Z) / 3 / #lumps
 	end
-	Leaf.paint(b, from, at, size.Y / 2)
+	-- from the road one looks at the shadow side of a crown: its colour has to carry through that
+	Trees.crown(b, lumps, {
+		col = vary(col, 1.1),
+		seed = seed % 50,
+		leaf = math.clamp(math.sqrt(size * math.pi / 0.62 / (leaves / 4 + 22)), 0.4, 2.6),
+	})
 end
 
 export type Tree = {
@@ -217,53 +198,52 @@ function Yard.tree(s: Set, at: Vector3, o: Tree?)
 	local seed = q.seed or 1
 	local tall, wide = q.tall or 11, q.wide or 9
 	local col = q.col or c(124, 158, 62)
-	local bark = q.bark or c(132, 92, 72)
+	local bark = q.bark or c(150, 110, 94)
 	local lean = v3((hash(seed, 1) - 0.5) * 2.4, 0, (hash(seed, 2) - 0.5) * 2)
 	local w = Craft.new()
 	local top = v3(0, tall * 0.62, 0) + lean
-	w:tube(
-		Mesh.curve({ v3(0, -0.6, 0), v3(0.1, tall * 0.24, 0), v3(-lean.X * 0.4, tall * 0.44, lean.Z * 0.3), top }, 4),
+	local k = tall / 12
+	Trees.trunk(
+		w,
+		Mesh.curve({ v3(0, -0.6, 0), v3(0.1, tall * 0.2, 0), v3(-lean.X * 0.4, tall * 0.42, lean.Z * 0.3), top }, 3),
 		function(t)
-			return (0.62 + 0.55 * (1 - t) ^ 6) * (1 - t * 0.45) * tall / 12
+			return (0.86 - t * 0.44) * k
 		end,
 		9,
-		bark
+		bark,
+		{ seed = seed % 9, foot = 1.4 }
 	)
 	for i = 0, 3 do
 		local a = i * 1.7 + seed
 		local from = v3(0, tall * (0.36 + i * 0.05), 0) + lean * 0.3
-		w:tube(
+		Trees.limb(
+			w,
 			Mesh.curve({
 				from,
 				from + v3(cos(a) * wide * 0.16, tall * 0.12, sin(a) * wide * 0.16),
 				from + v3(cos(a) * wide * 0.32, tall * 0.3, sin(a) * wide * 0.32),
-			}, 3),
-			function(t)
-				return (0.3 - t * 0.18) * tall / 12
-			end,
-			6,
+			}, 2),
+			0.36 * k,
+			0.16 * k,
 			bark
 		)
 	end
-	w:shade({ low = 0.72, high = 1.05, under = 0.2, grain = 0.2 })
 	s:lay("wood", w, cf(at))
 	local b = Craft.new()
+	local lumps: { Trees.Lump } = {}
 	for i = 0, 8 do
 		local ring = if i < 5 then 0 elseif i < 8 then 1 else 2
 		local a = (if ring == 0 then i / 5 else (i - 5) / 3 + 0.1) * 2 * pi + seed
 		local r = wide * ({ 0.33, 0.2, 0 })[ring + 1] * (0.86 + hash(seed, i + 7) * 0.3)
-		local size = wide * ({ 0.46, 0.46, 0.42 })[ring + 1] * (0.86 + hash(i, seed) * 0.3)
-		Yard.clump(
-			b,
-			top + v3(cos(a) * r, (({ 0.02, 0.2, 0.34 })[ring + 1] + (hash(seed, i) - 0.5) * 0.08) * tall, sin(a) * r),
-			v3(size, size * 0.82, size),
-			vary(col, 0.94 + hash(i, seed + 2) * 0.14),
-			q.leaves or 110,
-			seed * 7 + i,
-			2
-		)
+		local size = wide * ({ 0.48, 0.48, 0.44 })[ring + 1] * (0.86 + hash(i, seed) * 0.3)
+		lumps[i + 1] = {
+			at = top
+				+ v3(cos(a) * r, (({ 0.02, 0.2, 0.34 })[ring + 1] + (hash(seed, i) - 0.5) * 0.08) * tall, sin(a) * r),
+			size = v3(size, size * 0.86, size),
+			col = vary(col, 1.1 * (0.96 + hash(i, seed + 2) * 0.08)),
+		}
 	end
-	b:shade({ low = 0.92, high = 1.1, under = 0.05, grain = 0.04 })
+	Yard.crown(b, lumps, col, q.leaves or 110, seed)
 	s:lay("leaf", b, cf(at))
 	local fruit = q.fruit
 	if fruit then
@@ -281,19 +261,17 @@ end
 function Yard.bush(s: Set, at: Vector3, r: number, col: Color3?, bloom: Color3?, seed: number?)
 	local q = seed or 1
 	local b = Craft.new()
+	local lumps: { Trees.Lump } = {}
+	local tone = col or c(104, 146, 66)
 	for i = 0, 2 do
 		local a = i * 2.1 + q
-		Yard.clump(
-			b,
-			v3(cos(a) * r * 0.45, r * 0.42, sin(a) * r * 0.4),
-			v3(r * 1.3, r * 1.15, r * 1.2),
-			vary(col or c(104, 146, 66), 0.9 + i * 0.08),
-			72,
-			q + i,
-			1
-		)
+		lumps[i + 1] = {
+			at = v3(cos(a) * r * 0.45, r * 0.42, sin(a) * r * 0.4),
+			size = v3(r * 1.35, r * 1.2, r * 1.25),
+			col = vary(tone, 1.1 * (0.95 + i * 0.05)),
+		}
 	end
-	b:shade({ low = 0.78, high = 1.08, under = 0.16, grain = 0.05 })
+	Yard.crown(b, lumps, tone, 72, q)
 	s:lay("leaf", b, cf(at))
 	if bloom then
 		local f = Craft.new()

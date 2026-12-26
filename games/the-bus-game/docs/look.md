@@ -313,3 +313,36 @@ The trunks in the [photograph](pictures/look-95/2-storm-trees.jpg) measure 9, 6,
 It counts in all four landscapes and not under water, in the fog or in the hall. In the drawn avenue nearly black fell from 20.3 % of the picture to 0.1 %, and the middle brightness rose from 70 to 83 of 255; the same street in the evening has 142.
 
 **The drawing tool has the real light now.** `LIGHT=evening` or `LIGHT=storm` before `scripts/outside/world` takes sun, sky, exposure, contrast and saturation from the real `Road/Look`. Two factors (0.6 for the sky, 1 for the sun) were fitted to grass and trunks of the photographs; the black posts come out as black as in Roblox. Fog and sky are only two colours picked from the photographs. Pale things in the evening sun are too bright in it.
+
+## Trees have leaves (26 December 2026)
+**Nobody has seen this in Roblox yet.** Drawn before and after: [near and far](pictures/look-95/drawn/trees.jpg), [at the stops](pictures/look-95/drawn/trees-places.jpg).
+
+One module makes every trunk and crown: `Kit/Tree`.
+- **Crown:** a few large lumps, covered with sprigs of three broad leaves that hang over each other like tiles. All point down and outwards. The three tones of `Kit/Leaf` go by where a leaf looks, and it gets cooler and darker where two lumps meet, so from far one still sees lumps. Neighbouring leaves differ by 4 % at most: more were crumbs.
+- **Trunk:** bent, a foot that runs out into roots, a warm side and a plum side, a few strokes as wide as one side of it. The wood is a third lighter. No grain.
+- **Limit:** a mesh of leaves keeps under 9,000 triangles (`tests/tree.spec.luau`): the engine refused 14,000.
+
+Tried on the way: leaves that looked inwards (one saw only bare balls with a fringe), and three pointed leaves of the same shape (a hedgehog from near; the middle one is round now).
+
+| Looked at | |
+|---|---|
+| `Road/Hill/Green`: tree, apple tree, poplar, bush, hedge; `Scenes`: lime, oak; `Street`: the house in the tree | new |
+| River and sky stage (they use `Green`), `Sky/Things.shrub` | new |
+| `Places/Kit/Yard`: tree, bush, clump, so every home and stop; school oak, rescue tree; station and workshop | new |
+| `Depot`: the tree in the yard and the ivy on its walls; ivy on `Kit/Homes`; `Stops/ShelterCarve` | new |
+| `Trouble/Tree`: leaves new, its bark with moss was good and stays | half |
+| `Low/Things`: the bare tree, only its trunk and limbs, a lighter plum | new |
+| trees on the far hills (`Green.knoll`, `Far`, `Valley`, `Yard` behind the houses) | left: more than 80 studs away, one soft ball with three tones |
+| `Trouble/Lamps`: the small branch | left, it is a twig |
+
+| Triangles | before | now |
+|---|---|---|
+| tree, apple tree | 12,432 and 13,712 | 4,362 and 5,538 |
+| poplar, bush | 13,146 and 11,256 | 6,000 and 3,304 |
+| lime, oak | 8,538 and 14,688 | 8,760 and 8,868 |
+| hill, 480 studs into a leg | 2,075,077 in 666 parts | 1,731,247 in 666 parts |
+| river | 800,122 | 587,472 |
+| sky stage | 882,568 | 925,496 (4.9 % more: the shrubs of the islands) |
+| school, rescue, shelter, dock, first home | 2.16 to 2.23 million | 1.81 to 1.88 million |
+
+No pictures, so no memory for them. No scene has more parts than before; a stop has up to two fewer.

@@ -8,7 +8,7 @@ local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local House = require(Kit.House)
 
-local Green = require(script.Parent.Green)
+local Tree = require(script.Parent.Parent.Parent.Kit.Tree)
 
 local Scenes = {}
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
@@ -206,62 +206,27 @@ end
 -- the old oak on the square: a bench all round, a swing, lanterns in its branches
 function Scenes.oak(): (B, B)
 	local b, lit = Mesh.new(), Mesh.new()
-	local rng = Random.new(6)
-	local bark = c(120, 80, 70)
-	b:tube(Mesh.curve({ v3(0, -1, 0), v3(0.4, 5, 0), v3(-0.6, 13, 0.4), v3(0, 20, 0) }, 4), function(t)
-		return 3 - t * 1.4
-	end, 11, bark)
-	for i = 0, 6 do
-		local a = i / 7 * pi * 2
-		b:tube(
-			{ v3(cos(a) * 5.4, -0.8, sin(a) * 5.4), v3(cos(a) * 2.6, 0.8, sin(a) * 2.6), v3(0, 4.6, 0) },
-			0.8,
-			6,
-			bark
-		)
-	end
+	local bark = c(146, 104, 94)
+	Tree.trunk(b, Mesh.curve({ v3(0, -1, 0), v3(0.5, 4, 0), v3(-0.6, 12, 0.4), v3(0, 20, 0) }, 4), function(t)
+		return 2.9 - t * 1.4
+	end, 14, bark, { roots = 6, foot = 1.1, seed = 3 })
 	local leaf = c(236, 172, 62)
 	local tips: { Vector3 } = {}
 	for i = 0, 6 do
 		local a = i / 7 * pi * 2 + 0.3
 		local out = v3(cos(a) * 13, 19 + (i % 3) * 2.4, sin(a) * 13)
-		b:tube(Mesh.curve({ v3(0, 12, 0), v3(cos(a) * 6, 15.6, sin(a) * 6), out }, 4), function(t)
-			return 1.3 - t * 0.8
-		end, 7, bark)
+		Tree.limb(b, Mesh.curve({ v3(0, 12, 0), v3(cos(a) * 6, 15.6, sin(a) * 6), out }, 4), 1.3, 0.5, bark, 7)
 		tips[i + 1] = out
 	end
 	table.insert(tips, v3(0, 27, 0))
 	table.insert(tips, v3(5, 26, -5))
 	table.insert(tips, v3(-5, 25.6, 5))
+	local lumps: { Tree.Lump } = {}
 	for i, p in tips do
 		local r = 6.6 + (i % 3) * 0.7
-		b:blob(v3(r * 1.8, r * 1.4, r * 1.8), 1, cf(p + v3(0, 1.4, 0)), tone(leaf, 0.7), Mesh.rough(0.1, 2, i))
-		for k = 1, 11 do
-			local y = 1 - (k - 0.5) / 11 * 1.7
-			local f, a = math.sqrt(math.max(0, 1 - y * y)), k * 2.4 + i
-			b:blob(
-				v3(r, r * 0.8, r) * 0.72,
-				1,
-				cf(p + v3(cos(a) * f * r, y * r * 0.7 + 1.4, sin(a) * f * r) * 0.84),
-				tone(leaf, 0.82 + (y + 1) * 0.15 + (k % 3) * 0.05)
-			)
-			for _ = 1, 4 do
-				local way = (v3(cos(a) * f, y * 0.7, sin(a) * f) + v3(
-					rng:NextNumber(-0.8, 0.8),
-					rng:NextNumber(-0.6, 0.8),
-					rng:NextNumber(-0.8, 0.8)
-				)).Unit
-				Green.sprig(
-					b,
-					p + v3(0, 1.4, 0) + way * r * 1.12,
-					way,
-					rng:NextNumber(1.1, 1.8),
-					tone(leaf, 1.05 + y * 0.12),
-					rng
-				)
-			end
-		end
+		lumps[i] = { at = p + v3(0, 1.4, 0), size = v3(2.3, 1.72, 2.3) * r, col = tone(leaf, 0.97 + (i % 3) * 0.03) }
 	end
+	Tree.crown(b, lumps, { col = leaf, seed = 6, leaf = 3.3 })
 	for i = 0, 11 do
 		local a = i / 12 * pi * 2
 		b:box(v3(3.1, 0.4, 1.7), 0.1, ang(0, a, 0) * cf(0, 1.9, 5.7), c(206, 134, 88))
@@ -280,7 +245,6 @@ function Scenes.oak(): (B, B)
 			lit:blob(v3(1.2, 1.5, 1.2), 1, cf(p + v3(0, -7.4, 0)), WHITE)
 		end
 	end
-	b:shade({ low = 0.66, high = 1.08, grain = 0.04, tint = c(130, 70, 100) })
 	return b, lit
 end
 -- round paving with a pump, for the square
@@ -311,14 +275,31 @@ end
 function Scenes.lime(seed: number, col: Color3): B
 	local b = Mesh.new()
 	local rng = Random.new(seed)
-	local bark = c(126, 88, 76)
-	local bend = rng:NextNumber(-1, 1)
-	b:tube(Mesh.curve({ v3(0, -2, 0), v3(bend, 10, 0), v3(-0.8, 22, bend), v3(-3, 33, 0) }, 4), function(t)
-		return 1.7 - t * 0.9
-	end, 9, bark)
+	local bark = c(148, 110, 100)
+	local bend = rng:NextNumber(0.8, 1.6) * (if seed % 2 == 0 then 1 else -1)
+	Tree.trunk(
+		b,
+		Mesh.curve(
+			{ v3(0, -2, 0), v3(-bend * 0.4, 5, 0), v3(bend, 14, 0.4), v3(-0.8, 24, bend * 0.6), v3(-3, 34, 0) },
+			3
+		),
+		function(t)
+			return 1.55 - t * 0.85
+		end,
+		10,
+		bark,
+		{ seed = seed, foot = 1.4 }
+	)
 	for _, q in { { -10, 33, 3 }, { 6, 34, -4 }, { -6, 36, -7 }, { 2, 37, 7 } } do
-		b:tube(Mesh.curve({ v3(-0.6, 22, 0), v3(q[1] * 0.4, 28, q[3] * 0.4), v3(q[1], q[2], q[3]) }, 3), 0.55, 6, bark)
+		Tree.limb(
+			b,
+			Mesh.curve({ v3(-0.8, 23, bend * 0.5), v3(q[1] * 0.4, 28.6, q[3] * 0.4), v3(q[1], q[2], q[3]) }, 3),
+			0.72,
+			0.34,
+			bark
+		)
 	end
+	local lumps: { Tree.Lump } = {}
 	for i, q in
 		{
 			{ -12, 36, 3, 7.4 },
@@ -327,30 +308,13 @@ function Scenes.lime(seed: number, col: Color3): B
 			{ 1, 39, 7, 7.4 },
 			{ -9, 41, -1, 6.4 },
 			{ 8, 33, 4, 5.6 },
+			{ -4, 41, 3, 7 },
 		}
 	do
-		local p, r = v3(q[1], q[2], q[3]), q[4]
-		b:blob(v3(r * 1.8, r * 1.3, r * 1.8), 1, cf(p), tone(col, 0.66), Mesh.rough(0.1, 2, i))
-		for k = 1, 13 do
-			local y = 1 - (k - 0.5) / 13 * 1.9
-			local f, a = math.sqrt(math.max(0, 1 - y * y)), k * 2.4 + i
-			b:blob(
-				v3(r, r * 0.8, r) * 0.6,
-				1,
-				cf(p + v3(cos(a) * f * r, y * r * 0.68, sin(a) * f * r) * 0.86),
-				tone(col, 0.8 + (y + 1) * 0.14 + rng:NextNumber(-0.06, 0.08))
-			)
-			for _ = 1, 4 do
-				local way = (v3(cos(a) * f, y * 0.7, sin(a) * f) + v3(
-					rng:NextNumber(-0.8, 0.8),
-					rng:NextNumber(-0.6, 0.8),
-					rng:NextNumber(-0.8, 0.8)
-				)).Unit
-				Green.sprig(b, p + way * r * 1.06, way, rng:NextNumber(1.2, 2), tone(col, 1.05 + y * 0.12), rng)
-			end
-		end
+		lumps[i] =
+			{ at = v3(q[1], q[2], q[3]), size = v3(2.2, 1.6, 2.2) * q[4], col = tone(col, 0.97 + (i % 3) * 0.03) }
 	end
-	b:shade({ low = 0.7, high = 1.06, grain = 0.04, tint = c(130, 70, 100) })
+	Tree.crown(b, lumps, { col = col, seed = seed, leaf = 2 })
 	return b
 end
 

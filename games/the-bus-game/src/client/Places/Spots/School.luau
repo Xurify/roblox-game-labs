@@ -23,7 +23,7 @@ type B = Craft.B
 
 local WALL, TRIM, IRON = c(104, 146, 138), c(240, 226, 198), c(54, 68, 74)
 local TILES = { c(190, 100, 66), c(172, 86, 62), c(204, 116, 72), c(158, 80, 66) }
-local BARK, LEAF = c(122, 88, 72), c(190, 132, 56)
+local BARK, LEAF = c(150, 112, 96), c(200, 140, 60)
 local BRASS = c(226, 168, 84)
 local FRONT = -30 -- the front wall
 local BACK = v3(0, 0, -8) -- the oak and the hut are carved for a front wall at -22, and stand so much further back
@@ -91,7 +91,7 @@ function Spot.oak(s: Set)
 		limb({ top, top + v3(0, 8, 5), v3(-12, 34, -4), v3(-9, 40, 2) }, 1.4)
 		-- a branch that has been cut, a hole with a rim
 		limb({ ROOT + v3(2.6, 9, 2), ROOT + v3(4.6, 10.6, 3.4) }, 1)
-	end, nil, { low = 0.7, high = 1.02, under = 0.28, grain = 0.22 })
+	end, nil, { low = 0.88, high = 1.04, under = 0.2, grain = 0.03 })
 	-- the crown
 	local b = Craft.new()
 	local list = {
@@ -116,20 +116,19 @@ function Spot.oak(s: Set)
 		{ -30, 37, -16, 9 },
 		{ -1, 35, 1, 8 },
 	}
+	local lumps: { Yard.Lump } = {}
 	for i, q in list do
-		Craft.rest()
 		local t = hash(i, 3)
-		Yard.clump(
-			b,
-			v3(q[1], q[2], q[3]),
-			v3(q[4], q[4] * 0.64, q[4]) * 1.3,
-			LEAF:Lerp(if t > 0.6 then c(206, 104, 54) elseif t > 0.3 then c(214, 164, 70) else c(140, 142, 66), 0.55),
-			240,
-			i * 5 + 3,
-			1
-		)
+		lumps[i] = {
+			at = v3(q[1], q[2], q[3]),
+			size = v3(q[4], q[4] * 0.64, q[4]) * 1.3,
+			col = LEAF:Lerp(
+				if t > 0.6 then c(206, 104, 54) elseif t > 0.3 then c(214, 164, 70) else c(140, 142, 66),
+				0.4
+			),
+		}
 	end
-	b:shade({ low = 1, high = 1.08, under = 0, grain = 0.04 })
+	Yard.crown(b, lumps, LEAF, 150, 3)
 	s:lay("leaf", b)
 	-- the hut in the fork
 	Block.new(s, cf(-23.6, 23.4, -9.4) * ang(0, 0.24, 0.03), {

@@ -5,7 +5,7 @@ so that a saw that goes from left to right cuts through it. Built around the sta
 Two of them: an oak with an owl in a nightcap, and a white birch that has come down from the other side, with washing on the
 trunk and a squirrel that has saved nothing but its lamp.
   Tree.new(kit, box, seed) -> t: set(done, busy, pair), open(), step(dt, frame), destroy() ]]
-local Leaf = require(script.Parent.Parent.Kit.Leaf)
+local Crowns = require(script.Parent.Parent.Kit.Tree)
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
 local Road = script.Parent.Parent.Road
 local Carve = require(Road.Kit.Carve)
@@ -324,44 +324,12 @@ local function crownHalf(): (B, { Vector3 })
 	return b, tips
 end
 -- the same leaves as the trees of the hill: a body, tufts on it, a few leaves that lie on them
-local function clump(b: B, at: Vector3, r: number, col: Color3, n: number, rng: Random)
-	local from = #b.p + 1
-	b:blob(
-		v3(r * 1.7, r * 1.45, r * 1.7),
-		2,
-		cf(at),
-		Homes.tone(col, if birch then 0.84 else 0.8),
-		Mesh.rough(0.08, 2, at.X)
-	)
-	for i = 1, n do
-		local y = 1 - (i - 0.5) / n * 1.8
-		local flat = math.sqrt(math.max(0, 1 - y * y))
-		local a = i * 2.39996
-		local p = at + v3(cos(a) * flat, y * 0.86, sin(a) * flat) * r * 0.82
-		local size = r * rng:NextNumber(0.55, 0.8)
-		if p.Y < GROUND + 0.2 then
-			continue
-		end
-		b:blob(
-			v3(size, size * 0.86, size),
-			1,
-			cf(p) * ang(a, i, 0),
-			Homes.tone(col, (if birch then 0.92 else 0.9) + 0.16 * (y + 1) / 2 + rng:NextNumber(-0.04, 0.05))
-		)
-		-- as on the standing trees: two leaves that lie on the ball. Six small ones on each were crumbs
-		for _ = 1, 2 do
-			local out = (rng:NextUnitVector() + (p - at).Unit + v3(0, 0.3, 0)).Unit
-			Green.leaf(
-				b,
-				p + out * size * 0.47,
-				out,
-				out:Cross(rng:NextUnitVector()),
-				rng:NextNumber(0.6, 0.95),
-				Homes.tone(col, 1.02)
-			)
-		end
-	end
-	Leaf.paint(b, from, at, r * 0.8)
+local function clump(b: B, at: Vector3, r: number, col: Color3, rng: Random)
+	local seed = rng:NextInteger(1, 40)
+	Crowns.crown(b, {
+		{ at = at, size = v3(2, 1.7, 2) * r },
+		{ at = at + rng:NextUnitVector() * v3(1, 0.3, 1) * r * 0.75, size = v3(1.4, 1.2, 1.4) * r },
+	}, { col = col, seed = seed, leaf = 1.35 })
 end
 -- one mesh holds no more than 60,000 normals, and the whole crown has more: it comes in handfuls
 local HANDFUL = 9
@@ -373,9 +341,9 @@ local function leaves(tips: { Vector3 }): { B }
 			table.insert(list, Mesh.new())
 		end
 		local r = rng:NextNumber(2.2, 3.4)
-		clump(list[#list], v3(p.X, math.max(p.Y, GROUND + r * 0.4), p.Z), r, LEAF[i % #LEAF + 1], 8, rng)
+		clump(list[#list], v3(p.X, math.max(p.Y, GROUND + r * 0.4), p.Z), r, LEAF[i % #LEAF + 1], rng)
 	end
-	clump(list[#list], CUT + DIR * 18 + v3(0, 1, 0), 4.6, LEAF[2], 14, rng)
+	clump(list[#list], CUT + DIR * 18 + v3(0, 1, 0), 4.6, LEAF[2], rng)
 	for _, b in list do
 		b:shade(
 			if birch

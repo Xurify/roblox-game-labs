@@ -6,6 +6,7 @@ local Kit = script.Parent.Parent.Kit
 local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local House = require(Kit.House)
+local Tree = require(script.Parent.Parent.Parent.Kit.Tree)
 
 local Street = {}
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
@@ -316,16 +317,25 @@ local function tree(): H
 	House.roof(h, cf(0, 17, 0.4) * ang(0, pi / 2, 0), 9, 18.6, 8, roof, wall)
 	flanks(h, 8, { 5, 13 }, c(84, 128, 84))
 	-- trunk, branches, crown
-	local bark = c(126, 84, 70)
-	b:tube(Mesh.curve({ v3(-1, 8, -2), v3(-1.4, 20, -2), v3(0.6, 30, -1.4), v3(0.2, 38, -1) }, 5), function(t)
-		return 2.7 - t * 1.3
-	end, 10, bark)
+	local bark = c(148, 108, 96)
+	Tree.limb(
+		b,
+		Mesh.curve({ v3(-1, 8, -2), v3(-1.4, 20, -2), v3(0.6, 30, -1.4), v3(0.2, 38, -1) }, 4),
+		2.7,
+		1.4,
+		bark,
+		11
+	)
 	for _, q in { { 9, 34, 2 }, { -9.4, 32, 1 }, { 3, 37, 7 }, { -3, 36, -8 } } do
-		b:tube(Mesh.curve({ v3(0, 27, -1.4), v3(q[1] * 0.5, 30, q[3] * 0.5), v3(q[1], q[2], q[3]) }, 4), function(t)
-			return 1.1 - t * 0.6
-		end, 7, bark)
+		Tree.limb(
+			b,
+			Mesh.curve({ v3(0, 27, -1.4), v3(q[1] * 0.5, 30, q[3] * 0.5), v3(q[1], q[2], q[3]) }, 3),
+			1.1,
+			0.5,
+			bark
+		)
 	end
-	local leaf = c(226, 142, 58)
+	local lumps: { Tree.Lump } = {}
 	for i, q in
 		{
 			{ 0, 42, 0, 9 },
@@ -337,19 +347,9 @@ local function tree(): H
 			{ 6, 43.6, -3, 5.8 },
 		}
 	do
-		local at, r = v3(q[1], q[2], q[3]), q[4]
-		b:blob(Vector3.one * r * 1.7, 1, cf(at), tone(leaf, 0.72), Mesh.rough(0.1, 2, i))
-		for k = 1, 9 do
-			local y = 1 - (k - 0.5) / 9 * 1.7
-			local f, a = math.sqrt(math.max(0, 1 - y * y)), k * 2.4 + i
-			b:blob(
-				Vector3.one * r * 0.74,
-				1,
-				cf(at + v3(cos(a) * f, y * 0.9, sin(a) * f) * r * 0.78),
-				tone(leaf, 0.86 + (y + 1) * 0.14 + (k % 3) * 0.05)
-			)
-		end
+		lumps[i] = { at = v3(q[1], q[2], q[3]), size = v3(2.2, 2, 2.2) * q[4] }
 	end
+	Tree.crown(b, lumps, { col = c(226, 142, 58), seed = 5, leaf = 1.7 })
 	-- somebody small lives up there
 	local hut = cf(8.6, 28.4, 4.4) * ang(0, 0.1, 0.05)
 	b:box(v3(6, 0.4, 5.6), 0.08, hut * cf(0, -2.2, 0), WOOD)

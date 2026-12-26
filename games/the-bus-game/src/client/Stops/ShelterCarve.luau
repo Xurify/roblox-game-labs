@@ -11,6 +11,7 @@ local Carve = require(Road.Kit.Carve)
 local Paint = require(Road.Kit.Paint)
 local Pools = require(Road.Pools)
 local Green = require(script.Parent.ShelterGreen)
+local Tree = require(script.Parent.Parent.Kit.Tree)
 
 local Make = {}
 local v3, v2, cf, ang = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
@@ -396,29 +397,14 @@ end
 -- ---------------------------------------------------------------- what grows (grass: ShelterGreen)
 function Make.tree(): Mesh.Builder
 	local b = Mesh.new()
-	local BARK = c(116, 82, 78)
+	local BARK = c(146, 108, 104)
 	-- the wind always comes from the same side
-	b:tube(Mesh.curve({ v3(0, -0.6, 0), v3(-0.6, 4, 0.3), v3(0.6, 8.6, 0), v3(-1.4, 13, -0.6) }, 5), function(t)
-		return 1.15 - t * 0.75
-	end, 10, BARK)
-	b:tube(Mesh.curve({ v3(0.2, 6.6, 0), v3(2.4, 8.6, 1), v3(3.2, 11, 2) }, 4), 0.34, 7, BARK)
-	b:tube(Mesh.curve({ v3(0.4, 8, 0), v3(-3, 9.6, -0.6), v3(-6.4, 10, -1) }, 4), 0.3, 7, BARK)
-	for i = 0, 3 do
-		local a = i / 4 * 2 * pi + 0.4
-		b:tube(
-			Mesh.curve({
-				v3(cos(a) * 0.7, 0.8, sin(a) * 0.7),
-				v3(cos(a) * 1.8, 0.2, sin(a) * 1.8),
-				v3(cos(a) * 3, -0.3, sin(a) * 3),
-			}, 3),
-			0.34,
-			6,
-			BARK
-		)
-	end
-	-- a dark heart, and over it leaves that lie like tiles: they make the edge and catch the light
-	local HEART, LEAF = c(50, 104, 112), { c(96, 172, 142), c(126, 196, 148), c(76, 146, 138), c(160, 214, 150) }
-	local rng = Random.new(3)
+	Tree.trunk(b, Mesh.curve({ v3(0, -0.6, 0), v3(-0.6, 4, 0.3), v3(0.6, 8.6, 0), v3(-1.4, 13, -0.6) }, 4), function(t)
+		return 1.15 - t * 0.7
+	end, 10, BARK, { seed = 3, foot = 1.8 })
+	Tree.limb(b, Mesh.curve({ v3(0.2, 6.6, 0), v3(2.4, 8.6, 1), v3(3.2, 11, 2) }, 3), 0.46, 0.24, BARK)
+	Tree.limb(b, Mesh.curve({ v3(0.4, 8, 0), v3(-3, 9.6, -0.6), v3(-6.4, 10, -1) }, 3), 0.42, 0.2, BARK)
+	local lumps: { Tree.Lump } = {}
 	for i, q in
 		{
 			{ -1.4, 15.4, -0.4, 9 },
@@ -432,26 +418,9 @@ function Make.tree(): Mesh.Builder
 			{ 1.6, 17.6, -0.6, 5.4 },
 		}
 	do
-		local mid, size = v3(q[1], q[2], q[3]), v3(q[4] * 1.15, q[4] * 0.8, q[4]) / 2
-		b:blob(size * 1.86, 2, cf(mid), HEART, Mesh.rough(0.08, 2, i * 3))
-		for k = 1, math.floor(q[4] * q[4] * 3.4) do
-			local dir = rng:NextUnitVector()
-			if dir.Y > -0.55 then
-				local p = mid + dir * size * rng:NextNumber(0.94, 1.08)
-				-- hangs a little, points outwards
-				local out = (dir * v3(1, 0.5, 1) - v3(0, 0.35, 0)).Unit
-				local side = out:Cross(Vector3.yAxis).Unit * rng:NextNumber(0.34, 0.6)
-				local long = out * rng:NextNumber(0.9, 1.5)
-				local face = (dir + v3(0, 0.6, 0)).Unit
-				local col = LEAF[k % 4 + 1]:Lerp(HEART, math.clamp(0.3 - dir.Y * 0.5, 0, 0.7))
-				local foot, tip = b:vert(p - long * 0.5, col:Lerp(HEART, 0.4)), b:vert(p + long * 0.6 - face * 0.1, col)
-				local l, r = b:vert(p - side + face * 0.05, col), b:vert(p + side + face * 0.05, col)
-				Carve.tri(b, foot, l, tip, face)
-				Carve.tri(b, foot, r, tip, face)
-			end
-		end
+		lumps[i] = { at = v3(q[1], q[2], q[3]), size = v3(q[4] * 1.15, q[4] * 0.8, q[4]) }
 	end
-	b:shade({ low = 0.8, high = 1.1, under = 0.1, grain = 0.12, tint = c(20, 34, 96) })
+	Tree.crown(b, lumps, { col = c(112, 178, 144), seed = 3, leaf = 1.05 })
 	return b
 end
 

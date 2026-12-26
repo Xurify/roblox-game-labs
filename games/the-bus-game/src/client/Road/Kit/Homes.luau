@@ -4,6 +4,7 @@
 Every function gives a builder for what is painted, and a second one for what glows. ]]
 local Mesh = require(script.Parent.Mesh)
 local Carve = require(script.Parent.Carve)
+local Tree = require(script.Parent.Parent.Parent.Kit.Tree)
 
 local Homes = {}
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
@@ -137,17 +138,9 @@ function Homes.house(o: Plan): (Carve.Builder, Carve.Builder)
 				end
 				-- ivy climbs up from a corner
 				if i == 1 and (o.seed + s) % 2 == 0 then
-					for k = 1, 34 do
-						local t = k / 34
-						local up = t * 13
-						local wide = 3.4 * (1 - t * 0.7)
-						b:blob(
-							v3(0.8, 1.3, 1.3) * rng:NextNumber(0.7, 1.25),
-							1,
-							cf(s * (w / 2 + 0.2), up, -o.d / 2 + 1 + rng:NextNumber(0, wide)),
-							tone(c(120, 140, 66), rng:NextNumber(0.7, 1.15))
-						)
-					end
+					Tree.ivy(b, cf(s * (w / 2 + 0.05), 0, -o.d / 2 + 2.6) * ang(0, s * pi / 2, 0), 13.6, function(t)
+						return 2.2 * (1 - t * 0.75)
+					end, c(120, 140, 66), 0.85, o.seed)
 				end
 			end
 		end

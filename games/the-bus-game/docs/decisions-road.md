@@ -39,3 +39,9 @@
 | The signs at the fork are 18 and 14 wide, stand 52 in front of the bus, and the light of the lamps in the air ends before them | The first ones could not be read from the wheel, the mirror covered them, and the beam washed out the word "Depot" | measured by us in the whole game, the last change in the picture `fork.jpg` | they look big from outside |
 | No sound in this part | The sound builder owns all numbers of recorded sounds | | the bell, the door and the rain are silent until then |
 | No words except the two signs at the fork and the sign over the windscreen | The owner's rule | the owner's words | |
+
+## Trees (26 December 2026)
+| Choice | Why | Strength | Against it |
+|---|---|---|---|
+| Crowns are lumps covered with broad leaves that hang like tiles | From near the poplar was a heap of balls ([photograph](pictures/look-95/3-street.jpg)) | owner: dislikes glossy blobs; drawn, not seen in Roblox | leaves have straight edges from very near |
+| Trunks are painted in a few broad strokes, one side warm, one plum | They were black posts in the storm | owner's brief; drawn | **Guess:** pale in the full evening sun |

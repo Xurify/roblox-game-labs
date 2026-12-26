@@ -6,6 +6,7 @@ local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local Homes = require(Kit.Homes)
 local Leaf = require(script.Parent.Parent.Parent.Kit.Leaf)
+local Tree = require(script.Parent.Parent.Parent.Kit.Tree)
 
 local Green = {}
 local v3, cf, ang, v2 = Vector3.new, CFrame.new, CFrame.Angles, Vector2.new
@@ -18,7 +19,7 @@ type B = Carve.Builder
 Green.GRASS = c(146, 158, 70)
 Green.STRAW = c(206, 178, 86)
 local GRASS, STRAW = Green.GRASS, Green.STRAW
-local BARK = c(112, 76, 64)
+local BARK = c(146, 106, 94)
 local STONE = c(204, 180, 160)
 Green.LEAVES = { c(226, 138, 52), c(238, 184, 70), c(204, 84, 56), c(142, 156, 62) }
 
@@ -48,90 +49,88 @@ function Green.leaf(b: B, at: Vector3, up: Vector3, along: Vector3, long: number
 	b:quad(ids[4], ids[3], ids[2], ids[1])
 end
 
--- a ball of leaves: many small tufts on a round body, lit from above
-local function crown(b: B, at: Vector3, r: Vector3, n: number, col: Color3, rng: Random)
-	local from = #b.p + 1
-	b:blob(r * 1.75, 2, cf(at), tone(col, 0.8), Mesh.rough(0.08, 2, rng:NextNumber(0, 9)))
-	for i = 1, n do
-		-- spread evenly round the ball
-		local y = 1 - (i - 0.5) / n * 1.75
-		local flat = math.sqrt(math.max(0, 1 - y * y))
-		local a = i * 2.39996 + rng:NextNumber(-0.2, 0.2)
-		local p = at + v3(cos(a) * flat * r.X, y * r.Y, sin(a) * flat * r.Z) * 0.62
-		local size = (r.X + r.Y) * 0.5 * rng:NextNumber(0.86, 1.04)
-		b:blob(
-			v3(size, size * 0.86, size),
-			2,
-			cf(p) * ang(rng:NextNumber(0, 3), a, 0),
-			tone(col, 0.94 + rng:NextNumber(-0.05, 0.07))
-		)
-		-- two large leaves that lie on the ball and stand over its edge. Four small ones, in all directions, were dark crumbs
-		for _ = 1, 2 do
-			local out = (v3(rng:NextNumber(-1, 1), rng:NextNumber(-0.2, 1), rng:NextNumber(-1, 1)) + (p - at).Unit).Unit
-			local along = out:Cross(v3(rng:NextNumber(-1, 1), 1, rng:NextNumber(-1, 1)))
-			Green.leaf(b, p + out * size * 0.47, out, along, rng:NextNumber(0.7, 1), tone(col, 1.05))
-		end
-	end
-	Leaf.paint(b, from, at, r.Y * 1.05)
-end
-
 function Green.tree(seed: number, col: Color3, apples: boolean): B
 	local b = Mesh.new()
 	local rng = Random.new(seed)
-	local bend = rng:NextNumber(-1.2, 1.2)
-	b:tube(Mesh.curve({ v3(0, -1, 0), v3(bend * 0.4, 3, 0.2), v3(bend, 6.4, 0), v3(bend * 0.6, 9, 0) }, 3), function(t)
-		return 1.05 - t * 0.55
-	end, 8, BARK)
-	for i = 0, 3 do
-		local a = i / 4 * pi * 2 + 0.4
-		b:tube(
-			{ v3(cos(a) * 1.7, -0.6, sin(a) * 1.7), v3(cos(a) * 0.7, 0.7, sin(a) * 0.7), v3(0, 2, 0) },
-			0.34,
-			5,
+	local bend = rng:NextNumber(0.7, 1.3) * (if seed % 2 == 0 then 1 else -1)
+	Tree.trunk(
+		b,
+		Mesh.curve({ v3(0, -1, 0), v3(-bend * 0.3, 2.6, 0.2), v3(bend * 0.5, 6, 0.1), v3(bend, 9, 0) }, 3),
+		function(t)
+			return 0.86 - t * 0.42
+		end,
+		9,
+		BARK,
+		{ seed = seed }
+	)
+	for _, s in { -1, 1 } do
+		Tree.limb(
+			b,
+			Mesh.curve({ v3(bend * 0.5, 5.2, 0), v3(bend + s * 1.5, 6.9, 0.3 * s), v3(bend + s * 3, 8.8, 0.8 * s) }, 2),
+			0.42,
+			0.22,
 			BARK
 		)
 	end
-	for _, s in { -1, 1 } do
-		b:tube({ v3(bend, 5.6, 0), v3(bend + s * 2.4, 8, 0.6 * s) }, 0.36, 5, BARK)
-	end
-	crown(b, v3(bend, 11.5, 0), v3(4.6, 4, 4.4), 16, col, rng)
-	crown(b, v3(bend - 3.2, 9, 1), v3(3, 2.5, 2.8), 9, tone(col, 0.94), rng)
-	crown(b, v3(bend + 3.1, 9.4, -0.8), v3(3.1, 2.7, 2.9), 9, tone(col, 1.04), rng)
+	-- one large lump, four round it: enough for an uneven edge
+	local k = rng:NextNumber(0, 1)
+	Tree.crown(b, {
+		{ at = v3(bend, 12, 0), size = v3(8.6, 7.6, 8.2) },
+		{ at = v3(bend - 3.5, 9.8, 1 - k), size = v3(6.4, 5.2, 6.2), col = tone(col, 0.97) },
+		{ at = v3(bend + 3.4, 10.4, k - 1), size = v3(6.6, 5.6, 6), col = tone(col, 1.03) },
+		{ at = v3(bend + 0.6 - k, 9.8, 3.2), size = v3(5.6, 4.6, 4.8) },
+		{ at = v3(bend - 0.4 + k, 10.2, -3.2), size = v3(5.8, 5, 4.8) },
+	}, { col = col, seed = seed, leaf = 1.15 })
 	if apples then
 		for i = 1, 16 do
-			local a, y = i * 2.4, rng:NextNumber(-0.9, 0.5)
+			local a, y = i * 2.4, rng:NextNumber(-0.7, 0.4)
 			local f = math.sqrt(1 - y * y)
-			b:blob(Vector3.one * 0.95, 1, cf(bend + cos(a) * f * 6.1, 10.6 + y * 4.4, sin(a) * f * 5), c(214, 52, 44))
+			b:blob(Vector3.one * 0.95, 1, cf(bend + cos(a) * f * 6, 10.8 + y * 4, sin(a) * f * 5), c(214, 52, 44))
 		end
 	end
-	b:shade({ low = 0.92, high = 1.12, under = 0.06, grain = 0.04, tint = c(150, 84, 90) })
 	return b
 end
 
 function Green.poplar(seed: number, col: Color3): B
 	local b = Mesh.new()
-	local rng = Random.new(seed)
-	b:tube({ v3(0, -1, 0), v3(0.1, 4, 0), v3(0, 9, 0) }, 0.7, 7, BARK)
-	crown(b, v3(0, 13, 0), v3(3.1, 9, 3.1), 26, col, rng)
-	crown(b, v3(0.2, 23, 0), v3(1.9, 6, 1.9), 12, tone(col, 1.06), rng)
-	b:shade({ low = 0.92, high = 1.12, under = 0.06, grain = 0.04, tint = c(150, 84, 90) })
+	Tree.trunk(b, { v3(0, -1, 0), v3(0.05, 0.6, 0), v3(0.15, 2.4, 0), v3(0, 5, 0), v3(0, 9, 0) }, function(t)
+		return 0.78 - t * 0.2
+	end, 8, BARK, { seed = seed, roots = 4, foot = 1.1 })
+	-- a flame, not a pile: tall lumps that lean against each other
+	local s = seed * 1.7
+	local lumps: { Tree.Lump } =
+		{ { at = v3(0, 13.5, 0), size = v3(6, 18.5, 6) }, { at = v3(0.2, 23.4, 0), size = v3(3.7, 12, 3.7) } }
+	for i = 0, 6 do
+		local a, up = i * 2.4 + s, i / 6
+		local r = 1.9 - up * 0.9
+		table.insert(lumps, {
+			at = v3(cos(a) * r, 7.4 + up * 13.6, sin(a) * r),
+			size = v3(4.1 - up * 1.1, 8.4 - up * 1.4, 4.1 - up * 1.1),
+			col = tone(col, 0.97 + (i % 3) * 0.03),
+		})
+	end
+	Tree.crown(b, lumps, { col = col, seed = seed, leaf = 1.05 })
 	return b
 end
 
 function Green.bush(seed: number, col: Color3, dots: Color3?): B
 	local b = Mesh.new()
 	local rng = Random.new(seed)
+	local lumps: { Tree.Lump } = {}
 	for i = -1, 1 do
-		crown(b, v3(i * 2.1, 1.1 + (1 - math.abs(i)) * 0.4, rng:NextNumber(-0.3, 0.3)), v3(1.7, 1.5, 1.5), 9, col, rng)
+		table.insert(lumps, {
+			at = v3(i * 1.9, 1 + (1 - math.abs(i)) * 0.5, rng:NextNumber(-0.4, 0.4)),
+			size = v3(3.4, 3.1 - math.abs(i + 0.3) * 0.5, 3),
+		})
 	end
+	Tree.crown(b, lumps, { col = col, seed = seed, leaf = 0.72 })
 	if dots then
 		for _ = 1, 18 do
-			local x = rng:NextNumber(-3.4, 3.4)
+			local x = rng:NextNumber(-3.2, 3.2)
 			local z = (if rng:NextNumber() < 0.5 then -1 else 1) * rng:NextNumber(0.9, 1.5)
 			b:blob(Vector3.one * 0.5, 1, cf(x, rng:NextNumber(0.9, 2.5), z), dots)
 		end
 	end
-	b:shade({ low = 0.6, high = 1.08, grain = 0.05, tint = c(120, 70, 110) })
 	return b
 end
 
@@ -326,11 +325,12 @@ function Green.border(seed: number, kind: string): B
 		if kind == "wall" then
 			b:add(Green.wall(seed + s), cf(0, -0.5, s * 6))
 		elseif kind == "hedge" then
+			local lumps: { Tree.Lump } = {}
 			for i = 0, 3 do
 				local z = s * 6 - 4.6 + i * 3.05
-				b:blob(v3(2.6, 4, 3.6), 2, cf(0, 1.1, z), c(116, 138, 66), Mesh.rough(0.1, 3, seed + i))
-				b:blob(v3(2, 1.6, 2.8), 1, cf(0.1, 2.5, z + 0.8), c(150, 164, 76), Mesh.rough(0.1, 3, i))
+				lumps[i + 1] = { at = v3(0, 1.2 + (i % 2) * 0.25, z), size = v3(2.9, 4.2, 4) }
 			end
+			Tree.crown(b, lumps, { col = c(126, 146, 70), seed = seed, leaf = 0.95 })
 		else
 			b:add(Green.fence(seed + s, if kind == "white" then c(250, 236, 208) else c(196, 134, 92)), cf(0, 0, s * 6))
 		end
