@@ -12,7 +12,7 @@ local c = Color3.fromRGB
 local pi, cos, sin, clamp = math.pi, math.cos, math.sin, math.clamp
 local WHITE = Color3.new(1, 1, 1)
 local STONE, CREAM = c(150, 152, 178), c(238, 222, 196)
-local WOOD, IRON = c(104, 70, 62), c(58, 60, 92)
+local WOOD, IRON = c(104, 70, 62), c(84, 86, 126)
 local PANE = c(44, 60, 110)
 
 local function tone(col: Color3, k: number): Color3
@@ -278,7 +278,6 @@ end
 function Homes.lampPost(): (Carve.Builder, Carve.Builder)
 	local b, g = Mesh.new(), Mesh.new()
 	-- eight flat sides, each with its own light: round and thin it was a black stick
-	local iron = c(84, 86, 126)
 	b:lathe({
 		v2(0.98, 0),
 		v2(0.98, 0.42),
@@ -292,9 +291,8 @@ function Homes.lampPost(): (Carve.Builder, Carve.Builder)
 		v2(0.46, 9.56),
 		v2(0.46, 9.8),
 		v2(0.28, 10.1),
-	}, 8, nil, iron)
-	b:tube(Mesh.curve({ v3(0, 10, 0), v3(0.1, 11.6, 0), v3(1.4, 12.6, 0), v3(2.7, 12, 0) }, 4), 0.2, 8, iron)
-	local IRON = iron
+	}, 8, nil, IRON)
+	b:tube(Mesh.curve({ v3(0, 10, 0), v3(0.1, 11.6, 0), v3(1.4, 12.6, 0), v3(2.7, 12, 0) }, 4), 0.2, 8, IRON)
 	local ring = {}
 	for i = 0, 10 do
 		local a = i / 10 * pi * 1.7

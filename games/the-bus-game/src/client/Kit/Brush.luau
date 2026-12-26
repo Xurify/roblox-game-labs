@@ -13,7 +13,6 @@ local Brush = {}
 type B = Mesh.Builder
 export type Options = { strokes: boolean?, wear: number? }
 
-local v3 = Vector3.new
 local clamp, noise, floor = math.clamp, math.noise, math.floor
 local COOL, WARM = Color3.fromRGB(96, 80, 128), Color3.fromRGB(255, 236, 200)
 local BRICK = Color3.fromRGB(176, 98, 78)
