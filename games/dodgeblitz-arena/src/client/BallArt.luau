@@ -380,7 +380,7 @@ function BallArt.count(ball: Ball, n: number)
 		Name = "Rally",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Size = UDim2.fromOffset(170, 128),
+		Size = UDim2.fromOffset(144, 104),
 		Visible = false,
 		Parent = layer,
 	})
@@ -415,11 +415,12 @@ function BallArt.count(ball: Ball, n: number)
 			end
 			local cam = workspace.CurrentCamera
 			if last and cam then
-				local p, on = cam:WorldToViewportPoint(last + V3(0, 0.8 + ball.scale, 0))
+				-- Ride well above fighter heads and nameplates so rally count never overlaps a name.
+				local p, on = cam:WorldToViewportPoint(last + V3(0, 3.6 + ball.scale, 0))
 				tag.Visible = on
 				local view = cam.ViewportSize
 				tag.Position =
-					UDim2.fromOffset(math.clamp(p.X, 90, view.X - 90), math.clamp(p.Y, view.Y * 0.24, view.Y - 40))
+					UDim2.fromOffset(math.clamp(p.X, 90, view.X - 90), math.clamp(p.Y, view.Y * 0.16, view.Y * 0.72))
 			end
 			if ended and now - ended > 0.75 then
 				break

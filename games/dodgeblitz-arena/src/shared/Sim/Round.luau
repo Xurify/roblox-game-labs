@@ -7,6 +7,7 @@ export type Rules = {
 	overtimeMax: number,
 	warmup: boolean,
 	favored: string?, -- warmup: the rookie's team, which is guaranteed the win
+	hasHumans: boolean?, -- when true, bots alone cap at match point so a human seals the win
 }
 
 export type State = {
@@ -53,11 +54,28 @@ local function warmupSettled(state: State): boolean
 	return favored ~= nil and Round.leader(state) == favored
 end
 
-function Round.addKo(state: State, team: string)
+-- The rally IS the match: sustained quick-return rallies award bonus match points on KO.
+function Round.rallyPoints(rally: number?): number
+	local count = rally or 1
+	if count >= 5 then
+		return 3
+	elseif count >= 3 then
+		return 2
+	end
+	return 1
+end
+
+function Round.addKo(state: State, team: string, points: number?, byHuman: boolean?)
 	if state.phase == "over" then
 		return
 	end
-	state.scores[team] = (state.scores[team] or 0) + 1
+	local add = math.max(1, points or 1)
+	local nextScore = (state.scores[team] or 0) + add
+	if state.phase == "live" and byHuman == false and nextScore >= state.rules.koTarget then
+		-- Ally bots can push a human's side to match point, but cannot win the match without you.
+		nextScore = math.max(state.scores[team] or 0, state.rules.koTarget - 1)
+	end
+	state.scores[team] = nextScore
 	if state.phase == "overtime" then
 		if state.rules.warmup then
 			if warmupSettled(state) then

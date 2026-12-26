@@ -42,6 +42,13 @@ function Gunnery.limp(lost: number, perLeg: number): number
 	return math.max(0.5, 1 - lost * perLeg)
 end
 
+-- Returns how many legs this shot just snapped off (0 if no threshold was crossed).
+function Gunnery.legHit(beforeHull: number, afterHull: number, pairsOfLegs: number, steps: { number }): number
+	local beforeLost = Gunnery.legsLost(beforeHull, pairsOfLegs, steps)
+	local afterLost = Gunnery.legsLost(afterHull, pairsOfLegs, steps)
+	return math.max(0, afterLost - beforeLost)
+end
+
 -- Down to the last pair of legs: it crawls, and it can be walked over.
 function Gunnery.lame(hull: number, steps: { number }): boolean
 	return hull > 0 and hull <= steps[#steps]

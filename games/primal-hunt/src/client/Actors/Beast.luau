@@ -1,5 +1,8 @@
 --!strict
 -- A living beast: plants its own feet, leans into turns, drags its tail, breathes, bites, roars and dies.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Combat = require(ReplicatedStorage.Shared.Sim.Combat)
 local BeastMesh = require(script.Parent.BeastMesh)
 
 local v3 = Vector3.new
@@ -652,10 +655,11 @@ function Beast.step(self: Beast, dt: number, o: Input, parts: { BasePart }, cfs:
 	rim.Enabled = self.fade < 0.5
 	-- Far off it would be a dark blob between dark trunks, so its own glow lifts it out of them.
 	local cam = workspace.CurrentCamera
-	local far = if cam then math.clamp(((cam.CFrame.Position - o.pos).Magnitude - 18) / 35, 0, 1) else 0
-	rim.FillTransparency = 1 - math.max(self.hit * 0.5, far * 0.2)
+	local camDist = if cam then (cam.CFrame.Position - o.pos).Magnitude else 0
+	local fillT, outlineT = Combat.distantGlow(camDist, self.hit)
+	rim.FillTransparency = fillT
 	rim.FillColor = if self.hit > 0.1 then Color3.fromHex("FFE6C4") else self.edge
-	rim.OutlineTransparency = math.max(0, 0.3 - self.hit * 0.3 - far * 0.22)
+	rim.OutlineTransparency = outlineT
 	local hot = if self.action == "coil" then math.clamp((self.time - self.actionAt) / 0.35, 0, 1) else 0
 	self.hot += (hot - self.hot) * (1 - exp(-dt * 14))
 	rim.OutlineColor = self.edge:Lerp(Color3.fromHex("FF6A2B"), self.hot)

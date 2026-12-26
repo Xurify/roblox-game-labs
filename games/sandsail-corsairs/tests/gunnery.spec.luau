@@ -2,6 +2,7 @@
 local W = require("./_deps")
 local Gunnery = require("../src/shared/Sim/Gunnery")
 local ShipMotion = require("../src/shared/Sim/ShipMotion")
+local Wreck = require("../src/shared/Sim/Wreck")
 local C = W.Config.Combat
 
 -- Sail at full speed, take `react` seconds to notice, then hold `input` until the balls land.
@@ -105,5 +106,14 @@ return function(t, _ctx)
 		local one, two = Gunnery.limp(1, C.LimpPerLeg), Gunnery.limp(2, C.LimpPerLeg)
 		t.ok(one < 1 and two < one, "slower each time")
 		t.ok(Gunnery.limp(9, C.LimpPerLeg) >= 0.5, "never crawls")
+	end)
+
+	t.test("shots report snapped legs and duel score banner stays short", function()
+		t.eq(Gunnery.legHit(1.0, 0.8, 2, C.LegSteps), 0, "glancing shot keeps legs")
+		t.eq(Gunnery.legHit(0.8, 0.6, 2, C.LegSteps), 1, "crossing first threshold snaps one leg")
+		t.eq(Gunnery.legHit(0.6, 0.25, 2, C.LegSteps), 1, "crossing second threshold snaps another leg")
+		local banner = Wreck.duelBanner("Capt. Ironvane Redbeard", 2, 1)
+		t.ok(#banner.line <= 20, "compact duel score: " .. banner.line)
+		t.ok(banner.duration <= 2.5, "short display duration")
 	end)
 end

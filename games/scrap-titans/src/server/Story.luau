@@ -18,7 +18,7 @@ local Net = require(script.Parent.Net)
 local Progression = require(script.Parent.Progression)
 local Session = require(script.Parent.Session)
 
-export type Foe = { pilot: string, bp: Blueprint.Blueprint, diff: any }
+export type Foe = { pilot: string, bp: Blueprint.Blueprint, diff: any, trophy: string? }
 type Body = {
 	blocks: { Autopsy.Block },
 	wounds: { Autopsy.Wound },
@@ -28,7 +28,15 @@ type Body = {
 	shot: string?, -- the zone the last hit landed in
 }
 type Duel = { foe: Foe, you: number, them: number }
-export type Book = { life: Body?, wreck: Body?, limb: number, duels: { [string]: Duel }, rival: string? }
+type TornArm = { id: string, paint: string? }
+export type Book = {
+	life: Body?,
+	wreck: Body?,
+	limb: number,
+	duels: { [string]: Duel },
+	rival: string?,
+	tornArms: { [string]: TornArm },
+}
 
 local Story = {}
 local KEEP = 5
@@ -42,7 +50,13 @@ local function kindOf(id: string): string
 end
 
 function Story.new(): Book
-	return { life = nil, wreck = nil, limb = 0, duels = {}, rival = nil }
+	return { life = nil, wreck = nil, limb = 0, duels = {}, rival = nil, tornArms = {} }
+end
+
+function Story.tornArm(book: Book, victimPilot: string, blockId: string, paint: string?)
+	if victimPilot ~= "" and blockId ~= "" then
+		book.tornArms[victimPilot] = { id = blockId, paint = paint }
+	end
 end
 
 local function body(m: Mechs.Mech): Body
@@ -209,17 +223,39 @@ function Story.finish(player: Player, book: Book, res: { [string]: any }, rental
 		local name = book.rival
 		local d = if name then book.duels[name] else nil
 		if d then
+			local rematchFoe: Foe = d.foe
+			local torn = book.tornArms[d.foe.pilot]
+			if torn then
+				-- Always bolt back in bright trophy gold so the salvaged arm visibly stands out in the rematch.
+				local wornBp = Autopsy.wearTornArm(d.foe.bp :: any, torn.id, "gold", kindOf)
+				if wornBp then
+					local def = Defs.get(torn.id)
+					local nextFoe: Foe = {
+						pilot = d.foe.pilot,
+						bp = wornBp :: any,
+						diff = d.foe.diff,
+						trophy = if def then def.name else torn.id,
+					}
+					rematchFoe = nextFoe
+				end
+			end
 			local list, rival = Autopsy.score(prof.rivals, {
-				pilot = d.foe.pilot,
-				name = d.foe.bp.name,
-				code = Blueprint.encode(d.foe.bp),
-				diff = d.foe.diff,
+				pilot = rematchFoe.pilot,
+				name = rematchFoe.bp.name,
+				code = Blueprint.encode(rematchFoe.bp),
+				diff = rematchFoe.diff,
 				you = 0,
 				them = 0,
 			}, d.you, d.them, KEEP)
 			prof.rivals = list
-			offer.rival = d.foe
-			res.rival = { pilot = rival.pilot, name = rival.name, you = rival.you, them = rival.them }
+			offer.rival = rematchFoe
+			res.rival = {
+				pilot = rival.pilot,
+				name = rival.name,
+				you = rival.you,
+				them = rival.them,
+				trophy = rematchFoe.trophy,
+			}
 		end
 	end
 	Data.markDirty(player)

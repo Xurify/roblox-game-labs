@@ -354,12 +354,12 @@ local function dishFull(): boolean
 end
 
 local function buildDock()
-	dock = Theme.frame(gui, UDim2.fromOffset(700, 262), UDim2.new(0.5, 0, 1, -8), Vector2.new(0.5, 1))
+	dock = Theme.frame(gui, UDim2.fromOffset(700, 198), UDim2.new(0.5, 0, 1, -6), Vector2.new(0.5, 1))
 	dock.Name = "Dock"
-	Screen.autoScale(dock, 0.58)
+	Screen.autoScale(dock, 0.54)
 
 	for side = -1, 1, 2 do
-		local t = round(dock, UDim2.fromOffset(170, 20), UDim2.new(0.5, side * 140, 0, 62), Theme.Cobalt)
+		local t = round(dock, UDim2.fromOffset(170, 18), UDim2.new(0.5, side * 140, 0, 44), Theme.Cobalt)
 		t.Name = "Tube"
 		local glass = round(t, UDim2.new(1, -5, 1, -5), UDim2.fromScale(0.5, 0.5), Color3.fromRGB(214, 228, 238))
 		local flow = round(glass, UDim2.fromScale(1, 1), UDim2.fromScale(if side < 0 then 0 else 1, 0.5), Theme.Sea)
@@ -387,25 +387,25 @@ local function buildDock()
 		table.insert(tubes, { root = t, flow = flow, shine = shine })
 	end
 
-	pairPlate = Theme.plate(dock, "shard", UDim2.fromOffset(312, 88), UDim2.new(0.5, 0, 0, 110), Vector2.new(0.5, 0))
+	pairPlate = Theme.plate(dock, "shard", UDim2.fromOffset(312, 68), UDim2.new(0.5, 0, 0, 74), Vector2.new(0.5, 0))
 	pairPlate.Name = "Mix"
 	pairName = Theme.text(pairPlate, {
-		size = 34,
+		size = 28,
 		font = Theme.Display,
-		box = UDim2.new(1, -20, 0, 34),
-		pos = UDim2.fromOffset(10, 13),
+		box = UDim2.new(1, -20, 0, 30),
+		pos = UDim2.fromOffset(10, 8),
 		align = CENTER,
 		name = "MixName",
 	})
 	pairNote = Theme.text(pairPlate, {
-		size = 23,
+		size = 20,
 		font = Theme.Bold,
 		color = Theme.Soft,
-		box = UDim2.new(1, -20, 0, 26),
-		pos = UDim2.fromOffset(10, 48),
+		box = UDim2.new(1, -20, 0, 24),
+		pos = UDim2.fromOffset(10, 38),
 		align = CENTER,
 	})
-	dish = Theme.image(dock, "disc", UDim2.fromOffset(126, 126), UDim2.new(0.5, 0, 0, 58), nil, mid)
+	dish = Theme.image(dock, "disc", UDim2.fromOffset(98, 98), UDim2.new(0.5, 0, 0, 38), nil, mid)
 	dish.ZIndex = 4
 	dishGlow = Theme.image(dish, "glow", UDim2.fromScale(2.2, 2.2), UDim2.fromScale(0.5, 0.5), nil, mid)
 	dishGlow.ZIndex = 1
@@ -420,7 +420,7 @@ local function buildDock()
 	-- Eight beads of gold on the rim, one for every reaction. A full rim means: pour both at once.
 	for i = 1, Config.Catalyst.Need do
 		local a = math.rad(-90 + (i - 0.5) * 360 / Config.Catalyst.Need)
-		local spot = UDim2.new(0.5, math.cos(a) * 55, 0.5, math.sin(a) * 55 - 2)
+		local spot = UDim2.new(0.5, math.cos(a) * 43, 0.5, math.sin(a) * 43 - 2)
 		local bead = round(dish, UDim2.fromOffset(13, 13), spot, Theme.Ink)
 		bead.Name = "Bead"
 		bead.BackgroundTransparency = 0.72
@@ -450,7 +450,7 @@ local function buildDock()
 		Controls.pour()
 	end)
 
-	healthPlate = Theme.plate(dock, "shard", UDim2.fromOffset(350, 58), UDim2.new(0.5, 0, 0, 200), Vector2.new(0.5, 0))
+	healthPlate = Theme.plate(dock, "shard", UDim2.fromOffset(340, 48), UDim2.new(0.5, 0, 0, 146), Vector2.new(0.5, 0))
 	healthPlate.Name = "Health"
 	local heart = Icons.make(healthPlate, "heart", 30, Theme.Bad)
 	heart.AnchorPoint = mid

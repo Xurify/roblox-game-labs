@@ -224,6 +224,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		remoteGadget:FireServer("tripwire")
 	elseif code == Enum.KeyCode.Four then
 		remoteGadget:FireServer("emp")
+	elseif code == Enum.KeyCode.Q or code == Enum.KeyCode.ButtonL1 then
+		remoteGadget:FireServer("accuse")
 	elseif code == Enum.KeyCode.F or code == Enum.KeyCode.ButtonR2 then
 		remoteFireLoud:FireServer()
 	elseif code == Enum.KeyCode.Escape or code == Enum.KeyCode.ButtonB then

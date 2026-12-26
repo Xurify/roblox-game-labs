@@ -646,6 +646,13 @@ function Fx.handle(kind: string, data: any)
 		Sfx.play("sand", { at = d.pos :: Vector3 })
 	elseif kind == "fall" then
 		fall(d)
+	elseif kind == "legSnap" then
+		if d.pos then
+			burst(d.pos + V(0, 3, 0), 8)
+			word(d.pos + V(0, 7, 0), "LEG SNAPPED!", C.coral, 58, 0.75)
+		end
+		Sfx.play("clang", { at = d.pos :: Vector3, pitch = 0.78 })
+		Motion.shake(0.24)
 	elseif kind == "hit" then
 		if d.pos then
 			burst(d.pos + V(0, 1.5, 0), 4)

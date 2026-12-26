@@ -449,11 +449,16 @@ local function damageHunter(S: State, h: Hunter, amount: number, by: string?)
 end
 
 local function damageMonster(S: State, m: Monster, amount: number, crystal: number?, by: string?): any
-	-- A protected hunt always shows the beast grow: young, it can be beaten to its knees but not killed.
-	local floor = if S.rookie and m.f.stage == 1 and not m.controlled then S.cfg.Evo.RookieFloor else nil
-	local r = S.Combat.applyDamage(S.cfg, m.f, amount, S.now, crystal, floor)
+	-- A protected hunt always shows the beast grow: young, it can be beaten to its knees but not killed,
+	-- and its very first rookie cocoon completes cleanly instead of stalling a high-damage pack.
+	local firstRookie = S.rookie and m.f.stage == 1 and not m.controlled
+	local floor = if firstRookie then S.cfg.Evo.RookieFloor else nil
+	local r = S.Combat.applyDamage(S.cfg, m.f, amount, S.now, crystal, floor, not firstRookie)
 	if r.crystalBroken then
 		emit(S, { kind = "crystal", id = m.f.id, by = by, pos = m.pos })
+	end
+	if r.cocoonBroken then
+		emit(S, { kind = "cocoonBroken", id = m.f.id, by = by, pos = m.pos })
 	end
 	if r.killed then
 		emit(S, { kind = "monsterDead", id = m.f.id, by = by, pos = m.pos })

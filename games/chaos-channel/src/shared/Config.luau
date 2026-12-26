@@ -45,9 +45,13 @@ local Config = {
 			{ t = 390, r = 28 },
 			{ t = 420, r = 10 },
 		},
-		RushAt = 4, -- this many left: the set's clock runs faster, so the middle never sags
-		RushBy = 1.6,
-		RushAfter = 45,
+		RushAt = 5, -- kicks in after first KO in a 6-cast episode so the middle never sags
+		RushBy = 2.2,
+		RushAfter = 15,
+		FullBanners = 1, -- pill after first show so fights stay clear
+		DisasterPullMinGap = 18,
+		DisasterPullSpeed = 42,
+		DisasterPullLift = 24,
 		DamagePerSecond = 5,
 		LateDamagePerSecond = 12, -- after LateAfter seconds
 		LateAfter = 330,

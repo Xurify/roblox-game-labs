@@ -178,7 +178,7 @@ local function pushHud()
 	Net.hudAll("match", hudSnapshot())
 end
 
-function Match.onKo(victim: Fighter, by: Fighter?, kind: string)
+function Match.onKo(victim: Fighter, by: Fighter?, kind: string, rally: number?)
 	if Match.phase ~= "live" or not Match.roundState then
 		return
 	end
@@ -196,14 +196,27 @@ function Match.onKo(victim: Fighter, by: Fighter?, kind: string)
 			scorerTeam = if victim.team == "A" then "B" else "A"
 		end
 	end
+	local points = Round.rallyPoints(rally)
+	local byHuman = by ~= nil and not by.isBot
+	local scorerHasHuman = false
 	if scorerTeam then
-		Round.addKo(Match.roundState, scorerTeam)
+		for _, fighter in Ctx.fighters do
+			if not fighter.isBot and fighter.inMatch and fighter.team == scorerTeam then
+				scorerHasHuman = true
+				break
+			end
+		end
+		-- Only cap ally bots on a team that has a real player, so rival bot teams can still finish normally.
+		local allowFinish = byHuman or not scorerHasHuman
+		Round.addKo(Match.roundState, scorerTeam, points, allowFinish)
 	end
 	Net.hudAll("kill", {
 		by = by and by.name or "Arena",
 		victim = victim.name,
 		kind = kind,
 		team = scorerTeam,
+		rally = rally or 1,
+		points = points,
 	})
 	if Match.roundState.phase == "over" then
 		Match.finishRound()
@@ -332,6 +345,7 @@ function Match.startRound()
 		overtimeMax = R.OvertimeMax,
 		warmup = warmup,
 		favored = favored,
+		hasHumans = #players > 0,
 	}, teams)
 	Match.phase = "live"
 	Balls.spawning = true

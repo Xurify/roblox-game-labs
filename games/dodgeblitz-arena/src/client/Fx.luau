@@ -853,7 +853,7 @@ function ON.catch(d)
 					26
 				)
 			end
-			Fx.callout("PERFECT!", Theme.gold, "ONE-HIT BALL", 1.35)
+			Fx.callout("PERFECT!", Theme.gold, "ONE-HIT BALL", 1.0)
 			Fx.onPerfect()
 			say("perfect catch")
 		else

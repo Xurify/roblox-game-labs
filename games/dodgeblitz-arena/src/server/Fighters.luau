@@ -342,7 +342,7 @@ function Fighters.spawnAt(f: Fighter, pos: Vector3, face: Vector3?, shieldSecond
 end
 
 -- Applies damage; returns true when it knocked the fighter out.
-function Fighters.damage(f: Fighter, amount: number, by: Fighter?, kind: string, dir: Vector3): boolean
+function Fighters.damage(f: Fighter, amount: number, by: Fighter?, kind: string, dir: Vector3, rally: number?): boolean
 	if f.ko or not f.inMatch then
 		return false
 	end
@@ -358,7 +358,7 @@ function Fighters.damage(f: Fighter, amount: number, by: Fighter?, kind: string,
 	end
 	Net.fxAll("hit", { id = f.id, pos = f.root.Position, dir = dir, dmg = amount, kind = kind, by = by and by.id })
 	if f.hp <= 0 then
-		Fighters.ko(f, by, dir, kind)
+		Fighters.ko(f, by, dir, kind, rally)
 		return true
 	end
 	-- light stagger knockback
@@ -371,7 +371,7 @@ function Fighters.damage(f: Fighter, amount: number, by: Fighter?, kind: string,
 	return false
 end
 
-function Fighters.ko(f: Fighter, by: Fighter?, dir: Vector3, kind: string)
+function Fighters.ko(f: Fighter, by: Fighter?, dir: Vector3, kind: string, rally: number?)
 	if f.ko then
 		return
 	end
@@ -400,7 +400,7 @@ function Fighters.ko(f: Fighter, by: Fighter?, dir: Vector3, kind: string)
 	Net.fxAll("ko", { id = f.id, by = by and by.id, pos = f.root.Position, kind = kind })
 	Fighters.syncAttributes(f)
 	if Ctx.hooks.onKo then
-		Ctx.hooks.onKo(f, by, kind)
+		Ctx.hooks.onKo(f, by, kind, rally)
 	end
 end
 

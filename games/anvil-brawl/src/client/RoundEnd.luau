@@ -129,6 +129,24 @@ local REBUILT = {
 	reach = "%s is forging something longer",
 	speed = "%s is forging something faster",
 }
+local COUNTER_LINE = {
+	reach = "%s forged a %s to answer your reach",
+	speed = "%s forged a %s to answer your speed",
+	damage = "%s forged a %s to answer your power",
+}
+local function rebuiltLine(d: any): string?
+	if d.rebuiltPart then
+		local fmtLine: string? = if type(d.rebuiltVs) == "string" then COUNTER_LINE[d.rebuiltVs] else nil
+		if fmtLine then
+			return string.format(fmtLine, d.foe, d.rebuiltPart)
+		end
+		return string.format("%s forged a %s for the rematch", d.foe, d.rebuiltPart)
+	end
+	if d.rebuilt and REBUILT[d.rebuilt] then
+		return string.format(REBUILT[d.rebuilt], d.foe)
+	end
+	return nil
+end
 local function duel(d: any)
 	local verdict
 	if d.w > d.l then
@@ -152,9 +170,7 @@ local function duel(d: any)
 			then string.format("Win the next: %d : %d", d.w + 1, d.l)
 			else string.format("Close the gap: %d : %d", d.w + 1, d.l),
 		nextValue = "+" .. tostring(d.pay) .. " scrap",
-		small = if d.rebuilt and REBUILT[d.rebuilt]
-			then string.format(REBUILT[d.rebuilt], d.foe)
-			else string.format("Earned %d scrap", d.scrap),
+		small = rebuiltLine(d) or string.format("Earned %d scrap", d.scrap),
 		primary = {
 			text = "Again",
 			key = "E",

@@ -395,11 +395,19 @@ local function think(b: Brain, now: number)
 			end
 		end
 	end
+	local read = false
 	if b.role == "duelist" and target then
-		if target.lastSwing > (f.data.sawSwing or 0) then
-			local beat = target.stats.cooldown + 0.35
-			f.data.mash = if target.lastSwing - (f.data.sawSwing or 0) < beat then (f.data.mash or 1) + 1 else 1
-			f.data.sawSwing = target.lastSwing
+		local nextMash, nextSaw, isRead =
+			Combat.rhythm(f.data.mash or 0, target.lastSwing, f.data.sawSwing or 0, target.stats.cooldown, Config)
+		f.data.mash = nextMash
+		f.data.sawSwing = nextSaw
+		read = isRead
+		-- Keep windUp and dmgMult locked while a swing is mid-lift so a read punish lands at full power.
+		if now >= (f.data.landsAt or 0) then
+			f.data.power = f.data.power or f.dmgMult
+			local windUp, dmgMult = Combat.punishStats(f.data.power, read, Config)
+			f.data.windUp = windUp
+			f.dmgMult = dmgMult
 		end
 	end
 	local ready = now - f.lastSwing >= f.stats.cooldown * (f.data.rest or 1)
@@ -407,10 +415,6 @@ local function think(b: Brain, now: number)
 	if b.role == "duelist" and target and ready and dist <= f.stats.reach + target.root.Size.X then
 		-- a rival does not flail: it waits for you to waste a swing, then lifts its hammer
 		-- the third swing in a row is read: it answers at once, quicker and harder
-		local read = (f.data.mash or 0) >= Config.Clang.ReadAfter
-		f.data.windUp = if read then Config.Clang.ReadWindUp else Config.Clang.DuelWindUp
-		f.data.power = f.data.power or f.dmgMult
-		f.dmgMult = f.data.power * (if read then Config.Clang.ReadMult else 1)
 		if read then
 			f.data.patience = 0
 		end
@@ -454,6 +458,9 @@ local function think(b: Brain, now: number)
 		local tpos = target.root.Position
 		if action == "swing" then
 			face(f, tpos)
+			if read then
+				Ctx.Net.pushAll("dmg", { p = f.root.Position + Vector3.new(0, 3.8, 0), n = 0, t = "READ!" })
+			end
 			f.data.eyes, f.data.patience, f.data.mash = nil, nil, 0
 			Ctx.Fighters.swing(f)
 		elseif action == "boost" then
@@ -1115,8 +1122,10 @@ local function duelResult(winner: Player?, loser: Player?, _vsBot: boolean)
 	end
 	local ws, ls = statsFor(winner), statsFor(loser)
 	local edge = if ws and ls then Rounds.edge(ws, ls) else nil
-	-- A beaten rival goes back to the forge: the next fight is against a different weapon.
+	-- A beaten rival goes back to the forge and swaps in a concrete part to counter what beat them.
 	local rebuilt: string? = nil
+	local rebuiltPart: string? = nil
+	local rebuiltVs: string? = nil
 	if winner and card and bot then
 		local level, day = Ctx.Store.level(winner), Ctx.Store.day(winner)
 		local budget = Progression.budget(level, Config)
@@ -1124,15 +1133,13 @@ local function duelResult(winner: Player?, loser: Player?, _vsBot: boolean)
 		local d = Ctx.Store.get(winner)
 		local mult = if d and d.duels < Config.Bots.RookieDuels then Config.Bots.RookieBudgetMult else 1
 		local purse = { weight = budget.weight * mult, power = math.floor(budget.power * mult) }
-		for _ = 1, 6 do
-			local bp = Blueprint.botBuild(botRng, Config, purse, allowed)
-			local new = Blueprint.stats(bp, Config, Ctx.Weapons.mods(card.material, "none"))
-			local change = Rounds.edge(new, bot.stats)
-			if change.key ~= "skill" then
-				card.bp = bp
-				rebuilt = change.key
-				break
-			end
+		local edgeKey = if edge then edge.key else "skill"
+		local counter = Blueprint.counterRebuild(card.bp, edgeKey, purse, Config, allowed)
+		card.bp = counter.bp
+		if counter.partName ~= "" then
+			rebuilt = counter.counterKey
+			rebuiltPart = counter.partName
+			rebuiltVs = edgeKey
 		end
 	end
 	local function pay(p: Player, won: boolean, foe: string)
@@ -1158,6 +1165,8 @@ local function duelResult(winner: Player?, loser: Player?, _vsBot: boolean)
 			pay = c.WinScrap,
 			bot = card ~= nil,
 			rebuilt = rebuilt,
+			rebuiltPart = rebuiltPart,
+			rebuiltVs = rebuiltVs,
 		})
 	end
 	local botName = if card then card.name else "Rival"

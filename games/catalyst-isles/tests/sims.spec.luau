@@ -121,6 +121,32 @@ return function(t, _ctx)
 		t.eq(g.intent, "ground", "uses the ground")
 	end)
 
+	t.test(
+		"rookies arrive in pairs with different elements, blasts veil both fighters, rivals counter chains",
+		function()
+			for step = 1, 3 do
+				local pair = BotBrain.rookiePair(step)
+				t.eq(#pair, 2, "two rookies per wave")
+				t.ok(pair[1][1] ~= pair[2][1], "rookie pair uses distinct primary elements")
+			end
+
+			local veilBoth = BotBrain.blastVeil(0, 10, 20, 0, 2, 0, 4, {
+				{ x = 0, y = 2, z = 10 },
+				{ x = 0, y = 2, z = -4 },
+			})
+			t.ok(veilBoth >= 0.7, "blast covering fighters turns translucent")
+			local veilClear = BotBrain.blastVeil(0, 10, 20, 40, 2, 0, 4, { { x = 0, y = 2, z = 10 } })
+			t.eq(veilClear, 0, "off-axis blast keeps full opacity")
+
+			local engine = Chemistry.new(Data)
+			local calm = BotBrain.counterChain(nil, nil, { "Fire", "Wind" }, engine)
+			t.ok(not calm.evade, "unprimed rival does not evade")
+			local primed = BotBrain.counterChain("Frost", "Toxic", { "Fire", "Wind" }, engine)
+			t.ok(primed.evade, "primed rival evades to break chain")
+			t.eq(primed.counterElement, "Fire", "rival counter-casts to disrupt chain")
+		end
+	)
+
 	t.test("hourly weather boss and weekly season rotate", function()
 		local a, slotA, inA = Schedule.weatherBoss(Config.WeatherBosses, 3600, 10)
 		local b, slotB = Schedule.weatherBoss(Config.WeatherBosses, 3600, 3610)

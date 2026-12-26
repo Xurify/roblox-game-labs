@@ -902,6 +902,51 @@ function Match.fireEvent(eventId: string, free: boolean?, sourceLabel: string?):
 		free = free == true,
 	})
 
+	local function pullCastTogether(anchorOverride: Vector3?, strength: number?)
+		local alive = aliveList()
+		if #alive < 2 then
+			return
+		end
+		local anchor = anchorOverride
+		if not anchor then
+			local sum = Vector3.zero
+			local count = 0
+			for _, contestant in alive do
+				local pos = cPos(contestant)
+				if pos then
+					sum += pos
+					count += 1
+				end
+			end
+			anchor = if count > 0 then sum / count else currentArena.center
+		end
+		local mult = strength or 1
+		local speed = Config.Zone.DisasterPullSpeed * mult
+		local lift = Config.Zone.DisasterPullLift * mult
+		local minGap = Config.Zone.DisasterPullMinGap
+		for _, contestant in alive do
+			local root = contestant.model.PrimaryPart
+			if root then
+				local vx, vy, vz = Zone.convergeImpulse(
+					root.Position.X,
+					root.Position.Z,
+					(anchor :: Vector3).X,
+					(anchor :: Vector3).Z,
+					minGap,
+					speed,
+					lift
+				)
+				if vx ~= 0 or vz ~= 0 then
+					if contestant.player then
+						Net.send(contestant.player, "impulse", { vx = vx, vy = vy, vz = vz })
+					else
+						root.AssemblyLinearVelocity = Vector3.new(vx, vy, vz)
+					end
+				end
+			end
+		end
+	end
+
 	if eventId == "SupplyDrop" then
 		clearSupply()
 		local pos = World.randomPoint(currentArena, math.max(20, zoneRadius * 0.65), rng, 8)
@@ -944,6 +989,7 @@ function Match.fireEvent(eventId: string, free: boolean?, sourceLabel: string?):
 	elseif eventId == "LowGravity" then
 		Workspace.Gravity = Config.Director.LowGravity
 		lowGravityUntil = t + def.duration
+		pullCastTogether(nil, 0.85)
 	elseif eventId == "GiantSize" then
 		local alive = aliveList()
 		local count = math.min(3, math.max(1, math.ceil(#alive * 0.3)))
@@ -1023,6 +1069,9 @@ function Match.fireEvent(eventId: string, free: boolean?, sourceLabel: string?):
 							end
 						end
 					end
+					if i == 1 then
+						pullCastTogether(target, 0.75)
+					end
 				end)
 			end)
 		end
@@ -1031,6 +1080,7 @@ function Match.fireEvent(eventId: string, free: boolean?, sourceLabel: string?):
 		suddenDeathTelegraphUntil = t + 3
 		currentArena.zone:SetAttribute("Danger", true)
 		zoneTargetMultiplier = math.max(0.25, zoneTargetMultiplier * Config.Zone.SuddenDeathFactor)
+		pullCastTogether(currentArena.center, 1.0)
 	end
 	return true
 end
@@ -1838,9 +1888,7 @@ function Match.step(dt: number)
 		end
 		-- Zone shrink
 		zoneMultiplier = Zone.approach(zoneMultiplier, zoneTargetMultiplier, dt, 4)
-		if matchTime() > Config.Zone.RushAfter and #aliveList() <= Config.Zone.RushAt then
-			zoneRush += dt * Config.Zone.RushBy
-		end
+		zoneRush += Zone.rushDelta(Config.Zone, matchTime(), #aliveList(), dt)
 		local nextZoneRadius = Zone.radius(Config.Zone, zoneClock(), zoneMultiplier)
 		if math.abs(nextZoneRadius - zoneRadius) > 0.05 then
 			World.setZone(currentArena, nextZoneRadius, true)

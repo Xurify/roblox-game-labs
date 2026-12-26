@@ -148,6 +148,19 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 		links,
 		prompt.Triggered:Connect(function()
 			Sfx.play("done")
+			if prompt.HoldDuration <= 0.01 then
+				Crew.myWork = kind
+				local at = if host:IsA("BasePart") then host.Position else (host :: Attachment).WorldPosition
+				local stop = Sounds.work(kind, at)
+				task.delay(0.32, function()
+					if stop then
+						stop()
+					end
+					if Crew.myWork == kind then
+						Crew.myWork = nil
+					end
+				end)
+			end
 			Motion.pop(b, 0.5)
 			fill.BackgroundColor3 = P.Cream
 			task.delay(0.12, function()

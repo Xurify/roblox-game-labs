@@ -312,6 +312,13 @@ local on: { [string]: (any) -> () } = {
 	end,
 	director = DirectorView.update,
 	directorEvent = Fx.disaster,
+	impulse = function(d)
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			root.AssemblyLinearVelocity = Vector3.new(tonumber(d.vx) or 0, tonumber(d.vy) or 0, tonumber(d.vz) or 0)
+		end
+	end,
 	knockout = function(d)
 		Replay.knockout(d)
 		-- the player's own exit gets rolled back straight away, unless it ended the show

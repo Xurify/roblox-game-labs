@@ -1,7 +1,9 @@
 --!strict
 -- Caption: the narrator. Yellow caption boxes for news, a small stack of cream notes for pickups,
 -- and big comic lettering that belongs in the world.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local Wreck = require(ReplicatedStorage.Shared.Sim.Wreck)
 local Client = script.Parent.Parent
 local Motion = require(Client.Kit.Motion)
 local Screen = require(Client.Kit.Screen)
@@ -253,13 +255,13 @@ function Caption.duel(name: string, them: number, you: number, won: boolean)
 	local box = Theme.panel(canvas, "card1", if won then C.saffron else C.cream, {
 		Name = "Duel",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Size = UDim2.fromOffset(560, 128),
-		Position = UDim2.new(0.5, 0, 0, -150),
+		Size = UDim2.fromOffset(468, 108),
+		Position = UDim2.new(0.5, 0, 0, -130),
 		ZIndex = 21,
 	})
 	local pic, holder = Page.picture(box, if won then C.plum else C.coral, {
-		Position = UDim2.fromOffset(12, 10),
-		Size = UDim2.fromOffset(112, 100),
+		Position = UDim2.fromOffset(10, 8),
+		Size = UDim2.fromOffset(92, 88),
 		ZIndex = 22,
 	})
 	local _ = pic
@@ -268,24 +270,24 @@ function Caption.duel(name: string, them: number, you: number, won: boolean)
 		Stage.show(holder, m, { yaw = 196, pitch = 2, zoom = 2.1, lift = 0.3 })
 		m:Destroy()
 	end
-	Theme.text(box, if won then name .. " goes down!" else name .. " is waiting on your wreck", 23, C.ink, {
-		Position = UDim2.fromOffset(142, 10),
-		Size = UDim2.fromOffset(400, 32),
+	Theme.text(box, if won then name .. " down!" else name .. " holds your wreck", 21, C.ink, {
+		Position = UDim2.fromOffset(116, 10),
+		Size = UDim2.fromOffset(336, 28),
 		ZIndex = 22,
 	})
-	local short = string.gsub(name, "^Capt%. ", "")
-	local score = Theme.letter(box, string.format("%s  %d  -  %d  YOU", string.upper(short), them, you), 44, C.cream, {
-		Position = UDim2.fromOffset(142, 44),
-		Size = UDim2.fromOffset(400, 60),
+	local banner = Wreck.duelBanner(name, them, you)
+	local score = Theme.letter(box, banner.line, 38, C.cream, {
+		Position = UDim2.fromOffset(116, 40),
+		Size = UDim2.fromOffset(336, 52),
 		ZIndex = 22,
 	}, 4, 3)
-	Page.fit(score, 396, 44)
+	Page.fit(score, 332, 38)
 	Sfx.play(if won then "duel_won" else "duel")
-	Motion.spring(box, { Position = UDim2.new(0.5, 0, 0, 122) }, 3, 0.6)
-	task.delay(0.3, function()
+	Motion.spring(box, { Position = UDim2.new(0.5, 0, 0, 114) }, 3, 0.6)
+	task.delay(0.25, function()
 		Motion.pop(score, 2)
 	end)
-	task.delay(3.8, putAway, box)
+	task.delay(banner.duration, putAway, box)
 end
 
 local words: { [Frame]: boolean } = {}

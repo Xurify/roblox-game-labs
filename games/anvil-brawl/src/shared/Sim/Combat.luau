@@ -152,4 +152,30 @@ function Combat.opens(sinceTheirSwing: number, waited: number, patience: number,
 	return sinceTheirSwing <= cfg.Clang.Punish or waited >= patience
 end
 
+-- Tracks consecutive rapid swings from a target. On the Nth swing in a row (ReadAfter),
+-- the rival has your rhythm and punishes immediately with a faster, harder counter.
+function Combat.rhythm(
+	mash: number,
+	lastSwing: number,
+	sawSwing: number,
+	targetCooldown: number,
+	cfg: any
+): (number, number, boolean)
+	local nextMash = mash
+	local nextSaw = sawSwing
+	if lastSwing > sawSwing then
+		local beat = targetCooldown + 0.35
+		nextMash = if sawSwing > 0 and (lastSwing - sawSwing) < beat then mash + 1 else 1
+		nextSaw = lastSwing
+	end
+	return nextMash, nextSaw, nextMash >= cfg.Clang.ReadAfter
+end
+
+function Combat.punishStats(basePower: number, isRead: boolean, cfg: any): (number, number)
+	if isRead then
+		return cfg.Clang.ReadWindUp, basePower * cfg.Clang.ReadMult
+	end
+	return cfg.Clang.DuelWindUp, basePower
+end
+
 return Combat

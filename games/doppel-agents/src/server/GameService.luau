@@ -1225,6 +1225,63 @@ local function damageSpy(victim: SpyEntity, amount: number, attackerId: string?)
 	end
 end
 
+local function softLockFairTarget(
+	origin: Vector3,
+	lookVector: Vector3,
+	range: number,
+	ignoreId: string
+): (SpyEntity?, NpcEntity?)
+	local halfConeCos = math.cos(math.rad(Config.Combat.SoftLockConeDeg / 2))
+	local flatLook = Vector3.new(lookVector.X, 0, lookVector.Z)
+	if flatLook.Magnitude < 0.01 then
+		flatLook = Vector3.new(0, 0, -1)
+	else
+		flatLook = flatLook.Unit
+	end
+
+	local bestSpy: SpyEntity? = nil
+	local bestNpc: NpcEntity? = nil
+	local bestScore = math.huge
+	for _, other in spies do
+		if other.id ~= ignoreId and other.root and other.root.Parent then
+			local hs = activeHeist.spies[other.id]
+			if hs and not hs.downed then
+				local delta = other.root.Position - origin
+				local dist = delta.Magnitude
+				if dist <= range and math.abs(delta.Y) < 6 then
+					local flat = Vector3.new(delta.X, 0, delta.Z)
+					local dot = if flat.Magnitude > 0.01 then flat.Unit:Dot(flatLook) else 1
+					if dot >= halfConeCos or dist < 4 then
+						local score = dist * (1.2 - dot * 0.4)
+						if score < bestScore then
+							bestScore = score
+							bestSpy = other
+							bestNpc = nil
+						end
+					end
+				end
+			end
+		end
+	end
+	for _, npc in npcs do
+		local delta = npc.root.Position - origin
+		local dist = delta.Magnitude
+		if dist <= range and math.abs(delta.Y) < 6 then
+			local flat = Vector3.new(delta.X, 0, delta.Z)
+			local dot = if flat.Magnitude > 0.01 then flat.Unit:Dot(flatLook) else 1
+			if dot >= halfConeCos or dist < 4 then
+				local score = dist * (1.2 - dot * 0.4)
+				if score < bestScore then
+					bestScore = score
+					bestSpy = nil
+					bestNpc = npc
+				end
+			end
+		end
+	end
+	return bestSpy, bestNpc
+end
+
 local function softLockTarget(
 	origin: Vector3,
 	lookVector: Vector3,
@@ -1319,6 +1376,52 @@ local function useGadget(spy: SpyEntity, gadgetId: string)
 	end
 	local hs = activeHeist.spies[spy.id]
 	if not hs or hs.downed then
+		return
+	end
+	if gadgetId == "accuse" then
+		local nowClock = os.clock()
+		if (spy.cooldowns.accuse or 0) > nowClock then
+			return
+		end
+		local pos = getSpyPosition(spy)
+		if not pos or not spy.root then
+			return
+		end
+		spy.cooldowns.accuse = nowClock + Config.Suspicion.AccuseCooldown
+		local targetSpy, targetNpc =
+			softLockFairTarget(pos, spy.root.CFrame.LookVector, Config.Suspicion.AccuseRange, spy.id)
+		if targetSpy and targetSpy.root then
+			local res = Suspicion.accuse(true, targetSpy.suspicion.exposed > 0, Config.Suspicion)
+			if res.hit then
+				targetSpy.suspicion.exposed = res.exposeSeconds
+				revealSpy(targetSpy, "Unmasked by " .. spy.name)
+				broadcastPing(targetSpy.model, targetSpy.root.Position, "accuse", 3)
+				Suspicion.cool(spy.suspicion, res.cool)
+				if spy.player then
+					local profile = Store.get(spy.player)
+					profile.cred += res.cred
+					profile.xp += res.xp
+					sendEvent(
+						spy.player,
+						"gadget",
+						string.format("Unmasked %s! +%d cred", targetSpy.name, res.cred),
+						Color3.fromRGB(100, 235, 185)
+					)
+				end
+			elseif spy.player then
+				sendEvent(spy.player, "gadget", targetSpy.name .. " is already exposed", Color3.fromRGB(220, 195, 110))
+			end
+		elseif targetNpc then
+			local res = Suspicion.accuse(false, false, Config.Suspicion)
+			if Suspicion.bump(spy.suspicion, res.heatPenalty, Config.Suspicion) == "exposed" then
+				revealSpy(spy, "False accusation drew every eye")
+			end
+			if spy.player then
+				sendEvent(spy.player, "warn", "Wrong suspect! Guards are watching you", Color3.fromRGB(255, 155, 70))
+			end
+		elseif spy.player then
+			sendEvent(spy.player, "gadget", "Point at a suspect to accuse (Q)", Color3.fromRGB(190, 195, 205))
+		end
 		return
 	end
 	local def = (Config.Gadgets :: any)[gadgetId]
@@ -3131,6 +3234,8 @@ function GameService.init()
 						trespassing = not Crowd.zoneAllowed(spy.look.role, zone),
 						hacking = hs.channel == "hack",
 						cracking = hs.channel == "crack",
+						carrying = hs.package == true,
+						chased = spy.chase ~= nil,
 						watchers = watchers,
 						sprintMul = def.sprintHeat,
 					}, clampedDt, Config.Suspicion)

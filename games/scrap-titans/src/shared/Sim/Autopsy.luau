@@ -504,4 +504,44 @@ function Autopsy.score(list: { Rival }, r: Rival, you: number, them: number, kee
 	return out, now
 end
 
+-- Grafts a torn-off arm part onto a rival's blueprint so they return in the rematch visibly wearing it.
+function Autopsy.wearTornArm(
+	bp: Blueprint,
+	tornBlockId: string,
+	paint: string?,
+	kindOf: (string) -> string
+): (Blueprint?, string?)
+	if tornBlockId == "" or #bp.blocks == 0 then
+		return nil, nil
+	end
+	local targetIdx: number? = nil
+	local targetSide = "armL"
+	for index, block in bp.blocks do
+		local z = Autopsy.zone(block, kindOf(block.id))
+		if z == "armL" or z == "armR" then
+			if kindOf(block.id) == "weapon" then
+				targetIdx = index
+				targetSide = z
+				break
+			elseif targetIdx == nil then
+				targetIdx = index
+				targetSide = z
+			end
+		end
+	end
+	if targetIdx == nil then
+		return nil, nil
+	end
+	local blocks: { Block } = {}
+	for index, block in bp.blocks do
+		local copy = table.clone(block)
+		if index == targetIdx then
+			copy.id = tornBlockId
+			copy.paint = paint or "gold"
+		end
+		table.insert(blocks, copy)
+	end
+	return { name = bp.name, blocks = blocks }, targetSide
+end
+
 return Autopsy

@@ -86,7 +86,9 @@ end
 function Feed.kill(d: any)
 	local team = tostring(d.team or "")
 	local color = Theme.team(team)
-	local by, victim = shortName(d.by), shortName(d.victim)
+	local by = shortName(d.by)
+	local pts = tonumber(d.points) or 1
+	local victim = shortName(d.victim) .. (if pts >= 2 then ` (+{pts} RALLY)` else "")
 	task.spawn(function()
 		local w1, w2 = width(by, Theme.big, 20), width(victim, Theme.big, 20)
 		local w = w1 + w2 + 92

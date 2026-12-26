@@ -51,4 +51,44 @@ function Zone.heat(heat: { startMult: number, endMult: number, rampFrom: number,
 	return heat.startMult + (heat.endMult - heat.startMult) * a
 end
 
+-- Extra zone clock seconds when few contestants remain so the middle of the match never drags.
+function Zone.rushDelta(cfg: any, matchTime: number, aliveCount: number, dt: number): number
+	local rushAt = cfg.RushAt or 4
+	local rushAfter = cfg.RushAfter or 15
+	local rushBy = cfg.RushBy or 2.2
+	if matchTime >= rushAfter and aliveCount <= rushAt then
+		return dt * rushBy
+	end
+	return 0
+end
+
+-- Full-width wipe banner only on the first show(s); subsequent disasters use a compact pill so fights stay clear.
+function Zone.bannerMode(shownCount: number, maxFullBanners: number?): "banner" | "pill"
+	if shownCount <= (maxFullBanners or 1) then
+		return "banner"
+	end
+	return "pill"
+end
+
+-- Impulse vector (vx, vy, vz) throwing a distant contestant inward toward a convergence anchor during a disaster.
+function Zone.convergeImpulse(
+	fromX: number,
+	fromZ: number,
+	toX: number,
+	toZ: number,
+	minGap: number,
+	speed: number,
+	lift: number
+): (number, number, number)
+	local dx = toX - fromX
+	local dz = toZ - fromZ
+	local dist = math.sqrt(dx * dx + dz * dz)
+	if dist <= minGap then
+		return 0, 0, 0
+	end
+	local scale = math.min(1, (dist - minGap) / 45)
+	local horiz = speed * (0.55 + 0.45 * scale)
+	return (dx / dist) * horiz, lift, (dz / dist) * horiz
+end
+
 return Zone

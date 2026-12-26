@@ -3,6 +3,7 @@
 local Chase = require("../src/shared/Sim/Chase")
 local Config = require("../src/shared/Config")
 local SpyBrain = require("../src/shared/Sim/SpyBrain")
+local Suspicion = require("../src/shared/Sim/Suspicion")
 
 local T = Config.Chase
 
@@ -49,5 +50,43 @@ return function(t, _ctx)
 		assert(late.vault and late.case)
 		local pros = SpyBrain.patience(false, 0, 0, Config.Bots)
 		assert(pros.vault and pros.case)
+	end)
+	t.test("heat rises when carrying or chased, accusing a rival unmasks them, banners wait during chases", function()
+		local st = Suspicion.new()
+		Suspicion.step(st, {
+			sprinting = false,
+			trespassing = false,
+			hacking = false,
+			cracking = false,
+			carrying = true,
+			chased = true,
+			watchers = 1,
+			sprintMul = 1,
+		}, 2.0, Config.Suspicion)
+		assert(st.heat >= 25, "heat climbs while carrying the case under eyes, got " .. tostring(st.heat))
+		-- Carrying calmly while unseen must NOT auto-expose you; it decays slowly instead.
+		local unseen = Suspicion.new()
+		unseen.heat = 20
+		Suspicion.step(unseen, {
+			sprinting = false,
+			trespassing = false,
+			hacking = false,
+			cracking = false,
+			carrying = true,
+			chased = false,
+			watchers = 0,
+			sprintMul = 1,
+		}, 2.0, Config.Suspicion)
+		assert(unseen.heat < 20 and unseen.heat > 13, "unseen carry slows decay without auto-exposing")
+
+		local hit = Suspicion.accuse(true, false, Config.Suspicion)
+		assert(hit.hit and hit.cred > 0 and hit.exposeSeconds > 0, "true accusation unmasks rival")
+		local miss = Suspicion.accuse(false, false, Config.Suspicion)
+		assert(not miss.hit and miss.heatPenalty >= 25, "false accusation spikes heat")
+
+		assert(not Suspicion.bannerAllowedDuringChase("vault", true), "vault banner suppressed during chase")
+		assert(not Suspicion.bannerAllowedDuringChase("rankup", true), "rankup banner suppressed during chase")
+		assert(Suspicion.bannerAllowedDuringChase("exposed", true), "exposed alert allowed during chase")
+		assert(Suspicion.bannerAllowedDuringChase("vault", false), "vault banner allowed when calm")
 	end)
 end

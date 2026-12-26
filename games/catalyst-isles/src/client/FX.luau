@@ -2,9 +2,11 @@
 -- Spells, reactions and hazards, drawn as glazed ceramic: tinted puffs, crystals, chips and painted ground marks.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local BotBrain = require(ReplicatedStorage.Shared.Sim.BotBrain)
 local Art = require(script.Parent.Art)
 local Audio = require(script.Parent.Audio)
 local Blaze = require(script.Parent.Blaze)
@@ -274,21 +276,30 @@ end
 
 -- One lump of painted cloud that swells, cools and tears apart. The colour picks an element's ramp.
 local function puff(at: Vector3, move: Vector3, r: number, color: Color3, life: number, delay: number?, cold: boolean?)
-	-- Never let a cloud swallow the lens.
+	-- Never let a cloud swallow the lens or hide either fighter.
 	local cam = Workspace.CurrentCamera
 	local veil = 0
 	if cam then
 		local eye = cam.CFrame.Position
-		r = math.min(r, math.max(0.6, (eye - at).Magnitude * 0.2))
-		-- Nor hide the player's own mage, nor what stands straight ahead of the lens close by.
+		r = math.min(r, math.max(0.6, (eye - at).Magnitude * 0.18))
+		local fighters: { { x: number, y: number, z: number } } = {}
 		local char = LocalPlayer.Character
 		local root = char and char.PrimaryPart
 		if root then
-			local line = root.Position - eye
-			local along = clamp((at - eye):Dot(line) / math.max(1, line:Dot(line)), 0, 1)
-			local off = (eye + line * along - at).Magnitude
-			veil = 0.62 * clamp(1 - (off - r) / 5, 0, 1)
+			table.insert(fighters, { x = root.Position.X, y = root.Position.Y, z = root.Position.Z })
 		end
+		for _, model in CollectionService:GetTagged("Combatant") do
+			if model:IsA("Model") and model ~= char then
+				local modelRoot = model.PrimaryPart
+				if modelRoot then
+					local pos = modelRoot.Position
+					if (pos - at).Magnitude < 36 then
+						table.insert(fighters, { x = pos.X, y = pos.Y, z = pos.Z })
+					end
+				end
+			end
+		end
+		veil = BotBrain.blastVeil(eye.X, eye.Y, eye.Z, at.X, at.Y, at.Z, r, fighters)
 	end
 	local s: Blaze.Sprite? = nil
 	life *= 1.1

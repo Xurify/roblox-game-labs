@@ -143,7 +143,7 @@ local Ctx = {
 	hooks = {} :: {
 		prompt: ((Player, string) -> ())?,
 		dropHeld: ((Fighter) -> ())?,
-		onKo: ((Fighter, Fighter?, string) -> ())?,
+		onKo: ((Fighter, Fighter?, string, number?) -> ())?,
 		spawnPoint: ((Fighter) -> Vector3)?,
 		respawned: ((Fighter) -> ())?,
 		incoming: ((Fighter, Ball?, number, boolean, Fighter) -> ())?,

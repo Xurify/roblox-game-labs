@@ -136,6 +136,19 @@ function Wreck.tally(loop: Loop, name: string): (number, number)
 	return 0, 0
 end
 
+-- Compact duel banner text and hold duration so the running score stays crisp and never blocks sailing.
+function Wreck.duelBanner(name: string, them: number, you: number): { line: string, duration: number }
+	local clean = string.gsub(name, "^Capt%.%s*", "")
+	local first = string.match(clean, "^(%S+)") or clean
+	if #first > 9 then
+		first = string.sub(first, 1, 9)
+	end
+	return {
+		line = string.format("%s %d - %d YOU", string.upper(first), them, you),
+		duration = 2.2,
+	}
+end
+
 local COMPASS = { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" }
 
 -- Distance and compass words. North is the way every voyage sets out (+Z), east is on its right.

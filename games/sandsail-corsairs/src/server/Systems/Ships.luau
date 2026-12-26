@@ -361,12 +361,29 @@ function Ships.damage(ship: Ship, amount: number, by: Player?, clock: number): b
 	if not ship.alive or ship.sinking then
 		return false
 	end
+	local maxHull = math.max(1, ship.maxHull)
+	local beforeRatio = ship.hull / maxHull
 	ship.hull = math.max(0, ship.hull - amount)
+	local afterRatio = ship.hull / maxHull
 	ship.lastHitAt = clock
 	if by then
 		ship.damageBy[by] = (ship.damageBy[by] or 0) + amount
 	end
-	ship.setHp(ship.hull / ship.maxHull)
+	ship.setHp(afterRatio)
+	if ship.ai and ship.hull > 0 then
+		local steps = Ctx.Config.Combat.LegSteps
+		local snapped = Ctx.Gunnery.legHit(beforeRatio, afterRatio, 2, steps)
+		if snapped > 0 then
+			local lost = Ctx.Gunnery.legsLost(afterRatio, 2, steps)
+			ship.model:SetAttribute("LegsLost", lost)
+			Ctx.fxAll("legSnap", {
+				shipId = ship.id,
+				pos = ship.deck.Position,
+				lost = lost,
+				snapped = snapped,
+			})
+		end
+	end
 	if ship.hull <= 0 then
 		local cb = ship.onSunk
 		if cb then

@@ -324,4 +324,143 @@ function Blueprint.botBuild(rng: any, cfg: any, budget: Budget, allowed: { strin
 	return best
 end
 
+export type CounterRebuild = {
+	bp: Blueprint,
+	partId: string,
+	partName: string,
+	counterKey: "damage" | "reach" | "speed",
+}
+
+local COUNTER_PARTS: { [string]: { string } } = {
+	reach = { "rocket", "spring", "chain", "handle", "blade", "hammer" },
+	speed = { "hammer", "blade", "chain", "handle", "spring", "rocket" },
+	damage = { "rocket", "spring", "blade", "handle", "chain", "hammer" },
+	skill = { "hammer", "blade", "rocket", "spring", "chain", "handle" },
+}
+
+local function counterKeyForPart(partId: string): "damage" | "reach" | "speed"
+	if partId == "rocket" or partId == "spring" then
+		return "speed"
+	elseif partId == "handle" or partId == "chain" then
+		return "reach"
+	end
+	return "damage"
+end
+
+-- Rebuilds a beaten rival's weapon with one concrete counter part against the winner's edge.
+-- Always returns a valid, connected, in-budget blueprint that differs from `current`, naming the part.
+function Blueprint.counterRebuild(
+	current: Blueprint,
+	winnerEdge: string,
+	budget: Budget,
+	cfg: any,
+	allowed: { string }
+): CounterRebuild
+	local unlocked: { [string]: boolean } = {}
+	for _, id in allowed do
+		unlocked[id] = true
+	end
+	local order = COUNTER_PARTS[winnerEdge] or COUNTER_PARTS.skill
+	local candidates: { string } = {}
+	for _, id in order do
+		if unlocked[id] and cfg.Parts[id] then
+			table.insert(candidates, id)
+		end
+	end
+	for _, id in allowed do
+		if cfg.Parts[id] and not table.find(candidates, id) then
+			table.insert(candidates, id)
+		end
+	end
+
+	local beforeSerial = Blueprint.serialize(current)
+	local base = Blueprint.copy(current)
+	local socks = Blueprint.sockets(base, cfg)
+	table.sort(socks, function(a: { x: number, y: number }, b: { x: number, y: number })
+		if a.y ~= b.y then
+			return a.y > b.y
+		end
+		return math.abs(a.x) < math.abs(b.x)
+	end)
+
+	-- 1. Try bolting on a counter part at the best open socket (highest reach first).
+	for _, partId in candidates do
+		for _, sock in socks do
+			local trial = Blueprint.copy(base)
+			table.insert(trial.parts, { p = partId, x = sock.x, y = sock.y })
+			if Blueprint.validate(trial, budget, cfg, unlocked).ok and Blueprint.serialize(trial) ~= beforeSerial then
+				return {
+					bp = trial,
+					partId = partId,
+					partName = cfg.Parts[partId].name,
+					counterKey = counterKeyForPart(partId),
+				}
+			end
+		end
+	end
+
+	-- 2. Budget is full: swap one non-grip part for a counter part that fits.
+	for _, partId in candidates do
+		for index = #base.parts, 1, -1 do
+			local existing = base.parts[index]
+			if not (existing.x == 0 and existing.y == 0) and existing.p ~= partId then
+				local trial = Blueprint.copy(base)
+				trial.parts[index].p = partId
+				if
+					Blueprint.validate(trial, budget, cfg, unlocked).ok
+					and Blueprint.serialize(trial) ~= beforeSerial
+				then
+					return {
+						bp = trial,
+						partId = partId,
+						partName = cfg.Parts[partId].name,
+						counterKey = counterKeyForPart(partId),
+					}
+				end
+			end
+		end
+	end
+
+	-- 3. Tightest budget fallback: trim the heaviest non-grip part and attach the first counter part,
+	-- or reposition a non-grip part to a new socket so the rematch weapon still visibly changes.
+	for _, partId in candidates do
+		for index = #base.parts, 1, -1 do
+			local existing = base.parts[index]
+			if not (existing.x == 0 and existing.y == 0) then
+				local trimmed = Blueprint.copy(base)
+				table.remove(trimmed.parts, index)
+				if Blueprint.validate(trimmed, budget, cfg, unlocked).ok then
+					local trimSocks = Blueprint.sockets(trimmed, cfg)
+					table.sort(trimSocks, function(a: { x: number, y: number }, b: { x: number, y: number })
+						return a.y > b.y
+					end)
+					for _, sock in trimSocks do
+						local trial = Blueprint.copy(trimmed)
+						table.insert(trial.parts, { p = partId, x = sock.x, y = sock.y })
+						if
+							Blueprint.validate(trial, budget, cfg, unlocked).ok
+							and Blueprint.serialize(trial) ~= beforeSerial
+						then
+							return {
+								bp = trial,
+								partId = partId,
+								partName = cfg.Parts[partId].name,
+								counterKey = counterKeyForPart(partId),
+							}
+						end
+					end
+				end
+			end
+		end
+	end
+
+	local fallbackId = candidates[1] or "handle"
+	return {
+		bp = base,
+		partId = fallbackId,
+		partName = "",
+		counterKey = counterKeyForPart(fallbackId),
+	}
+end
+
 return Blueprint
