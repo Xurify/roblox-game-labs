@@ -3,23 +3,24 @@
   HudEnd.show(result, again)      result = "end" from the server, docs/messages.md, riders with row and side
   HudEnd.hide() ]]
 local ContextActionService = game:GetService("ContextActionService")
-local UserInputService = game:GetService("UserInputService")
 
+local Cursor = require(script.Parent.Cursor)
 local Hud = require(script.Parent.Hud)
 local Ticket = require(script.Parent.Ui.Ticket)
 
 local HudEnd = {}
 
 function HudEnd.hide()
+	Cursor.need("ticket", false)
 	Ticket.hide()
 	ContextActionService:UnbindAction("Again")
 end
 
 function HudEnd.show(result: any, again: () -> ())
-	UserInputService.MouseIconEnabled = true
+	Cursor.need("ticket", true)
 	Ticket.show(Hud.gui, result, function()
 		ContextActionService:UnbindAction("Again")
-		UserInputService.MouseIconEnabled = false
+		Cursor.need("ticket", false)
 		again()
 	end)
 	ContextActionService:BindActionAtPriority(

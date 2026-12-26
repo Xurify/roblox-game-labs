@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Town = require(ReplicatedStorage.Shared.Town)
+local Cursor = require(script.Parent.Parent.Cursor)
 local Make = require(script.Parent.Make)
 
 local Signs = {}
@@ -336,6 +337,10 @@ local function sheet(self: any, lines: { string }, button: string?, seconds: num
 		end
 	end
 	if button then
+		Cursor.need("sheet", true)
+		f.Destroying:Once(function()
+			Cursor.need("sheet", false)
+		end)
 		local b = Instance.new("TextButton")
 		b.Name = "Go"
 		b.Modal = true

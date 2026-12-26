@@ -70,7 +70,7 @@ end
 
 -- What the lower half can be painted in. The first is the bus everybody starts with
 Paints.coats = {
-	sun = c(252, 180, 34),
+	sun = c(246, 163, 40), -- warm like mustard: with more green in it the evening sun made it lemon
 	berry = c(214, 74, 86),
 	sea = c(52, 140, 150),
 	moss = c(122, 160, 74),

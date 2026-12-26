@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local Cursor = require(script.Parent.Cursor)
 local Hands = require(script.Parent.Hands)
 
 local Tester = {}
@@ -524,16 +525,13 @@ function Tester.open(send: (string, any?) -> ())
 		y += math.ceil(n / IN_LINE) * 40 + 6
 	end
 	panel.CanvasSize = UDim2.fromOffset(0, y)
-	local walked = false
 	local function toggle()
 		panel.Visible = not panel.Visible
+		Cursor.need("tester", panel.Visible)
 		if panel.Visible then
-			walked = Hands.isFree()
-			UserInputService.MouseIconEnabled = true
 			Hands.hold(true)
 		else
 			Hands.hold(false)
-			UserInputService.MouseIconEnabled = not walked
 		end
 		local modal = panel:FindFirstChild("Modal")
 		if modal then

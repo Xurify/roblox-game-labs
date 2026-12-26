@@ -17,6 +17,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local BusPlan = require(ReplicatedStorage.Shared.BusPlan)
 local Dash = require(ReplicatedStorage.Shared.Sim.Dash)
+local Cursor = require(script.Parent.Parent.Cursor)
 local Hands = require(script.Parent.Parent.Hands)
 local Rig = require(script.Parent.Parent.Moments.Rig)
 
@@ -201,7 +202,7 @@ function Lean.enter()
 	Lean.chosen = if pad() then "A" else nil
 	Hands.leaning, Rig.outside = true, false
 	glass().Enabled = true
-	UserInputService.MouseIconEnabled = not touch()
+	Cursor.need("lean", not touch())
 	ContextActionService:BindActionAtPriority(
 		PICK,
 		pick,
@@ -232,9 +233,7 @@ function Lean.leave()
 	if gui then
 		gui.Enabled = false
 	end
-	if Hands.isFree() then
-		UserInputService.MouseIconEnabled = false
-	end
+	Cursor.need("lean", false)
 	-- somebody else may have the picture by now: then it is not ours to give back
 	if Rig.owns(track) then
 		Rig.track(nil, SECONDS)

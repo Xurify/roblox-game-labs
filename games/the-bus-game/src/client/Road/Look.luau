@@ -157,6 +157,11 @@ local function soften(l: Light): Light
 	local a = l.ambient
 	out.ambient = Color3.fromRGB(SoftLight.shadow(a.R * 255, a.G * 255, a.B * 255, k))
 	out.exposure = l.exposure + SoftLight.EXPOSURE * k
+	local m, o = l.moonColor, l.outdoor
+	local power, r, g, b = SoftLight.sun(l.moon, m.R * 255, m.G * 255, m.B * 255, k)
+	out.moon, out.moonColor = power, Color3.fromRGB(r, g, b)
+	out.outdoor = Color3.fromRGB(SoftLight.sky(o.R * 255, o.G * 255, o.B * 255, k))
+	out.saturation = SoftLight.colour(l.saturation, k)
 	out.contrast = SoftLight.contrast(l.contrast, k)
 	out.bloom = SoftLight.bloom(l.bloom or 0.32, k)
 	return out
