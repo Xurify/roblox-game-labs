@@ -68,6 +68,7 @@ Everybody in the crew sees it at the same moment, also who stands at the back. W
 ![Ahead](pictures/storm/game-ahead.jpg) ![Blimp](pictures/storm/game-blimp.jpg) ![Inside](pictures/storm/game-inside.jpg)
 
 - **The wall of clay clouds is gone.** Beside a bear of cloud it was a row of white cliffs. The weather is now the same soft cloud, two pictures drawn by `scripts/outside/bear`. It also saves six meshes of about 13,700 triangles each.
+- **The storm walls are painted again (25 December 2026).** Photographed in Roblox the two rendered pictures looked like purple rock, with streaks downwards and dark holes. `scripts/outside/bear/banks.py` now paints them: a few big round towers that melt together, soft bumps, light from the upper left. Separate balls were tried first and looked like pebbles.
 - **Ahead of us it stands left of the road** and low: right of it the mirror and the kids at the kerb are in the way, and higher up the edge of the roof hides it.
 - **Trip 20:** it waits over the road, we fly in, and inside it is light. No wind blows, the lamps it has collected hang in the air, and its eyes look down on us. When the crew has decided about the second bus, one more lamp goes up to it by itself, and it falls asleep.
 - **To try it:** tester panel, "Storm bear".

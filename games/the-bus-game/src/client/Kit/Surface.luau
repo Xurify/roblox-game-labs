@@ -16,6 +16,7 @@
 local AssetService = game:GetService("AssetService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Keep = require(script.Parent.Keep)
 local SoftLight = require(ReplicatedStorage.Shared.Sim.SoftLight)
 local Surfaces = require(ReplicatedStorage.Shared.Sim.Surfaces)
 
@@ -87,6 +88,7 @@ local function paint()
 		made.AlphaMode = Enum.AlphaMode.Overlay
 		made.Name = name
 		skins[name] = made
+		Keep.skin(made) -- a tartan may be worn for the first time only minutes later
 	end
 	for name, o in Surfaces.SKINS do
 		if not o.drawing then

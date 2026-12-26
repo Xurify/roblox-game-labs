@@ -162,6 +162,10 @@ The owner, 25 December 2026: the game shall look like the mock-ups. Pictures: [`
 - [One bug makes Overlay white](https://devforum.roblox.com/t/surfaceappearance-with-local-rbxasset-textures-renders-transparentwhite-when-resamplemode-is-pixelated/5003914): `rbxasset://` pictures with `ResampleMode = Pixelated`. We use neither.
 - Read in the diff of pull request 74: every call that can fail lies in a `pcall`, no wait is without a limit (4 s and 6 s), nothing is built in every frame.
 
+**Seen in Roblox on 25 December 2026: C is right.** Photographed in Studio beside A, B and D (`photos/looktarget.luau`): painted colours come through, no pattern, nothing white. B is darker and dirtier.
+
+**The engine forgets the pictures of a skin nobody wears.** After about 35 seconds without a wearer the skin came back as purple or dark metal, in 5 of 5 runs; after 5 seconds never. Tartans, painted at the start and first worn a minute later, showed no lines at all. A map for metalness did not help. What helps: `Kit/Keep` lets one tiny part far above the world wear each skin all the time. With it both cases were right (`Keep.skin`, called wherever a skin is made; a spec holds it). Why the engine does it is not documented anywhere we found.
+
 **If C is wrong, take B**, then D. B has no pattern one sees, but it is a little less matt and, by its picture, about a quarter darker than plaster.
 
 **The built-in materials, measured** in Roblox's own pictures ([list of their maps](https://create.roblox.com/docs/parts/materials#base-materials)), 420 pixels each:
@@ -225,7 +229,7 @@ Each place was drawn from where a player really stands, before and after: `docs/
 | Place | The three weakest things | Now | Cost |
 |---|---|---|---|
 | tartans and stripes ([picture](pictures/look-target/two-tartan.jpg)) | gone with the knit | back, see "One place for every surface" | 1 MB |
-| depot yard ([picture](pictures/look-target/two-yard.jpg)) | one bare colour for a ground; walls, trees and lamps stand on it without a join; nothing behind the houses | two rows of worn slabs from the gate to the buses, puddles, flagstones and a lamp at Lou's door, smoke from the chimney; grass and ivy at the walls, fallen leaves; two rows of hills | 3 parts, one of them only for the smoke, 1 % more triangles |
+| depot yard ([picture](pictures/look-target/two-yard.jpg)) | one bare colour for a ground; walls, trees and lamps stand on it without a join; nothing behind the houses | puddles in the colour of the evening sky (the two rows of slabs were taken out on 25 December 2026: in Roblox, where the ground already has its cobbles, they were only dark patches), flagstones and a lamp at Lou's door, smoke from the chimney; grass and ivy at the walls, fallen leaves; two rows of hills | 3 parts, one of them only for the smoke, 1 % more triangles |
 | tree crowns, everywhere ([picture](pictures/look-target/two-crowns.jpg)) | dark underneath, where one looks from the road; small leaves in all directions like crumbs | an eighth darker below and no more, in a cool tone; two larger leaves lie on each ball | 1 % fewer triangles |
 | low streets ([picture](pictures/look-target/two-low.jpg)) | the foot of the houses nearly black; every window dark; an empty pavement | a lighter foot; six more windows with light; the light of a low window lies on the stones before it | the same |
 | hill road, river, sky stage | nothing that disturbs: looked at from the seat and both sides | left as they are, only the crowns changed | |

@@ -7,9 +7,10 @@ burns out, an evening stays an evening. No Roblox globals.
 local SoftLight = {}
 
 SoftLight.LAMPS = 0.82 -- how strong the lamps of a place are now
-SoftLight.ROWS = { power = 0.44, range = 18 } -- the lamps over the seats: weaker, and each reaches further
+SoftLight.ROWS = { power = 0.35, range = 18 } -- the lamps over the seats: weaker, and each reaches further
 SoftLight.SHADOW = { 143, 123, 108 } -- what the light in the shadow leans to: a warm wall
 SoftLight.LEAN = 0.6
+SoftLight.EXPOSURE = -0.1 -- the matt skin gives back more light than plaster did: white and yellow burnt out
 
 local function mix(a: number, b: number, k: number): number
 	return a + (b - a) * k

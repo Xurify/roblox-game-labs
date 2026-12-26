@@ -508,7 +508,7 @@ function Inside.step(self: Self, dt: number)
 		-- the light leans to the side that still burns
 		(light.Parent :: BasePart).Position = v3((b - a) * 3, 6.8, BusPlan.ROW_Z[row])
 	end
-	self.cab.Brightness = if self.lit then (if soft then 0.42 else 0.5) else 0.12
+	self.cab.Brightness = if self.lit then (if soft then 0.31 else 0.5) else 0.12
 	local fun = self.fun
 	if fun then
 		fun.t += dt

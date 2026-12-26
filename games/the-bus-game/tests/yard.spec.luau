@@ -146,7 +146,7 @@ return function(t, ctx)
 					t.ok(n.Y > 0, `{name}: a face looks down, nobody would see it`)
 				end
 			end
-			t.ok(flat > 60, `{name}: {flat} flat faces`)
+			t.ok(flat > 15, `{name}: {flat} flat faces`)
 		end
 		local water, n = laid("water"), 0
 		for _, p in laid("lay").p do
@@ -155,7 +155,7 @@ return function(t, ctx)
 			end
 			n += 1
 		end
-		t.ok(n > 300, "no stones")
+		t.ok(n > 100, "no stones")
 		for _, q in water.p do
 			for _, at in Plan.TREES do
 				t.ok((V(at.X, 0, at.Z) - V(q.X, 0, q.Z)).Magnitude > 3.5, "a tree in the puddle")
@@ -174,7 +174,7 @@ return function(t, ctx)
 				table.insert(tops, (b.p[i] + b.p[i + 4]) / 2)
 			end
 		end
-		t.ok(#tops > 60, `{#tops} slabs`)
+		t.ok(#tops > 8, `{#tops} slabs`)
 		for i, p in tops do
 			for k = i + 1, #tops do
 				t.ok((p - tops[k]).Magnitude > 1.7, `slab {i} lies on slab {k}`)

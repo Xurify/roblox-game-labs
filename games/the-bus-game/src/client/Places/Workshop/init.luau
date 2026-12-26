@@ -982,7 +982,7 @@ function Shop.step(self: any, dt: number)
 		local k = 0.86 + 0.1 * sin(t * 11) * sin(t * 7.3) + 0.08 * sin(t * 23.7)
 		self.glow.Brightness = (1.1 + 0.8 * self.dusk) * k
 		if self.fire then
-			self.fire.Color = c(255, 236, 220):Lerp(c(200, 150, 130), (1 - k) * 2)
+			self.fire.Color = c(255, 236, 220):Lerp(c(200, 150, 130), math.max(1 - k, 0) * 2) -- below 0 the red ran over 255: green fire
 		end
 	end
 	if self.prop then

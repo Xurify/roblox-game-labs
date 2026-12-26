@@ -8,6 +8,7 @@ Everything is painted for the place it has on the fish, matte like felt. Lantern
   Body.eyeAt(side), Body.fins, Body.ROOT, Body.HANG: where the pieces belong ]]
 local AssetService = game:GetService("AssetService")
 local Mesh = require(script.Parent.Parent.Kit.Mesh)
+local Keep = require(script.Parent.Parent.Kit.Keep)
 local Pace = require(script.Parent.Parent.Kit.Pace)
 local Paint = require(script.Parent.Parent.Road.Kit.Paint)
 local Surface = require(script.Parent.Parent.Kit.Surface)
@@ -199,6 +200,7 @@ local function coat(w: number, h: number, relief: number, rough: number, glows: 
 		warn("[LanternFish] skin: " .. tostring(skin))
 		return nil
 	end
+	Keep.skin(skin)
 	return skin
 end
 local fbm = Paint.fbm

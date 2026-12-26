@@ -80,8 +80,9 @@ function Clouds.lid(): B
 			b,
 			v3(x, 206 - size * 0.4 - 26 * u * u, z + size * 0.7 + rng:NextNumber(-22, 14)),
 			size,
-			c(52, 44, 66),
-			c(150, 96, 100),
+			-- one looks at them from below: darker than the lip they hang on, they were black holes in the sky
+			c(104, 92, 118),
+			c(156, 124, 136),
 			i
 		)
 	end
