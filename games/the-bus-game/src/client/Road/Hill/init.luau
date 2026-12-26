@@ -37,7 +37,7 @@ local RAIL = Scenes.DECK
 local SUN = v3(-0.88, 0.27, -0.46).Unit
 
 local kit: { [string]: MeshPart } = {}
-local cobbles: Content?, cloth: Content?, field: Content?, leaf: Content? = nil, nil, nil, nil
+local cobbles: Content?, field: Content?, leaf: Content? = nil, nil, nil
 
 -- what people bump into where the bus stands beside it
 local SOLID: { [string]: boolean } = {
@@ -651,8 +651,10 @@ local function program(t: Put)
 				t.put(kit.span, cf(4 + i * 34, 0, 0), nil, nil, o)
 			end
 			t.put(kit.knoll4, cf(250, LOW - 1, 0), nil, nil, o)
+			t.put(kit.knoll4Wood, cf(250, LOW - 1, 0), nil, nil, o)
 			t.put(kit.portal, cf(170, 0, 0), nil, nil, o)
 			t.put(kit.knoll4, cf(-560, Valley.FLOOR - 2, 0), 1.5, nil, o)
+			t.put(kit.knoll4Wood, cf(-560, Valley.FLOOR - 2, 0), 1.5, nil, o)
 			t.put(kit.portal, cf(-446, 0, 0) * ang(0, pi, 0), nil, nil, o)
 			-- It runs by the clock, not by the bus: whoever stands at a stop sees it come, cross and go. Between two
 			-- crossings it waits inside the hill
@@ -858,7 +860,7 @@ local KNOLLS: { Green.Knoll } = {
 	{ rx = 84, rz = 78, h = 46, seed = 5, homes = 7, trees = 18 },
 	{ rx = 80, rz = 84, h = 54, seed = 8, homes = 10, trees = 22 },
 	-- the one the railway goes through
-	{ rx = 125, rz = 95, h = 96, seed = 11, homes = 0, trees = 26 },
+	{ rx = 125, rz = 95, h = 96, seed = 11, homes = 0, trees = 21 },
 }
 
 local RIDGES: { Far.Ridge } = {
@@ -1088,7 +1090,7 @@ local land: Types.Land = {
 	end,
 	load = function()
 		cobbles = Stones.street()
-		cloth, field, leaf = Weave.cloth(), Weave.meadow(), Weave.leaves()
+		field, leaf = Weave.meadow(), Weave.leaves()
 		local jobs: { () -> () } = {}
 		local function job(f: () -> ())
 			table.insert(jobs, f)
@@ -1153,8 +1155,9 @@ local land: Types.Land = {
 		end
 		for i, o in KNOLLS do
 			job(function()
-				local b, g = Green.knoll(o)
-				Carve.dress(finish("knoll" .. i, b, { smooth = 50, of = "matt", uv = 20 }, 330), cloth)
+				local b, g, wood = Green.knoll(o)
+				Carve.dress(finish("knoll" .. i, b, { smooth = 50, of = "matt", uv = FIELD / 2 }, 330), field)
+				finish("knoll" .. i .. "Wood", wood, LEAF, 330)
 				finish("knoll" .. i .. "Lit", g, NEON, 330)
 			end)
 		end
@@ -1258,7 +1261,7 @@ local land: Types.Land = {
 		end
 		job(function()
 			local b, g, d, h = Far.bell()
-			finish("bellHill", h)
+			Carve.dress(finish("bellHill", h, { of = "matt", uv = FIELD }), field)
 			finish("bell", b)
 			finish("bellLit", g, NEON)
 			finish("bellDusk", d, NEON)
@@ -1288,14 +1291,15 @@ local land: Types.Land = {
 		for i = 1, 5 do
 			job(function()
 				local b, g = Valley.quilt(i * 11, -CELL / 2, CELL / 2, 3, 1 + i % 2)
-				Carve.dress(finish("quilt" .. i, b, { smooth = 60, of = "matt", uv = 20 }, 520), cloth)
+				-- 60: twice in one piece of the valley, so that it runs on
+				Carve.dress(finish("quilt" .. i, b, { smooth = 60, of = "matt", uv = Valley.TILE / 2 }, 520), field)
 				finish("quilt" .. i .. "Lit", g, NEON, 520)
 			end)
 		end
 		job(function()
 			local water, bank = Valley.river()
 			finish("river", water, { smooth = 180, color = c(255, 206, 128), reflectance = 0.6 }, 420)
-			finish("shore", bank, { smooth = 60 }, 420)
+			Carve.dress(finish("shore", bank, { smooth = 60, of = "matt", uv = Valley.TILE / 2 }, 420), field)
 			local b, g = Valley.train()
 			finish("train", b, { smooth = 40 }, 600)
 			finish("trainLit", g, NEON, 600)
@@ -1365,22 +1369,16 @@ local land: Types.Land = {
 				local o: Types.Options = { ground = true, axis = true }
 				local k = t.rng:NextInteger(1, 3)
 				local size = t.rng:NextNumber(1.9, 2.7)
-				t.put(
-					kit["knoll" .. k],
-					cf(t.rng:NextNumber(500, 640), LOW - 12, t.rng:NextNumber(-60, 60)),
-					size,
-					c(232, 212, 226),
-					o
-				)
+				local at = cf(t.rng:NextNumber(500, 640), LOW - 12, t.rng:NextNumber(-60, 60))
+				for _, part in { "", "Wood" } do
+					t.put(kit["knoll" .. k .. part], at, size, c(232, 212, 226), o)
+				end
 				if math.abs(t.near) > 420 then
 					k = t.rng:NextInteger(1, 3)
-					t.put(
-						kit["knoll" .. k],
-						cf(-t.rng:NextNumber(860, 1000), Valley.FLOOR - 6, t.rng:NextNumber(-60, 60)) * ang(0, pi, 0),
-						size * 0.9,
-						c(236, 206, 212),
-						o
-					)
+					at = cf(-t.rng:NextNumber(860, 1000), Valley.FLOOR - 6, t.rng:NextNumber(-60, 60)) * ang(0, pi, 0)
+					for _, part in { "", "Wood" } do
+						t.put(kit["knoll" .. k .. part], at, size * 0.9, c(236, 206, 212), o)
+					end
 				end
 			end,
 		},
@@ -1402,6 +1400,7 @@ local land: Types.Land = {
 				local o: Types.Options = { wide = 78 }
 				if t.put(kit["knoll" .. k], at, nil, nil, o) then
 					t.put(kit["knoll" .. k .. "Lit"], at, nil, nil, o)
+					t.put(kit["knoll" .. k .. "Wood"], at, nil, nil, o)
 				end
 			end,
 		},

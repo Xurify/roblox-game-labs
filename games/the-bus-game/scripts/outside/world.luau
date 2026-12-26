@@ -6,7 +6,8 @@
     or our bus and what happens to it: bus, bus:boat, bus:sub, bus:parts, bus:deep, trouble:tree, danger:otherbus ... (a third
     word after it says how far it is: trouble:tyre:0.5; a danger: seconds)
     LIGHT=evening or LIGHT=storm before the command: the light of the game's own Road/Look, not that of the mock-ups
-A shape is written once and placed many times, as in the game. Pictures, light and weather are missing. ]]
+A shape is written once and placed many times, as in the game. The painted pictures on meshes are the real ones, laid as Kit/Mesh
+lays them; pictures on plain parts (decals, tiles), skins and weather are missing. ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
 local R = require("@lune/roblox")
@@ -37,7 +38,8 @@ fake.replace["client/Kit/Mesh"] = function()
 			lo, hi = lo:Min(v), hi:Max(v)
 		end
 		local p = fake.make("MeshPart")
-		p.geo, p.mid, p.full, p.smooth = { p = b.p, c = b.c, f = b.f }, (lo + hi) / 2, hi - lo, o.smooth or 35
+		p.geo, p.mid, p.full, p.smooth =
+			{ p = b.p, c = b.c, f = b.f, u = b.u, uv = o.uv or 4 }, (lo + hi) / 2, hi - lo, o.smooth or 35
 		p.Size, p.Name, p.Color = p.full, o.name or "Sculpt", o.color or R.Color3.new(1, 1, 1)
 		p:SetAttribute("Offset", p.mid)
 		if o.material then
@@ -68,8 +70,18 @@ do
 end
 fake.replace["client/Road/Kit/Paint"] = function()
 	local Paint = fake.load("client/Road/Kit/Paint")
-	Paint.image = function()
-		return nil
+	-- the real pictures as they are painted, kept as bytes for the page
+	Paint.image = function(w, h, fn)
+		local pixels = buffer.create(w * h * 4)
+		for y = 0, h - 1 do
+			for x = 0, w - 1 do
+				local r, g, b, a = fn(x + 0.5, y + 0.5)
+				for i, v in { r, g, b, a } do
+					buffer.writeu8(pixels, (y * w + x) * 4 + i - 1, math.clamp(v, 0, 1) * 255)
+				end
+			end
+		end
+		return { w = w, h = h, pixels = pixels }
 	end
 	return Paint
 end
@@ -147,7 +159,22 @@ if process.env.LIGHT then
 	-- the far hills and clouds of the photographs
 	light.fog, light.back = if stormy then "#8A8296" else "#D8A79A", if stormy then "#6d6378" else "#CFA48F"
 end
+local LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local function base64(b)
+	-- without the see-through: three bytes a point are four letters, so nothing is left over
+	local n = buffer.len(b) // 4
+	local out = buffer.create(n * 4)
+	for i = 0, n - 1 do
+		local v = buffer.readu8(b, i * 4) * 65536 + buffer.readu8(b, i * 4 + 1) * 256 + buffer.readu8(b, i * 4 + 2)
+		for k = 0, 3 do
+			local at = v // 64 ^ (3 - k) % 64 + 1
+			buffer.writeu8(out, i * 4 + k, string.byte(LETTERS, at))
+		end
+	end
+	return buffer.tostring(out)
+end
 local shapes, known, list = {}, {}, {}
+local pictures, seen = {}, {} -- only those that lie on something
 local triangles = 0
 local function put(p)
 	if (p.Transparency or 0) >= 0.97 or not p.CFrame or p.CFrame.Position.Magnitude > 4000 then
@@ -161,6 +188,18 @@ local function put(p)
 		e.at[i] = math.round(x * 1000) / 1000
 	end
 	local g = p.geo
+	local picture = p.TextureContent
+	if g and type(picture) == "table" and picture.pixels then
+		if not seen[picture] then
+			table.insert(pictures, {
+				w = picture.w,
+				h = picture.h,
+				d = base64(picture.pixels),
+			})
+			seen[picture] = #pictures
+		end
+		e.pic = seen[picture]
+	end
 	if g then
 		local id = known[g]
 		if not id then
@@ -174,7 +213,17 @@ local function put(p)
 					table.insert(col, math.clamp(math.round(x * 255), 0, 255))
 				end
 			end
-			table.insert(shapes, { p = pos, c = col, f = g.f, s = p.smooth })
+			-- its places in a picture: its own, or by the box as Kit/Mesh does it, for which the page needs the middle
+			local own = {}
+			if e.pic then
+				for i in g.p do
+					local u = g.u and g.u[i]
+					table.insert(own, if u then math.round(u.X * 1e4) else false)
+					table.insert(own, if u then math.round(u.Y * 1e4) else false)
+				end
+			end
+			local mid = { p.mid.X, p.mid.Y, p.mid.Z }
+			table.insert(shapes, { p = pos, c = col, f = g.f, s = p.smooth, u = own, mid = mid, uv = g.uv })
 			id = #shapes
 			known[g] = id
 		end
@@ -410,7 +459,10 @@ elseif STOP then
 		put(p)
 	end
 end
-fs.writeFile(OUT, "window.WORLD=" .. serde.encode("json", { shapes = shapes, parts = list, light = light }))
+fs.writeFile(
+	OUT,
+	"window.WORLD=" .. serde.encode("json", { shapes = shapes, parts = list, light = light, pictures = pictures })
+)
 local most = 0
 for _, s in shapes do
 	most = math.max(most, #s.f // 3)

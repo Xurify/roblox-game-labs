@@ -236,7 +236,6 @@ land = {
 			finish("tuft2", Green.tuft(6, { c(172, 144, 204), c(236, 226, 244) }), { smooth = 0 })
 			finish("tuft3", Green.tuft(9, { c(226, 116, 90), c(250, 214, 150) }), { smooth = 0 })
 		end)
-		local cloth = Weave.cloth()
 		for i, o in
 			{
 				{ rx = 92, rz = 88, h = 52, seed = 13, homes = 10, trees = 18 },
@@ -245,14 +244,15 @@ land = {
 			} :: { Green.Knoll }
 		do
 			job(function()
-				local b, g = Green.knoll(o)
-				Carve.dress(finish("knoll" .. i, b, { smooth = 50, of = "matt", uv = 20 }, 420), cloth)
+				local b, g, wood = Green.knoll(o)
+				Carve.dress(finish("knoll" .. i, b, { smooth = 50, of = "matt", uv = Weave.FIELD / 2 }, 420), field)
+				finish("knoll" .. i .. "Wood", wood, LEAF, 420)
 				finish("knoll" .. i .. "Lit", g, NEON, 420)
 			end)
 		end
 		job(function()
 			local b, g, d, h = Far.bell()
-			finish("bellHill", h)
+			Carve.dress(finish("bellHill", h, { of = "matt", uv = Weave.FIELD }), field)
 			finish("bell", b)
 			finish("bellLit", g, NEON)
 			finish("bellDusk", d, NEON)
@@ -368,6 +368,7 @@ land = {
 					local size = rng:NextNumber(0.85, 1.25)
 					t.put(kit["knoll" .. n], at, size, c(226, 230, 244), o)
 					t.put(kit["knoll" .. n .. "Lit"], at, size, nil, o)
+					t.put(kit["knoll" .. n .. "Wood"], at, size, c(226, 230, 244), o)
 				end
 			end,
 		},

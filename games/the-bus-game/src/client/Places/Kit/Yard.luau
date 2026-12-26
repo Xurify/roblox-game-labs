@@ -4,7 +4,6 @@
 The same frame as House: x to the right, y up from the ground, z towards the bus; the kerb is at z = 15. ]]
 local Client = script.Parent.Parent.Parent
 local Trees = require(Client.Kit.Tree)
-local Leaf = require(Client.Kit.Leaf)
 local Mesh = require(Client.Kit.Mesh)
 local Carve = require(Client.Road.Kit.Carve)
 local Craft = require(script.Parent.Craft)
@@ -599,16 +598,11 @@ function Yard.hills(s: Set, land: (x: number, z: number) -> number, o: Hills?)
 				)
 			end
 		else
-			local from = #b.p + 1
-			b:blob(v3(k * 1.7, k * 1.5, k * 1.7), 2, cf(x, y + k * 1.4, z), col, Mesh.rough(0.07, 2, i))
-			b:blob(
-				v3(k * 1.1, k, k * 1.1),
-				2,
-				cf(x + k * 0.5, y + k * 1.1, z + k * 0.3),
-				vary(col, 1.04),
-				Mesh.rough(0.07, 2, i + 3)
-			)
-			Leaf.paint(b, from, v3(x, y + k * 1.4, z), k * 0.8)
+			-- few and large leaves, as on the hills of the road (Road/Hill/Green)
+			Trees.crown(b, {
+				{ at = v3(x, y + k * 1.4, z), size = v3(1.7, 1.5, 1.7) * k },
+				{ at = v3(x + k * 0.5, y + k * 1.1, z + k * 0.3), size = v3(1.1, 1, 1.1) * k, col = vary(col, 1.04) },
+			}, { col = col, seed = i, leaf = k * 0.76 })
 		end
 	end
 	for i = 1, q.houses or 7 do

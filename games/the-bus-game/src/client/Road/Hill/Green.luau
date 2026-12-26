@@ -562,14 +562,15 @@ function Green.cottage(b: B, g: B, at: CFrame, k: number, seed: number, haze: nu
 	end
 end
 
--- A round green hill with fields on it. Everything on it is one mesh. Every house stands on a level garden cut into the
+-- A round green hill with fields on it: the hill with its houses, what shines at night, and its trees. The hill and its houses wear
+-- the painted meadow (Weave.meadow), laid along the slope. The trees are a mesh of their own because of their leaves. Every house stands on a level garden cut into the
 -- slope: they used to stand on puffed steps and looked as if they were sliding down
 export type Knoll = { rx: number, rz: number, h: number, seed: number, homes: number, trees: number, kind: string? }
 local MEADOW = { c(146, 158, 78), c(166, 168, 84), c(130, 150, 74), c(188, 174, 88), c(154, 164, 82), c(138, 154, 88) }
 local HEDGE = c(92, 112, 58)
 local YARD, SOFT = 11, 15 -- how far the garden is level, and how far it takes to become slope again
-function Green.knoll(o: Knoll): (B, B)
-	local b, g = Mesh.new(), Mesh.new()
+function Green.knoll(o: Knoll): (B, B, B)
+	local b, g, wood = Mesh.new(), Mesh.new(), Mesh.new()
 	local rng = Random.new(o.seed)
 	local function round(x: number, z: number): number
 		local r = math.sqrt((x / o.rx) ^ 2 + (z / o.rz) ^ 2)
@@ -617,10 +618,23 @@ function Green.knoll(o: Knoll): (B, B)
 		end
 		return y
 	end
+	-- the place in the picture: as far from the top as it is along the ground, or a steep side would pull it long
+	local function lie(x: number, z: number): Vector2
+		local far, last = 0, round(0, 0)
+		for i = 1, 10 do
+			local y = round(x * i / 10, z * i / 10)
+			far += math.sqrt((x * x + z * z) / 100 + (y - last) ^ 2)
+			last = y
+		end
+		local flat = math.max(0.01, math.sqrt(x * x + z * z))
+		-- z first: the strokes lie along the slope that looks at the road, not down it like rain
+		return v2(z, x) * (far / flat / 80)
+	end
 	local RINGS, SEGS, FINE = 5, 11, 5 -- a mesh may have 20 000 triangles, and the trees take most of them
 	for i = 0, RINGS - 1 do
 		for j = 0, SEGS - 1 do
-			local col = MEADOW[(i * 5 + j * 3 + o.seed) % 6 + 1]
+			-- the fields differ a little; the large tones are in the picture
+			local col = MEADOW[(i * 5 + j * 3 + o.seed) % 6 + 1]:Lerp(MEADOW[1], 0.45)
 			local rows: { { number } } = {}
 			for q = 0, FINE do
 				rows[q] = {}
@@ -628,10 +642,9 @@ function Green.knoll(o: Knoll): (B, B)
 					local r = (i + q / FINE) / RINGS
 					local a = (j + w / FINE) / SEGS * pi * 2
 					local x, z = cos(a) * r * o.rx, sin(a) * r * o.rz
-					-- mown in stripes, some of them
-					local stripe = if (i + j) % 3 == 0 and w % 2 == 0 then 0.94 else 1
-					rows[q][w] =
-						b:vert(v3(x, height(x, z), z), tone(col, stripe * (1 + noise(x * 0.05, z * 0.05, 7) * 0.12)))
+					local id = b:vert(v3(x, height(x, z), z), tone(col, 1.2 + noise(x * 0.03, z * 0.03, 7) * 0.1))
+					b.u[id] = lie(x, z)
+					rows[q][w] = id
 				end
 			end
 			for q = 0, FINE - 1 do
@@ -639,10 +652,10 @@ function Green.knoll(o: Knoll): (B, B)
 					Carve.face(b, rows[q][w], rows[q][w + 1], rows[q + 1][w + 1], rows[q + 1][w], Vector3.yAxis)
 				end
 			end
-			-- a hedge along some of the fields, never through a garden
-			if i > 0 and i < RINGS - 1 and (i * 2 + j + o.seed) % 3 == 0 then
+			-- a hedge along some of the fields, never through a garden. The steep railway hill has none: they were rings round it
+			if o.homes > 0 and i > 0 and i < RINGS - 1 and (i * 2 + j + o.seed) % 3 == 0 then
 				local line: { Vector3 } = {}
-				for w = 0, FINE do
+				for w = 0, FINE, 0.5 do
 					local r, a = (i + 1) / RINGS, (j + w / FINE) / SEGS * pi * 2
 					local x, z = cos(a) * r * o.rx, sin(a) * r * o.rz
 					local free = true
@@ -652,10 +665,18 @@ function Green.knoll(o: Knoll): (B, B)
 					if not free then
 						break
 					end
-					table.insert(line, v3(x, height(x, z) + 0.7, z))
+					table.insert(line, v3(x, height(x, z) + 0.9, z))
 				end
-				if #line > 2 then
-					b:tube(line, 1.1, 6, HEDGE)
+				if #line > 4 then
+					-- bushes in a row, thin at both ends. It was a pipe
+					local from = #b.p + 1
+					b:tube(line, function(t)
+						return (1.35 + 0.55 * sin(t * 23 + i + j)) * math.min(1, 0.3 + sin(t * pi) * 2)
+					end, 7, HEDGE)
+					for k = from, #b.p do
+						local v = b.p[k]
+						b.c[k] = Leaf.tone(HEDGE, clamp((v.Y - height(v.X, v.Z)) / 1.6 - 0.5, -1, 1))
+					end
 				end
 			end
 		end
@@ -685,11 +706,12 @@ function Green.knoll(o: Knoll): (B, B)
 			local r = rng:NextNumber(2.6, 4.2)
 			local col = Green.LEAVES[(i + o.seed) % 4 + 1]
 			local at = v3(p.X, height(p.X, p.Z), p.Z)
-			b:tube({ at - v3(0, 1, 0), at + v3(0, 4, 0) }, 0.6, 5, BARK)
-			local from = #b.p + 1
-			b:blob(v3(r * 2, r * 1.8, r * 2), 2, cf(at + v3(0, 2.6 + r, 0)), tone(col, 0.96), Mesh.rough(0.06, 2, i))
-			b:blob(v3(r * 1.35, r * 1.2, r * 1.35), 1, cf(at + v3(r * 0.25, 3.2 + r * 1.6, 0.3)), col)
-			Leaf.paint(b, from, at + v3(0, 2.6 + r * 1.2, 0), r * 1.3)
+			wood:tube({ at - v3(0, 1, 0), at + v3(0, 4, 0) }, 0.6, 5, BARK)
+			-- the crowns of the road with few, large leaves: from there nobody can count them, but a ball is a ball
+			Tree.crown(wood, {
+				{ at = at + v3(0, 2.6 + r, 0), size = v3(r * 2, r * 1.8, r * 2), col = tone(col, 0.96) },
+				{ at = at + v3(r * 0.25, 3.2 + r * 1.6, 0.3), size = v3(1.35, 1.2, 1.35) * r },
+			}, { col = col, seed = i, leaf = r * 0.96 })
 		end
 	end
 	local top = v3(0, height(0, 0), 0)
@@ -744,12 +766,14 @@ function Green.knoll(o: Knoll): (B, B)
 			g:box(v3(0.6, 2.4, 2), 0.02, cf(top + v3(-6.5 + y * 0.06, y, 1)), WHITE)
 		end
 	end
-	b:paint(function(p, col)
-		-- paler and cooler than the garden in front of it, warm where the sun gets
-		local up = clamp(p.Y / o.h, 0, 1)
-		return tone(col, 0.82 + 0.24 * up):Lerp(Green.HAZE, 0.16 - 0.06 * up)
-	end)
-	return b, g
+	for _, x in { b, wood } do
+		x:paint(function(p, col)
+			-- paler and cooler than the garden in front of it, warm where the sun gets
+			local up = clamp(p.Y / o.h, 0, 1)
+			return tone(col, 0.82 + 0.24 * up):Lerp(Green.HAZE, 0.16 - 0.06 * up)
+		end)
+	end
+	return b, g, wood
 end
 
 -- four sails, turning round the x axis
