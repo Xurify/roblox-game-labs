@@ -30,6 +30,32 @@ return function(t)
 		t.ok(g.mean > 0.78 and g.mean < 0.98, `mean {g.mean}`)
 		t.ok(rests > 500, "the loading may pause")
 	end)
+	t.test("the meadow repeats without a seam, in calm flat tones", function()
+		local rests = 0
+		local n = 512
+		local b = Ground.meadow(n, function()
+			rests += 1
+		end)
+		local g = look(b, n)
+		t.ok(g.seam < g.inside * 1.6 + 0.01, `seam {g.seam}, inside {g.inside}`)
+		t.ok(g.mean > 0.78 and g.mean < 0.98, `mean {g.mean}`)
+		t.ok(g.high <= 1 and g.low > 0.7, `{g.low} to {g.high}`)
+		t.ok(rests > 60, "the loading may pause")
+		local flat, share = 0, { 0, 0, 0 }
+		for i = 0, n * n - 1 do
+			local v = buffer.readf32(b, i * 4)
+			for k, tone in Ground.TONES do
+				if math.abs(v - tone) < 0.001 then
+					flat += 1
+					share[k] += 1
+				end
+			end
+		end
+		t.ok(flat > n * n * 0.6, `only {flat / n / n} of it is flat: a smear again`)
+		for k, count in share do
+			t.ok(count > flat * 0.08, `tone {k} is hardly there: {count / flat}`)
+		end
+	end)
 	t.test("stone is quiet and has no seam", function()
 		local s = look(Ground.stone(256), 256)
 		t.ok(s.seam < s.inside * 1.6 + 0.01, `seam {s.seam}, inside {s.inside}`)

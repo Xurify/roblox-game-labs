@@ -286,6 +286,8 @@ The same moment was photographed in four strengths. All numbers are in `Sim/Soft
 
 **The ground** (`Sim/Ground`, baked by `Road/Kit/Weave`): grass was a smear of noise, blurred beside crisp kids. Now it is 15,600 blades in tufts, dark at the root and light at the tip, painted once in about a quarter of a second for all lands. Its big patches are weak on purpose: strong ones show how the picture repeats. Slabs have soft worn patches and no pattern.
 
+**The meadow** (`Ground.meadow`, 26 December 2026, [drawing](pictures/look-95/8-meadow.jpg), not yet seen in Roblox) took the place of the blades on the hill, at the stops and by the river. The owner: "The grass and pavement here is very weird", and then pointed at [r/ZoomiesGame](https://www.reddit.com/r/ZoomiesGame/) for "nice grass". Its banner and the running game have three flat greens in large calm patches with torn edges, short dashes all lying one way, and no blades. Ours is the same recipe, 80 studs to a repeat, laid along the road so that it never jumps between two pieces. A first try with small patches looked like an army coat. The tiny flowers of theirs are missing: our picture only makes a colour lighter or darker, so a flower would be green too. `Ground.grass` stays for the sky islands.
+
 **The ceiling of the storm** only comes when the storm grabs for the bus. Its edge was hidden by 26 lumps that were black, then flat; without them it is a jagged shelf. The painted wall is enough until then.
 
 ## Dark water without a band (26 December 2026)

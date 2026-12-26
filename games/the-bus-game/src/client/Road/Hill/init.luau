@@ -30,7 +30,6 @@ local WHITE = Color3.new(1, 1, 1)
 local tone = Homes.tone
 local GLOW = c(168, 116, 62)
 local TILE = 16
-local BANK = 40
 local THEME = 240 -- studs, about five seconds
 local WALK = -1.44 -- everybody steps on -1.5
 local LOW = -2.1
@@ -38,7 +37,7 @@ local RAIL = Scenes.DECK
 local SUN = v3(-0.88, 0.27, -0.46).Unit
 
 local kit: { [string]: MeshPart } = {}
-local cobbles: Content?, cloth: Content?, felt: Content?, leaf: Content? = nil, nil, nil, nil
+local cobbles: Content?, cloth: Content?, field: Content?, leaf: Content? = nil, nil, nil, nil
 
 -- what people bump into where the bus stands beside it
 local SOLID: { [string]: boolean } = {
@@ -190,11 +189,22 @@ local function walk(seed: number): Carve.Builder
 end
 
 -- The ground on both sides, along the road: down into the valley on the left, a strip of garden on the right that falls away
--- behind the hills. It is longer than its step, so that nothing opens where the road bends.
-local function banks(): Carve.Builder
+-- behind the hills. A piece is a flat plate and the road is not: where it goes over a hill, the ends of a long plate stand up
+-- through the kerb. So beside the road a piece is hardly longer than its step, and it gets longer the further out it is, that
+-- nothing opens where the road bends. `from`: which part of the picture lies on it, so that it runs on from piece to piece
+local STEP, FIELD = 20, Weave.FIELD
+local function plate(b: Carve.Builder, from: number, near: number, wider: number): Carve.Builder
+	for i, p in b.p do
+		local z = p.Z * (near + math.abs(p.X) * wider)
+		b.p[i] = v3(p.X, p.Y, z)
+		b.u[i] = v2(p.X / FIELD, (from - z) / FIELD)
+	end
+	return b
+end
+local function banks(n: number): Carve.Builder
 	local b = Mesh.new()
 	local G = Green.GRASS
-	Carve.ribbon(b, straight(BANK + 26, 6), {
+	Carve.ribbon(b, straight(2, 2), {
 		{ -176, -96, tone(G, 0.6) },
 		{ -128, -52, tone(G, 0.8) },
 		{ -92, -29, tone(Green.STRAW, 0.86) },
@@ -202,35 +212,35 @@ local function banks(): Carve.Builder
 		{ -40, -5, tone(Green.STRAW, 0.95) },
 		{ -27, LOW - 0.2, tone(G, 1.05) },
 		{ -13.4, LOW + 0.35, G },
-	}, 0.14)
-	return b
+	}, 0)
+	return plate(b, n * STEP, STEP / 2 + 0.6, 0.055)
 end
 -- the right one is short: where a lake is, whole pieces of it are left out (Road, `bank`)
-local function garden(): Carve.Builder
+local function garden(n: number): Carve.Builder
 	local b = Mesh.new()
 	local G = Green.GRASS
-	Carve.ribbon(b, straight(BANK / 2 + 26, 6), {
+	Carve.ribbon(b, straight(2, 2), {
 		{ 13.4, LOW, G },
 		{ 28, LOW, tone(G, 1.04) },
 		{ 60, LOW - 0.1, tone(Green.STRAW, 0.9) },
 		{ 108, LOW - 0.4, G },
 		{ 124, -12, tone(G, 0.8) },
 		{ 170, -80, tone(G, 0.6) },
-	}, 0.14)
-	return b
+	}, 0)
+	return plate(b, n * STEP, STEP / 2 + 0.6, 0.055)
 end
 -- where the road is straight a place may stand on the right: there the ground goes on
-local function meadow(): Carve.Builder
+local function meadow(n: number): Carve.Builder
 	local b = Mesh.new()
 	local G = Green.GRASS
-	Carve.ribbon(b, straight(62, 4), {
+	Carve.ribbon(b, straight(2, 2), {
 		{ 100, LOW - 0.3, G },
 		{ 190, LOW + 1, tone(Green.STRAW, 0.92) },
 		{ 300, LOW - 0.4, tone(G, 0.94) },
 		{ 430, LOW + 3, tone(Green.STRAW, 0.84) },
 		{ 640, LOW - 2, tone(G, 0.8) },
-	}, 0.14)
-	return b
+	}, 0)
+	return plate(b, n * STEP * 2, STEP + 1, 0)
 end
 
 local function letterbox(): Carve.Builder
@@ -1078,7 +1088,7 @@ local land: Types.Land = {
 	end,
 	load = function()
 		cobbles = Stones.street()
-		cloth, felt, leaf = Weave.cloth(), Weave.felt(), Weave.leaves()
+		cloth, field, leaf = Weave.cloth(), Weave.meadow(), Weave.leaves()
 		local jobs: { () -> () } = {}
 		local function job(f: () -> ())
 			table.insert(jobs, f)
@@ -1086,9 +1096,13 @@ local land: Types.Land = {
 		job(function()
 			Carve.dress(finish("street", street(), { smooth = 80, uv = TILE, of = "matt" }), cobbles)
 			Carve.dress(finish("walk1", walk(3), { smooth = 30, uv = 15 }), Weave.stone())
-			Carve.dress(finish("garden", garden(), { smooth = 60, of = "matt", uv = 26 }, 240), felt)
-			Carve.dress(finish("banks", banks(), { smooth = 60, of = "matt", uv = 26 }, 240), felt)
-			Carve.dress(finish("meadow", meadow(), { smooth = 60, of = "matt", uv = 26 }, 420), felt)
+			for i = 0, FIELD / STEP - 1 do
+				Carve.dress(finish("garden" .. i, garden(i), { smooth = 60, of = "matt" }, 240), field)
+				Carve.dress(finish("banks" .. i, banks(i), { smooth = 60, of = "matt" }, 240), field)
+			end
+			for i = 0, FIELD / STEP / 2 - 1 do
+				Carve.dress(finish("meadow" .. i, meadow(i), { smooth = 60, of = "matt" }, 420), field)
+			end
 		end)
 		for i = 1, math.min(2, #Street.ALL) do
 			local make = Street.ALL[i]
@@ -1311,28 +1325,22 @@ local land: Types.Land = {
 			end,
 		},
 		{
-			every = BANK,
+			every = STEP,
 			ahead = 900,
 			behind = 300,
 			slot = function(t)
-				t.put(kit.banks, cf(0, (t.i % 2) * 0.04, 0), nil, nil, { ground = true })
+				local n = t.i % (FIELD / STEP)
+				t.put(kit["banks" .. n], CFrame.identity, nil, nil, { ground = true })
+				t.put(kit["garden" .. n], CFrame.identity, nil, nil, { ground = true, bank = STEP })
 			end,
 		},
 		{
-			every = BANK / 2,
-			ahead = 900,
-			behind = 300,
-			slot = function(t)
-				t.put(kit.garden, cf(0, (t.i % 2) * 0.04, 0), nil, nil, { ground = true, bank = BANK / 4 + 13 })
-			end,
-		},
-		{
-			every = 60,
+			every = STEP * 2,
 			ahead = 900,
 			behind = 420,
 			slot = function(t)
 				if t.calm then
-					t.put(kit.meadow, cf(0, (t.i % 2) * 0.04, 0), nil, nil, { ground = true })
+					t.put(kit["meadow" .. t.i % (FIELD / STEP / 2)], CFrame.identity, nil, nil, { ground = true })
 				end
 			end,
 		},

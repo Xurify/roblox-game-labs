@@ -29,12 +29,13 @@ end
 
 -- a picture of Sim/Ground, painted once for all lands
 local grounds: { [string]: Content } = {}
-local function ground(name: string, n: number, make: (number, () -> ()) -> buffer): Content?
+local function ground(name: string, n: number, make: (number, () -> ()) -> buffer, warm: number?): Content?
 	if not grounds[name] then
 		local k = make(n, Pace.rest)
 		local image = Paint.image(n, n, function(px: number, py: number)
 			local v = buffer.readf32(k, (py // 1 * n + px // 1) * 4)
-			return v * 1.01, v, v * 0.97, 1
+			local w = if warm then (v - 0.86) / 0.14 * warm * 0.5 else 0
+			return v * (1.01 + w), v, v * (0.97 - w), 1
 		end)
 		if not image then
 			return nil
@@ -42,6 +43,12 @@ local function ground(name: string, n: number, make: (number, () -> ()) -> buffe
 		grounds[name] = image
 	end
 	return grounds[name]
+end
+-- a meadow: large soft-toned patches with torn edges and short dashes of the brush (docs/look.md, "Grass"). FIELD studs wide.
+-- Dark is a little cooler, light a little warmer
+Weave.FIELD = 80
+function Weave.meadow(): Content?
+	return ground("meadow", 1024, Ground.meadow, 0.11)
 end
 -- short grass: tufts of blades. A smear of noise lay there before, blurred beside everything that stands on it
 function Weave.felt(): Content?

@@ -151,7 +151,7 @@ land = {
 		local function job(f: () -> ())
 			table.insert(jobs, f)
 		end
-		local cobbles, felt, leaf = Stones.street(), Weave.felt(), Weave.leaves()
+		local cobbles, field, leaf = Stones.street(), Weave.meadow(), Weave.leaves()
 		job(function()
 			local b = Mesh.new()
 			local poses = {}
@@ -187,8 +187,13 @@ land = {
 		for i = -4, L // Things.LONG + 9 do
 			job(function()
 				Carve.dress(
-					finish("land" .. i, Things.ground(i * Things.LONG, L), { smooth = 70, of = "matt", uv = 26 }, 300),
-					felt
+					finish(
+						"land" .. i,
+						Things.ground(i * Things.LONG, L),
+						{ smooth = 70, of = "matt", uv = Weave.FIELD },
+						300
+					),
+					field
 				)
 			end)
 		end

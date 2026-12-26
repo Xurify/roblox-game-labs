@@ -4,6 +4,7 @@
 seam. No engine in here: Road/Kit/Weave bakes them.
 
   Ground.grass(n, rest) -> buffer, one f32 a point: how bright it is      rest() is called now and then, the work may pause there
+  Ground.meadow(n, rest) -> the same; Weave.FIELD studs wide, x runs across the road
   Ground.stone(n, rest) -> the same ]]
 local Ground = {}
 local pi2 = math.pi * 2
@@ -58,6 +59,67 @@ function Ground.grass(n: number, rest: (() -> ())?): buffer
 			end
 		end
 		if rest and i % 24 == 0 then
+			rest()
+		end
+	end
+	return out
+end
+
+-- Three flat tones in large patches, and dashes of the brush that all lie the same way. The patches are cut in rows, so that
+-- their edges are torn like the dashes. No blades: at 46 studs a second they were a smear, from far away they were nothing
+Ground.TONES = { 0.8, 0.885, 0.965 }
+Ground.DASHES = 900 -- on 1024 x 1024
+function Ground.meadow(n: number, rest: (() -> ())?): buffer
+	local out = buffer.create(n * n * 4)
+	local tones = Ground.TONES
+	local rng = 11
+	local function r(a: number, b: number): number
+		rng = (rng * 16807) % 2147483647
+		return a + (b - a) * (rng / 2147483647)
+	end
+	local s = n / 1024
+	local function level(x: number, y: number): number
+		local k = 0.8 * round(x / n, y / n, 0.8, 5)
+			+ 0.3 * round(x / n, y / n, 1.7, 9)
+			+ 0.05 * round(x / n, y / n, 7, 2)
+		return if k > 0.12 then 3 elseif k > -0.17 then 2 else 1
+	end
+	local high = math.max(1, floor(6 * s + 0.5))
+	for y0 = 0, n - 1, high do
+		local shift = r(-5, 5) * s
+		for x = 0, n - 1 do
+			local v = tones[level(x + shift, y0)]
+			for y = y0, math.min(n - 1, y0 + high - 1) do
+				buffer.writef32(out, (y * n + x) * 4, v)
+			end
+		end
+		if rest then
+			rest()
+		end
+	end
+	for i = 1, Ground.DASHES do
+		local x, y = floor(r(0, n)), floor(r(0, n))
+		local long, half = r(16, 52) * s, r(1.6, 2.7) * s
+		local here = level(x, y)
+		-- the tone of a neighbour: on dark grass a lighter dash, on light grass a darker one, between them both
+		local v = if here == 1
+			then tones[1] + r(0.05, 0.1)
+			elseif here == 3 then tones[3] - r(0.05, 0.09)
+			elseif i % 2 == 0 then tones[3]
+			else tones[1] + 0.03
+		for px = 0, floor(long) do
+			local t = px / long * 2 - 1
+			local w = half * math.min(1, (1 - math.abs(t)) * long / (half * 2) + 0.35)
+			for q = -floor(w + 1), floor(w + 1) do
+				local cover = clamp(w + 0.5 - math.abs(q), 0, 1)
+				if cover > 0 then
+					local at = ((y + q) % n * n + (x + px) % n) * 4
+					local was = buffer.readf32(out, at)
+					buffer.writef32(out, at, was + (v - was) * cover)
+				end
+			end
+		end
+		if rest and i % 40 == 0 then
 			rest()
 		end
 	end

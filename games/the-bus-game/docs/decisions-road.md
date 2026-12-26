@@ -45,3 +45,11 @@
 |---|---|---|---|
 | Crowns are lumps covered with broad leaves that hang like tiles | From near the poplar was a heap of balls ([photograph](pictures/look-95/3-street.jpg)) | owner: dislikes glossy blobs; drawn, not seen in Roblox | leaves have straight edges from very near |
 | Trunks are painted in a few broad strokes, one side warm, one plum | They were black posts in the storm | owner's brief; drawn | **Guess:** pale in the full evening sun |
+
+## The ground at a stop (26 December 2026)
+| Choice | Why | Strength | Against it |
+|---|---|---|---|
+| A stop that is finished late comes up out of the ground in 1.1 seconds, at its own spot | It used to slide along the road and catch up. Its lawn is one flat plate, so on a hill it stood up to 8 studs over the pavement, covered 73 % of it and waved | owner: "the grass even waves and moves as I am driving"; measured by us | if it is very late you see it rise |
+| Ground pieces are 20 studs long instead of 40 on the left verge, and overlap in a wedge | The long ones stood up to 0.42 studs over the kerb on 11 % of the road, the short ones never | measured by us | twice as many pieces there |
+| The edge of the shelter ends 28 to the back, not 16 | The bus ends at 24. The invisible wall ran through its last rows and the warning cones came up through the floor | owner: "I can't go to the back of the bus" | |
+| Every edge is tested against the length of the bus (`tests/stop.spec`) | One wrong number was enough | | |
