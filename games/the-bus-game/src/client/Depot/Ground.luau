@@ -222,7 +222,7 @@ function Ground.grow(b: B)
 	end
 	-- what fell from the trees, most of it close by
 	for _, q in DepotPlan.TREES do
-		for i = 1, 40 do
+		for _ = 1, 40 do
 			local a, r = rng:NextNumber(0, 2 * pi), 3.8 + rng:NextNumber() ^ 2 * 9
 			local s = rng:NextNumber(0.2, 0.36)
 			local pose = cf(q + v3(cos(a) * r, 0.14, sin(a) * r)) * ang(0, rng:NextNumber(0, 6), 0)
