@@ -23,7 +23,7 @@ end
 
 -- the real Kit/Surface. o: { refuse = the engine gives no picture, coarse = none that is larger than 16, never = it never answers, attributes = of ReplicatedStorage }
 local function engine(o)
-	local w = { now = 0, warned = {}, images = {}, sleeping = {}, skins = 0, changed = {} }
+	local w = { now = 0, warned = {}, images = {}, sleeping = {}, skins = 0, changed = {}, kept = {} }
 	local attributes = o.attributes or {}
 	local function part(class)
 		local p = { Material = nil, at = {}, kids = {} }
@@ -159,6 +159,15 @@ local function engine(o)
 				end,
 			},
 			workspace = world,
+			script = {
+				Parent = {
+					Keep = {
+						skin = function(s)
+							w.kept[s.Name] = true
+						end,
+					},
+				},
+			},
 			os = {
 				clock = function()
 					return w.now
@@ -226,6 +235,33 @@ return function(t)
 			end
 		end
 		t.eq(Surfaces.of("floorboards", "C").material, "WoodPlanks", "the floor lost its boards")
+	end)
+
+	t.test("no skin can lose its pictures: every one is kept from the start", function()
+		local w = engine({})
+		w.go(1)
+		for name in Surfaces.SKINS do
+			t.ok(w.kept[name], `{name} is not kept`)
+		end
+		local seen = 0
+		for _, path in
+			{
+				"src/client/Kit/Surface.luau",
+				"src/client/Road/Skins.luau",
+				"src/client/Dangers/LanternFishBody.luau",
+			}
+		do
+			local text = fs.readFile(path)
+			t.ok(string.find(text, "CreateSurfaceAppearanceAsync", 1, true), `{path} makes no skin any more`)
+			t.ok(string.find(text, "Keep.skin(", 1, true), `{path} does not keep its skin`)
+		end
+		files("src/client", function(path, text)
+			if string.find(text, "CreateSurfaceAppearanceAsync", 1, true) then
+				seen += 1
+				t.ok(string.find(text, "Keep.skin(", 1, true), `{path} does not keep its skin`)
+			end
+		end)
+		t.eq(seen, 2, "Road/Skins and the Lantern Fish")
 	end)
 
 	t.test("nobody outside Kit/Surface names a material with a pattern", function()

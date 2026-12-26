@@ -162,6 +162,10 @@ The owner, 25 December 2026: the game shall look like the mock-ups. Pictures: [`
 - [One bug makes Overlay white](https://devforum.roblox.com/t/surfaceappearance-with-local-rbxasset-textures-renders-transparentwhite-when-resamplemode-is-pixelated/5003914): `rbxasset://` pictures with `ResampleMode = Pixelated`. We use neither.
 - Read in the diff of pull request 74: every call that can fail lies in a `pcall`, no wait is without a limit (4 s and 6 s), nothing is built in every frame.
 
+**Seen in Roblox on 25 December 2026: C is right.** Photographed in Studio beside A, B and D (`photos/looktarget.luau`): painted colours come through, no pattern, nothing white. B is darker and dirtier.
+
+**The engine forgets the pictures of a skin nobody wears.** After about 35 seconds without a wearer the skin came back as purple or dark metal, in 5 of 5 runs; after 5 seconds never. Tartans, painted at the start and first worn a minute later, showed no lines at all. A map for metalness did not help. What helps: `Kit/Keep` lets one tiny part far above the world wear each skin all the time. With it both cases were right (`Keep.skin`, called wherever a skin is made; a spec holds it). Why the engine does it is not documented anywhere we found.
+
 **If C is wrong, take B**, then D. B has no pattern one sees, but it is a little less matt and, by its picture, about a quarter darker than plaster.
 
 **The built-in materials, measured** in Roblox's own pictures ([list of their maps](https://create.roblox.com/docs/parts/materials#base-materials)), 420 pixels each:

@@ -6,6 +6,7 @@ planks. Every picture repeats at its edges and lies on a mesh by its box project
   Skins.wear(part, name, tint)            puts it on
 The engine wants live pictures for these maps, so they count against the 80 MB of this client: small maps only. ]]
 local AssetService = game:GetService("AssetService")
+local Keep = require(script.Parent.Parent.Kit.Keep)
 local Pace = require(script.Parent.Parent.Kit.Pace)
 local Surface = require(script.Parent.Parent.Kit.Surface)
 
@@ -121,6 +122,7 @@ local function make(n: number, nm: number, gm: number, relief: number, fn: Pixel
 		warn("[Road] skin: " .. tostring(skin))
 		return nil
 	end
+	Keep.skin(skin)
 	return skin
 end
 
