@@ -21,6 +21,7 @@ Its revenue is not public, so these prices are an example, not proof that they w
 | Game | Candidate | Note |
 |---|---|---|
 | anvil-brawl | Revive in the co-op Wave Pit | Not in the Duel Ring |
+| the-bus-game | Getting up again, and going on after the storm has caught the bus | Co-op against bots only. Plan: `games/the-bus-game/docs/robux.md`, built after the first test |
 | scrap-titans | Skip the short respawn wait in Colossus Raids | Respawn is already free; not in matches |
 | sandsail-corsairs | Crew rescue on a voyage against bots | Not against other captains |
 | cloudwright | Cosmetics first | Some zones have player combat |
