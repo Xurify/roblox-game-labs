@@ -9,6 +9,8 @@ seam. No engine in here: Road/Kit/Weave bakes them.
   Ground.setts(n, rest) -> the same; large quiet paving stones, 16 studs wide
   Ground.stone(n, rest) -> the same ]]
 local Ground = {}
+-- the green of flat ground beside the road and at the stops: one number, or one sees a line where the land of a stop begins
+Ground.LAWN = { 158, 184, 80 }
 local pi2 = math.pi * 2
 local noise, sin, cos, clamp, floor = math.noise, math.sin, math.cos, math.clamp, math.floor
 
@@ -67,61 +69,46 @@ function Ground.grass(n: number, rest: (() -> ())?): buffer
 	return out
 end
 
--- Three flat tones in large patches, and dashes of the brush that all lie the same way. The patches are cut in rows, so that
--- their edges are torn like the dashes. No blades: at 46 studs a second they were a smear, from far away they were nothing
-Ground.TONES = { 0.8, 0.885, 0.965 }
-Ground.DASHES = 900 -- on 1024 x 1024
+-- One calm green that gets a little lighter and darker without an edge anywhere, and thousands of short faint blades in it, each
+-- its own way (tufts of five looked like the tracks of birds). Patches with an edge looked like camouflage or like the shadow of nothing, and long strokes that all lie one
+-- way like a blurred photograph (seen in Roblox, 26 December 2026)
+Ground.FLECKS = 11000 -- on 1024 x 1024
 function Ground.meadow(n: number, rest: (() -> ())?): buffer
 	local out = buffer.create(n * n * 4)
-	local tones = Ground.TONES
 	local rng = 11
 	local function r(a: number, b: number): number
 		rng = (rng * 16807) % 2147483647
 		return a + (b - a) * (rng / 2147483647)
 	end
 	local s = n / 1024
-	local function level(x: number, y: number): number
-		local k = 0.8 * round(x / n, y / n, 0.8, 5)
-			+ 0.3 * round(x / n, y / n, 1.7, 9)
-			+ 0.05 * round(x / n, y / n, 7, 2)
-		return if k > 0.12 then 3 elseif k > -0.17 then 2 else 1
+	local function soft(x: number, y: number): number
+		return 0.9 + 0.035 * round(x / n, y / n, 0.9, 5) + 0.02 * round(x / n, y / n, 2.6, 9)
 	end
-	local high = math.max(1, floor(6 * s + 0.5))
-	for y0 = 0, n - 1, high do
-		local shift = r(-5, 5) * s
+	for y = 0, n - 1 do
 		for x = 0, n - 1 do
-			local v = tones[level(x + shift, y0)]
-			for y = y0, math.min(n - 1, y0 + high - 1) do
-				buffer.writef32(out, (y * n + x) * 4, v)
-			end
+			buffer.writef32(out, (y * n + x) * 4, soft(x, y))
 		end
 		if rest then
 			rest()
 		end
 	end
-	for i = 1, Ground.DASHES do
-		local x, y = floor(r(0, n)), floor(r(0, n))
-		local long, half = r(16, 52) * s, r(1.6, 2.7) * s
-		local here = level(x, y)
-		-- the tone of a neighbour: on dark grass a lighter dash, on light grass a darker one, between them both
-		local v = if here == 1
-			then tones[1] + r(0.05, 0.1)
-			elseif here == 3 then tones[3] - r(0.05, 0.09)
-			elseif i % 2 == 0 then tones[3]
-			else tones[1] + 0.03
-		for px = 0, floor(long) do
-			local t = px / long * 2 - 1
-			local w = half * math.min(1, (1 - math.abs(t)) * long / (half * 2) + 0.35)
-			for q = -floor(w + 1), floor(w + 1) do
-				local cover = clamp(w + 0.5 - math.abs(q), 0, 1)
+	for i = 1, Ground.FLECKS do
+		local x, y, a = r(0, n), r(0, n), r(0, pi2)
+		local long, half = r(5, 11) * s, r(0.8, 1.3) * s
+		local k = soft(x, y) + (if i % 2 == 0 then r(-0.06, -0.03) else r(0.03, 0.055))
+		local c, d = cos(a), sin(a)
+		for step = 0, math.ceil(long) do
+			local w = half * (1 - step / math.ceil(long)) ^ 0.6
+			for e = -floor(w + 1), floor(w + 1) do
+				local cover = clamp(w + 0.5 - math.abs(e), 0, 1) * 0.85
 				if cover > 0 then
-					local at = ((y + q) % n * n + (x + px) % n) * 4
+					local at = (floor(x + c * step - d * e) % n + floor(y + d * step + c * e) % n * n) * 4
 					local was = buffer.readf32(out, at)
-					buffer.writef32(out, at, was + (v - was) * cover)
+					buffer.writef32(out, at, was + (k - was) * cover)
 				end
 			end
 		end
-		if rest and i % 40 == 0 then
+		if rest and i % 250 == 0 then
 			rest()
 		end
 	end

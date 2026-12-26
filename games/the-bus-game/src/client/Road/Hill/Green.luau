@@ -5,6 +5,7 @@ local Kit = script.Parent.Parent.Kit
 local Mesh = require(Kit.Mesh)
 local Carve = require(Kit.Carve)
 local Homes = require(Kit.Homes)
+local Ground = require(game:GetService("ReplicatedStorage").Shared.Sim.Ground)
 local Leaf = require(script.Parent.Parent.Parent.Kit.Leaf)
 local Tree = require(script.Parent.Parent.Parent.Kit.Tree)
 
@@ -18,6 +19,7 @@ type B = Carve.Builder
 
 Green.GRASS = c(156, 186, 80)
 Green.STRAW = c(214, 200, 94)
+Green.LAWN = c(Ground.LAWN[1], Ground.LAWN[2], Ground.LAWN[3])
 local GRASS, STRAW = Green.GRASS, Green.STRAW
 local BARK = c(146, 106, 94)
 local STONE = c(204, 180, 160)

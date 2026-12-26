@@ -54,3 +54,4 @@
 | The edge of the shelter ends 28 to the back, not 16 | The bus ends at 24. The invisible wall ran through its last rows and the warning cones came up through the floor | owner: "I can't go to the back of the bus" | |
 | Every edge is tested against the length of the bus (`tests/stop.spec`) | One wrong number was enough | | |
 | The road is smooth and pale, not cobbled; stones only in the old town and the yard | Small stones with black gaps were the busiest thing in the picture, under everything one has to look at | owner: "I don't like ... the road in general"; three versions drawn | the town looks a little less old |
+| Grass is one even green with short faint blades, the same colour at a stop as beside the road, and the land of a stop has no slope at its ends | Patches with steps, streaks and a dark mound beside the road | owner: "the grass is still not fixed"; seen in Roblox before and after | a very large lawn may look plain |

@@ -77,3 +77,7 @@ To look at it without Studio, 60 moments in about 10 seconds: `scripts/outside/p
 | All that one has are worn: the newest on the lower left sleeve, the older ones on the other three | the newest is where one looks: on one's own left arm | measured by us (pictures) | four badges is the most that fits |
 | On my own paws it sits over the edge of the cuff | with the arms down only the cuff is in the picture | measured by us (pictures) | a friend sees it a bit higher |
 | No coins, no power, no Roblox badge | the brief. Real Roblox badges need the owner's account | **Owner** | |
+
+## 26 December: five ways to hold empty paws, not decided yet
+The owner: "The paws feel so odd", and asked for five to choose from. `STANCES` in `Crew/Paws` holds them, F2, "My paws" switches between them in the running game, and `scripts/play/photos/stances.luau` photographs them. The game still starts with the old one until the owner has chosen.
+![Now and the five others, standing and walking, in Roblox](pictures/paws/stances.jpg)

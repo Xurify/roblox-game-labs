@@ -44,7 +44,7 @@ local function ground(name: string, n: number, make: (number, () -> ()) -> buffe
 	end
 	return grounds[name]
 end
--- a meadow: large soft-toned patches with torn edges and short dashes of the brush (docs/look.md, "Grass"). FIELD studs wide.
+-- a meadow: one calm green with short faint blades in it (docs/look.md, "The meadow"). FIELD studs wide.
 -- Dark is a little cooler, light a little warmer
 Weave.FIELD = 80
 function Weave.meadow(): Content?

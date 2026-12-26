@@ -30,31 +30,45 @@ return function(t)
 		t.ok(g.mean > 0.78 and g.mean < 0.98, `mean {g.mean}`)
 		t.ok(rests > 500, "the loading may pause")
 	end)
-	t.test("the meadow repeats without a seam, in calm flat tones", function()
-		local rests = 0
-		local n = 512
+	t.test("the meadow has no seam, no patches with an edge, no strokes that all lie one way", function()
+		local rests, n = 0, 512
 		local b = Ground.meadow(n, function()
 			rests += 1
 		end)
 		local g = look(b, n)
 		t.ok(g.seam < g.inside * 1.6 + 0.01, `seam {g.seam}, inside {g.inside}`)
-		t.ok(g.mean > 0.78 and g.mean < 0.98, `mean {g.mean}`)
-		t.ok(g.high <= 1 and g.low > 0.7, `{g.low} to {g.high}`)
+		t.ok(g.mean > 0.86 and g.mean < 0.95, `mean {g.mean}`)
+		t.ok(g.high <= 1 and g.low > 0.76, `{g.low} to {g.high}`)
+		t.ok(g.high - g.low > 0.1, "there are blades in it")
 		t.ok(rests > 60, "the loading may pause")
-		local flat, share = 0, { 0, 0, 0 }
-		for i = 0, n * n - 1 do
-			local v = buffer.readf32(b, i * 4)
-			for k, tone in Ground.TONES do
-				if math.abs(v - tone) < 0.001 then
-					flat += 1
-					share[k] += 1
+		-- squares of 2.5 studs: beside each other they are nearly the same
+		local size, most = 16, 0
+		local mean = {}
+		for y = 0, n // size - 1 do
+			for x = 0, n // size - 1 do
+				local sum = 0
+				for q = 0, size * size - 1 do
+					sum += buffer.readf32(b, ((y * size + q // size) * n + x * size + q % size) * 4)
+				end
+				mean[y * n + x] = sum / size / size
+				if x > 0 then
+					most = math.max(most, math.abs(mean[y * n + x] - mean[y * n + x - 1]))
+				end
+				if y > 0 then
+					most = math.max(most, math.abs(mean[y * n + x] - mean[(y - 1) * n + x]))
 				end
 			end
 		end
-		t.ok(flat > n * n * 0.6, `only {flat / n / n} of it is flat: a smear again`)
-		for k, count in share do
-			t.ok(count > flat * 0.08, `tone {k} is hardly there: {count / flat}`)
+		t.ok(most < 0.035, `an edge of {most}`)
+		local across, along = 0, 0
+		for y = 0, n - 2 do
+			for x = 0, n - 2 do
+				local v = buffer.readf32(b, (y * n + x) * 4)
+				across += math.abs(buffer.readf32(b, (y * n + x + 1) * 4) - v)
+				along += math.abs(buffer.readf32(b, ((y + 1) * n + x) * 4) - v)
+			end
 		end
+		t.ok(across / along > 0.8 and across / along < 1.25, `strokes lie one way: {across / along}`)
 	end)
 	t.test("the road is calm, carries on without a seam and has two worn tracks", function()
 		local n = 512

@@ -323,7 +323,8 @@ function Craft.build(self: Set, name: string): Made
 		if PAINTED[key] then
 			Brush.paint(whole)
 		end
-		if key ~= "glow" and key ~= "glass" and key ~= "inner" then
+		-- the lawn goes on beside the road, where nothing is dimmed: a line would show
+		if key ~= "glow" and key ~= "glass" and key ~= "inner" and key ~= "turf" then
 			tone(whole)
 		end
 		if key ~= "glow" and key ~= "glass" and key ~= "water" then
