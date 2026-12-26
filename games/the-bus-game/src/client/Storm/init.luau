@@ -411,16 +411,15 @@ local function clouds(self: any, dt: number)
 		end
 	end
 	if self.lid then
-		-- its edge: behind the wall while the storm is far, high above the road ahead of the bus in the wave
-		local edge = far - 170 + 330 * clamp((self.shown - 12) / 22, 0, 1)
+		-- it stays hidden until the storm grabs for the bus: its edge is a shelf of clay beside the soft wall. Then it slides
+		-- out from behind the wall, high above the road ahead of the bus
+		local edge = far + 160
 		edge += (-330 - edge) * near
 		edge += (-620 - edge) * self.ring
 		table.insert(parts, self.lid)
 		table.insert(
 			frames,
-			if self.shown > 38 and near < 0.02
-				then AWAY -- far away its heaps stuck out over the bank
-				else cf(sin(t * 0.07) * 30, 14 - near * 34 + sin(t * 0.2) * 4, edge) * self.lidOff
+			if near < 0.02 then AWAY else cf(sin(t * 0.07) * 30, 14 - near * 34 + sin(t * 0.2) * 4, edge) * self.lidOff
 		)
 	end
 	if #parts > 0 then
