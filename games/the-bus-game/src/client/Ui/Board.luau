@@ -1,6 +1,7 @@
 --!strict
---[[ Board: the clipboard of the driver for everything around the game.
-  Board.show(sheet?, hooks?)    "pause" "keys" "settings" "leave" "lost" "save". nil: it goes away
+--[[ Board: the menu. One plain window, straight and still, with all its pages on the left (docs/look.md, "The menu").
+  Board.show(sheet?, hooks?)    pages: "audio" "settings" "keys" "leave". "pause" is the page one looked at last
+                                a question of its own: "lost" "save". nil: it goes away
   Board.isOpen()
 hooks = { leave?, retry?, book?, exit?, go?, sound(name, 0..1)? }     Board.values are the settings, Board.changed(name, value) tells them,
 Board.load(values) puts in those of the save ]]
@@ -9,7 +10,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Words = require(ReplicatedStorage.Shared.Words)
 local Desk = require(script.Parent.Desk)
-local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
 local Set = require(script.Parent.Set)
 local Talk = require(script.Parent.Talk)
@@ -42,7 +42,6 @@ function Board.isOpen(): boolean
 	return open ~= nil
 end
 
-local NAVY, GREY = Color3.fromHex("20345A"), Color3.fromHex("6A5A52")
 -- 0.4 on the rail is the speed the player has set in Roblox itself
 local function speed(v: number): number
 	return if v < 0.4 then 0.25 + v / 0.4 * 0.75 else 1 + (v - 0.4) / 0.6 * 2.2
@@ -77,204 +76,246 @@ function Board.load(values: { [string]: number })
 	end
 end
 
--- On a phone the upright clipboard would leave letters of 12 pixels: there it is a wide sheet with fewer, larger rows
-local WIDE = { w = 1120, h = 480 }
-local phone = false
-local function letters(): number
-	return if phone then 36 else 27
-end
+-- One quiet set of colours and one plain letter. Nothing here is a thing from the bus: one comes to change something and go
+local hex = Color3.fromHex
+local PANEL, SIDE, PICKED, TRACK = hex("231D3A"), hex("1B162E"), hex("3A3158"), hex("4B4170")
+local WHITE, SOFT, YELLOW, RED = hex("F8F3E8"), hex("CBC4D8"), hex("F2B63A"), hex("FF9A88")
+local PLAIN = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.SemiBold)
+local STRONG = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
 
--- a brass knob on a rail
-local function rail(f: Frame, y: number, name: string, word: string)
-	Set.text(
-		f,
-		word,
-		letters(),
-		Look.INK,
-		72 + 112,
-		y,
-		224,
-		if phone then 48 else 42,
-		{ font = Look.CALM, left = true }
-	)
-	local x0, wide = if phone then 322 else 304, 212
-	Set.image(f, "rail", x0 + wide / 2, y + 4, 3)
-	local knob = Set.image(f, "knob", x0, y + 2, 5)
-	local size = Move.scale(knob)
-	local s = Move.spring(Board.values[name], 26, 0.7)
-	local lit = Move.spring(1, 24, 0.5)
+-- w, h: the window. side: the list of pages. row: one line, also what a finger has to hit
+type Plan = { w: number, h: number, side: number, row: number, top: number, text: number, least: number, y: number }
+local DESK: Plan = { w = 1000, h = 620, side = 250, row = 72, top = 122, text = 28, least = 0.62, y = 0.5 }
+-- a phone: no heading, the picked page says it already, and lines a thumb can hit
+local PHONE: Plan = { w = 1060, h = 492, side = 236, row = 78, top = 12, text = 34, least = 0.72, y = 0.56 }
+local plan = DESK
+
+local function plain(
+	into: Instance,
+	name: string,
+	w: number,
+	h: number,
+	x: number,
+	y: number,
+	colour: Color3,
+	round: number,
+	z: number?
+): Frame
+	local f = Set.frame(into, name, w, h, x, y, z)
+	f.BackgroundTransparency, f.BackgroundColor3 = 0, colour
+	if round > 0 then
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, round)
+		c.Parent = f
+	end
+	return f
+end
+local function press(into: Instance, name: string, x: number, y: number, w: number, h: number): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = name
 	b.BackgroundTransparency = 1
 	b.Text = ""
 	b.AnchorPoint = Vector2.new(0.5, 0.5)
-	b.Position = UDim2.fromOffset(x0 + wide / 2, y)
-	b.Size = UDim2.fromOffset(wide + 60, if phone then 74 else 58)
-	b.ZIndex = 8
-	b.Parent = f
-	Move.run(function(dt)
-		if not knob.Parent then
-			return false
-		end
-		knob.Position = UDim2.fromOffset(x0 + wide * s:step(dt), y + 2)
-		knob.Rotation = (s.x - 0.5) * 260
-		size.Scale = lit:step(dt)
-		return true
+	b.Position = UDim2.fromOffset(x, y)
+	b.Size = UDim2.fromOffset(w, h)
+	b.ZIndex = 20
+	b.Parent = into
+	return b
+end
+local function over(b: GuiButton, fn: (boolean) -> ())
+	b.MouseEnter:Connect(function()
+		fn(true)
 	end)
+	b.SelectionGained:Connect(function()
+		fn(true)
+	end)
+	b.MouseLeave:Connect(function()
+		fn(false)
+	end)
+	b.SelectionLost:Connect(function()
+		fn(false)
+	end)
+end
+-- the middle of line n
+local function at(n: number): number
+	return plan.top + (n - 0.5) * plan.row
+end
+local function inner(): number
+	return plan.w - plan.side - 96
+end
+local function label(f: Frame, n: number, word: string, w: number)
+	Set.text(f, word, plan.text, WHITE, 48 + w / 2, at(n), w, plan.row * 0.7, { font = PLAIN, left = true })
+end
+
+-- "Effects" is what one touches and the signs on the screen: one slider for both
+local TOGETHER: { [string]: { string } } = { hands = { "hands", "signs" } }
+
+local function slider(f: Frame, n: number, name: string, word: string)
+	local y, all = at(n), TOGETHER[name] or { name }
+	local names, value, wide = 220, 84, inner() - 220 - 84 - 34
+	label(f, n, word, names)
+	local x0 = 48 + names + 14
+	local thick, big = 8, if plan == PHONE then 34 else 26
+	plain(f, "Track", wide, thick, x0 + wide / 2, y, TRACK, thick / 2, 3)
+	local full = plain(f, "Full", 1, thick, x0, y, YELLOW, thick / 2, 4)
+	full.AnchorPoint = Vector2.new(0, 0.5)
+	local knob = plain(f, "Knob", big, big, x0, y, WHITE, big / 2, 5)
+	local number = Set.text(f, "", plan.text - 2, SOFT, 48 + inner() - value / 2, y, value, 40, {
+		font = PLAIN,
+		right = true,
+		scaled = false,
+	})
+	local b = press(f, name, x0 + wide / 2, y, wide + 44, plan.row - 4)
+	local held, touched = false, false
+	local function draw()
+		local v = Board.values[name]
+		full.Size = UDim2.fromOffset(math.max(1, wide * v), thick)
+		knob.Position = UDim2.fromOffset(x0 + wide * v, y)
+		local s = big + (if held or touched then 6 else 0)
+		knob.Size = UDim2.fromOffset(s, s)
+		number.Text = string.format("%d%%", math.round(v * 100))
+	end
 	local function set(v: number)
-		v = math.clamp(v, 0, 1)
+		v = math.clamp(math.round(v * 100) / 100, 0, 1)
 		if math.floor(v * 10) ~= math.floor(Board.values[name] * 10) then
 			Move.sound("signs_tick", 0.4)
 		end
-		Board.values[name] = v
-		s.to = v
-		Board.apply(name)
+		for _, one in all do
+			Board.values[one] = v
+			Board.apply(one)
+		end
+		draw()
 	end
-	local held = false
+	local function keep()
+		for _, one in all do
+			Board.changed(one, Board.values[one])
+		end
+	end
 	local function drag(x: number)
-		local w = b.AbsoluteSize.X * wide / (wide + 60)
-		set((x - b.AbsolutePosition.X - b.AbsoluteSize.X / 2) / w + 0.5)
+		local w = b.AbsoluteSize.X * wide / (wide + 44)
+		if w > 0 then
+			set((x - b.AbsolutePosition.X - b.AbsoluteSize.X / 2) / w + 0.5)
+		end
 	end
 	b.InputBegan:Connect(function(i)
 		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
 			held = true
-			lit.to = 0.92
 			drag(i.Position.X)
 		elseif i.KeyCode == Enum.KeyCode.DPadLeft then
 			set(Board.values[name] - 0.1)
-			Board.changed(name, Board.values[name])
+			keep()
 		elseif i.KeyCode == Enum.KeyCode.DPadRight then
 			set(Board.values[name] + 0.1)
-			Board.changed(name, Board.values[name])
+			keep()
 		end
 	end)
-	b.MouseEnter:Connect(function()
-		lit.to = if held then 0.92 else 1.12
+	over(b, function(on)
+		touched = on
+		draw()
 	end)
-	b.MouseLeave:Connect(function()
-		lit.to = if held then 0.92 else 1
+	local moved = UserInputService.InputChanged:Connect(function(i)
+		local t = i.UserInputType
+		if held and (t == Enum.UserInputType.MouseMovement or t == Enum.UserInputType.Touch) then
+			drag(i.Position.X)
+		end
 	end)
-	table.insert(
-		ends,
-		(function(): () -> ()
-			local a = UserInputService.InputChanged:Connect(function(i)
-				local t = i.UserInputType
-				if held and (t == Enum.UserInputType.MouseMovement or t == Enum.UserInputType.Touch) then
-					drag(i.Position.X)
-				end
-			end)
-			local z = UserInputService.InputEnded:Connect(function(i)
-				local t = i.UserInputType
-				if held and (t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch) then
-					held = false
-					lit.to = 1
-					Board.changed(name, Board.values[name])
-				end
-			end)
-			return function()
-				a:Disconnect()
-				z:Disconnect()
-			end
-		end)()
-	)
+	local let = UserInputService.InputEnded:Connect(function(i)
+		local t = i.UserInputType
+		if held and (t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch) then
+			held = false
+			draw()
+			keep()
+		end
+	end)
+	table.insert(ends, function()
+		moved:Disconnect()
+		let:Disconnect()
+		if held then
+			keep() -- the window went away under the finger
+		end
+	end)
+	draw()
 end
--- a square to tick with a red pencil
-local function tick_(f: Frame, y: number, name: string, word: string)
-	local x = if phone then 60 else 98
-	local box = Set.frame(f, "Box", 60, 60, x, y, 4)
-	Set.image(box, "tick", 30, 30, 1)
-	local mark = Set.image(box, "ticked", 32, 26, 2)
-	mark.Visible = Board.values[name] > 0.5
-	local wide = if phone then 418 else 380
-	Set.text(
-		f,
-		word,
-		letters(),
-		Look.INK,
-		x + 40 + wide / 2,
-		y,
-		wide,
-		if phone then 48 else 42,
-		{ font = Look.CALM, left = true }
-	)
-	Desk.touch(f, 306, y, 470, if phone then 74 else 56, function()
-		Board.values[name] = 1 - math.round(Board.values[name])
-		mark.Visible = Board.values[name] > 0.5
-		Move.sound("signs_pen", 0.4)
+
+local function switch(f: Frame, n: number, name: string, word: string)
+	local y, w = at(n), inner()
+	label(f, n, word, w - 100)
+	local W, H = 68, 38
+	local case = plain(f, "Switch", W, H, 48 + w - W / 2, y, TRACK, H / 2, 3)
+	local knob = plain(case, "Knob", H - 10, H - 10, 0, H / 2, WHITE, H / 2, 4)
+	local s = Move.spring(Board.values[name], 26, 1)
+	local function draw(x: number)
+		knob.Position = UDim2.fromOffset(H / 2 + (W - H) * x, H / 2)
+		case.BackgroundColor3 = TRACK:Lerp(YELLOW, math.clamp(x, 0, 1))
+	end
+	draw(s.x)
+	local b = press(f, name, 48 + w / 2, y, w + 24, plan.row - 4)
+	b.Activated:Connect(function()
+		s.to = if Board.values[name] > 0.5 then 0 else 1
+		Board.values[name] = s.to
+		Move.sound("signs_tick", 0.5)
 		Board.apply(name)
-		Board.changed(name, Board.values[name])
-	end, box)
+		Board.changed(name, s.to)
+		Move.run(function(dt)
+			if not case.Parent then
+				return false
+			end
+			draw(s:step(dt))
+			return not Move.rests(s)
+		end)
+	end)
 end
--- a line you can press, with a red pencil mark in front of it when you mean it
-local function line(f: Frame, y: number, word: string, act: () -> ())
-	local r = Set.frame(f, "Line", 460, 74, 308, y, 4)
-	Set.text(r, word, 46, Look.INK, 250, 37, 380, 54, { left = true })
-	local mark = Set.image(r, "ticked", 28, 30, 3)
-	mark.ImageTransparency = 1
-	local under = Instance.new("Frame")
-	under.BackgroundColor3 = Color3.fromHex("C9B48E")
-	under.BorderSizePixel = 0
-	under.Position = UDim2.fromOffset(0, 74)
-	under.Size = UDim2.new(1, 0, 0, 2)
-	under.Parent = r
-	local b = Desk.touch(f, 308, y, 470, 78, act, r, { hover = 1.03 })
-	b.MouseEnter:Connect(function()
-		mark.ImageTransparency = 0
+
+local function button(
+	f: Frame,
+	word: string,
+	x: number,
+	y: number,
+	w: number,
+	strong: boolean,
+	act: () -> ()
+): TextButton
+	local h = if plan == PHONE then 78 else 64
+	local rest, lit = if strong then YELLOW else PICKED, if strong then hex("FFCB5E") else TRACK
+	local face = plain(f, "Button", w, h, x, y, rest, 12, 3)
+	Set.text(face, word, plan.text, if strong then SIDE else WHITE, w / 2, h / 2, w - 28, h * 0.7, { font = STRONG })
+	local b = press(f, "Press", x, y, w, h)
+	over(b, function(on)
+		face.BackgroundColor3 = if on then lit else rest
 	end)
-	b.MouseLeave:Connect(function()
-		mark.ImageTransparency = 1
-	end)
-	b.SelectionGained:Connect(function()
-		mark.ImageTransparency = 0
-	end)
-	b.SelectionLost:Connect(function()
-		mark.ImageTransparency = 1
+	b.Activated:Connect(function()
+		Move.sound("signs_tick", 0.5)
+		act()
 	end)
 	return b
 end
+-- a question: what happens, and two answers beside each other
+local function ask(f: Frame, w: number, text: string, y: number)
+	Set.text(f, Words.get(text), plan.text, SOFT, 48 + w / 2, y + 60, w, 120, { font = PLAIN, left = true, top = true })
+end
+local function answers(f: Frame, w: number, y: number, a: string, yes: () -> (), b: string, no: () -> ())
+	local each = math.min(260, (w - 20) / 2)
+	Desk.first(button(f, Words.get(a), 48 + each / 2, y, each, true, yes))
+	button(f, Words.get(b), 48 + each * 1.5 + 20, y, each, false, no)
+end
 
-local PAGE: { [string]: (Desk.Desk, Frame) -> () } = {}
 local function close()
 	Board.show(nil)
 end
--- the button that ends a sheet: below it, on a phone in its upper corner
-local function done(d: Desk.Desk, act: () -> ())
-	Desk.first(
-		if phone
-			then Desk.plate(d.frame, Words.get("set_close"), 960, 66, 230, 80, act, "Q")
-			else Desk.plate(d.frame, Words.get("set_close"), 330, 712, 270, 88, act, "Q")
-	)
+local PAGE: { [string]: (Frame) -> () } = {}
+function PAGE.audio(f)
+	slider(f, 1, "sound", Words.get("set_main"))
+	slider(f, 2, "music", Words.get("set_music"))
+	slider(f, 3, "voices", Words.get("set_voices"))
+	slider(f, 4, "engine", Words.get("set_engine"))
+	slider(f, 5, "weather", Words.get("set_weather"))
+	slider(f, 6, "hands", Words.get("set_effects"))
 end
--- two answers side by side
-local function two(d: Desk.Desk, a: string, act: () -> (), letter: string, b: string, other: () -> ())
-	local y, x = if phone then 390 else 640, if phone then 230 else 0
-	Desk.first(Desk.plate(d.frame, Words.get(a), 200 + x, y, 230, 88, act, letter))
-	Desk.plate(d.frame, Words.get(b), 460 + x, y, 250, 88, other)
-end
-function PAGE.pause(_, b)
-	local y, by = if phone then 160 else 230, if phone then 84 else 82
-	Desk.first(line(b, y, Words.get("pause_resume"), close))
-	line(b, y + by, Words.get("ctl_title"), function()
-		Board.show("keys")
-	end)
-	line(b, y + by * 2, Words.get("pause_settings"), function()
-		Board.show("settings")
-	end)
-	line(b, y + by * 3, Words.get("pause_leave"), function()
-		Board.show("leave")
-	end)
-	-- the log book lies on the sheet: no word, one looks into it
-	local book = hooks.book
-	if book then
-		local bx, at = if phone then 790 else 400, if phone then 270 else 604
-		local f = Set.frame(b, "Book", 270, 174, bx, at, 5)
-		f.Rotation = 7
-		Set.image(f, "logbook", 135, 87, 1, 0.27)
-		Desk.touch(b, bx, at, 250, 160, function()
-			close()
-			book()
-		end, f, { hover = 1.05 })
-	end
+function PAGE.settings(f)
+	slider(f, 1, "look", Words.get("set_look"))
+	switch(f, 2, "still", Words.get("set_still"))
+	switch(f, 3, "bubbles", Words.get("set_bubbles"))
+	switch(f, 4, "radio", Words.get("set_radio_cap"))
 end
 -- { word, keyboard, gamepad, picture of the button for a finger }. The last four are for whoever drives
 local KEYS: { { string } } = {
@@ -289,81 +330,36 @@ local KEYS: { { string } } = {
 	{ "hud_horn", "F", "B", "do_horn" },
 	{ "ctl_leave", "E", "X", "do_off" },
 }
-function PAGE.keys(d, b)
+-- two columns: on foot, and at the wheel
+function PAGE.keys(f)
 	local input = UserInputService.PreferredInput
 	local touch = input == Enum.PreferredInput.Touch
 	local pad = input == Enum.PreferredInput.Gamepad
-	local right = if phone then Set.frame(b, "Right", 520, WIDE.h, 800, WIDE.h / 2, 3) else b
-	local n = 0
+	local half = inner() / 2
+	local row = { 0, 0 }
 	for i, k in KEYS do
 		if touch and k[4] == "" then
 			continue
 		end
-		n += 1
-		local wheel = i > 6
-		local f = if phone and wheel then right else b
-		local y = if phone
-			then 156 + (if wheel then i - 7 else n - 1) * 54
-			else 200 + (n - 1) * 46 + (if wheel then 16 else 0)
+		local c = if i > 6 then 2 else 1
+		row[c] += 1
+		local x, y = 48 + (c - 1) * (half + 10), at(row[c])
 		if touch then
-			local icon = Set.image(f, k[4], 128, y, 4)
+			local icon = Set.image(f, k[4], x + 46, y, 4)
 			local most = math.max(icon.Size.X.Offset, icon.Size.Y.Offset, 1)
-			icon.Size = UDim2.fromOffset(icon.Size.X.Offset / most * 40, icon.Size.Y.Offset / most * 40)
+			icon.Size = UDim2.fromOffset(icon.Size.X.Offset / most * 48, icon.Size.Y.Offset / most * 48)
 		else
-			local cap = Set.frame(f, "Key", 124, 38, 132, y, 4)
-			cap.BackgroundTransparency, cap.BackgroundColor3 = 0, Color3.fromHex("F2B63A")
-			Instance.new("UICorner", cap).CornerRadius = UDim.new(0, 9)
-			Set.text(cap, if pad then k[3] else k[2], 25, Look.INK, 62, 19, 112, 32, { z = 5 })
+			local cap = plain(f, "Key", 112, 42, x + 56, y, PICKED, 8, 4)
+			Set.text(cap, if pad then k[3] else k[2], plan.text - 4, WHITE, 56, 21, 100, 34, { z = 5, font = STRONG })
 		end
-		Set.text(f, Words.get(k[1]), letters() + 2, Look.INK, 360, y, 290, 42, { font = Look.CALM, left = true })
-	end
-	done(d, function()
-		Board.show("pause")
-	end)
-end
-function PAGE.settings(d, b)
-	local function audio()
-		Board.show("audio")
-	end
-	if phone then
-		local right = Set.frame(b, "Right", 520, WIDE.h, 800, WIDE.h / 2, 3)
-		line(b, 186, Words.get("set_sound"), audio)
-		rail(b, 300, "look", Words.get("set_look"))
-		tick_(right, 186, "still", Words.get("set_still"))
-		tick_(right, 272, "bubbles", Words.get("set_bubbles"))
-		tick_(right, 358, "radio", Words.get("set_radio_cap"))
-	else
-		line(b, 232, Words.get("set_sound"), audio)
-		rail(b, 332, "look", Words.get("set_look"))
-		tick_(b, 410, "still", Words.get("set_still"))
-		tick_(b, 482, "bubbles", Words.get("set_bubbles"))
-		tick_(b, 554, "radio", Words.get("set_radio_cap"))
-	end
-	done(d, close)
-end
-function PAGE.audio(d, b)
-	local right = if phone then Set.frame(b, "Right", 520, WIDE.h, 800, WIDE.h / 2, 3) else b
-	for i, group in { "sound", "engine", "weather", "hands", "voices", "signs", "music" } do
-		if phone then
-			rail(if i > 4 then right else b, 162 + (i - 1) % 4 * 80, group, Words.get("set_" .. group))
-		else
-			rail(b, 214 + (i - 1) * 62, group, Words.get("set_" .. group))
-		end
-	end
-	done(d, function()
-		Board.show("settings")
-	end)
-end
-local function say(b: Frame, id: string, y: number)
-	if phone then
-		Set.text(b, Words.get(id), 38, Look.INK, WIDE.w / 2, 230, 1000, 130, { font = Look.CALM, line = 1.05 })
-	else
-		Set.text(b, Words.get(id), 31, Look.INK, 308, y, 440, 150, { font = Look.CALM, line = 1.05 })
+		local from = if touch then 100 else 128
+		local w = half - from - 6
+		Set.text(f, Words.get(k[1]), plan.text - 2, WHITE, x + from + w / 2, y, w, 44, { font = PLAIN, left = true })
 	end
 end
-function PAGE.leave(d, b)
-	say(b, "leave_body", 300)
-	two(d, "leave_cancel", close, "Q", "leave_confirm", function()
+function PAGE.leave(f)
+	ask(f, inner(), "leave_body", plan.top + 8)
+	answers(f, inner(), plan.top + 190, "leave_cancel", close, "leave_confirm", function()
 		local go = hooks.leave
 		close()
 		if go then
@@ -371,20 +367,21 @@ function PAGE.leave(d, b)
 		end
 	end)
 end
-function PAGE.lost(d, b)
-	if not phone then
-		Set.image(b, "wire", 308, 268, 3)
-	end
-	say(b, "conn_body", 400)
-	two(
-		d,
+
+-- questions that stand alone, without the list
+local QUESTION: { [string]: (Frame, number, number) -> () } = {}
+function QUESTION.lost(f, w, y)
+	ask(f, w, "conn_body", 110)
+	answers(
+		f,
+		w,
+		y,
 		"conn_retry",
 		function()
 			if hooks.retry then
 				hooks.retry()
 			end
 		end,
-		"E",
 		"conn_exit",
 		function()
 			if hooks.exit then
@@ -393,82 +390,161 @@ function PAGE.lost(d, b)
 		end
 	)
 end
-function PAGE.save(d, b)
-	say(b, "save_body", 300)
-	two(d, "save_retry", function()
+function QUESTION.save(f, w, y)
+	ask(f, w, "save_body", 110)
+	answers(f, w, y, "save_retry", function()
 		local again = hooks.retry
 		close()
 		if again then
 			again()
 		end
-	end, "E", "save_continue", close)
+	end, "save_continue", close)
 end
 
-local TITLE =
-	{ pause = "pause_title", settings = "set_title", leave = "leave_title", lost = "conn_title", save = "save_title" }
-TITLE.audio = "set_sound"
-TITLE.keys = "ctl_title"
+local TITLE = {
+	audio = "set_sound",
+	settings = "set_game",
+	keys = "ctl_title",
+	leave = "leave_title",
+	lost = "conn_title",
+	save = "save_title",
+}
+local last = "audio" -- the page one looked at last
+local window: Frame? = nil -- the one with the list. Its content changes, it does not move
+
+local function heading(f: Frame, name: string, w: number)
+	Set.text(f, Words.get(TITLE[name]), 40, WHITE, 48 + w / 2, 66, w, 50, { font = STRONG, left = true })
+end
+-- the list on the left
+local function side(f: Frame, name: string)
+	local x, w, row = plan.side / 2, plan.side - 28, if plan == PHONE then 78 else 62
+	local n = 0
+	local function item(word: string, colour: Color3, picked: boolean, act: () -> (), y: number?)
+		n += 1
+		local to = y or ((if plan == PHONE then 6 else 14) + (n - 0.5) * row)
+		local back = plain(f, "Item", w, row - 6, x, to, PICKED, 10, 3)
+		back.BackgroundTransparency = if picked then 0 else 1
+		Set.text(f, word, plan.text, if picked then WHITE else colour, x, to, w - 36, row * 0.66, {
+			font = STRONG,
+			left = true,
+			z = 4,
+		})
+		local b = press(f, word, x, to, w, row - 2)
+		over(b, function(on)
+			back.BackgroundTransparency = if picked then 0 elseif on then 0.55 else 1
+		end)
+		b.Activated:Connect(function()
+			if not picked then
+				Move.sound("signs_tick", 0.5)
+				act()
+			end
+		end)
+		if picked then
+			Desk.first(b)
+		end
+	end
+	local function page(to: string): () -> ()
+		return function()
+			Board.show(to)
+		end
+	end
+	-- on the title one closes it, in the bus one drives on
+	item(Words.get(if hooks.leave then "pause_resume" else "set_close"), SOFT, false, close)
+	item(Words.get("set_sound"), SOFT, name == "audio", page("audio"))
+	item(Words.get("set_game"), SOFT, name == "settings", page("settings"))
+	item(Words.get("ctl_title"), SOFT, name == "keys", page("keys"))
+	local book = hooks.book
+	if book then
+		item(Words.get("act_logbook"), SOFT, false, function()
+			close()
+			book()
+		end)
+	end
+	if hooks.leave then
+		item(Words.get("pause_leave"), RED, name == "leave", page("leave"), plan.h - 14 - row / 2)
+	end
+end
+local function fill(f: Frame, name: string)
+	for _, o in f:GetChildren() do
+		if o.Name == "List" or o.Name == "Page" then
+			o:Destroy()
+		end
+	end
+	local h, wide = plan.h, plan.w - plan.side
+	side(Set.frame(f, "List", plan.side, h, plan.side / 2, h / 2, 3), name)
+	local p = Set.frame(f, "Page", wide, h, plan.side + wide / 2, h / 2, 3)
+	if plan ~= PHONE then
+		heading(p, name, inner())
+	end
+	PAGE[name](p)
+end
+
 function Board.show(name: string?, o: Hooks?)
 	if o then
 		hooks = o
+	elseif not open then
+		hooks = {} :: Hooks
+	end
+	if name == "pause" then
+		name = last
 	end
 	for _, e in ends do
 		e()
 	end
 	ends = {}
-	local d0 = open
-	if d0 then
-		open = nil
-		d0.close(if name then "above" else "below")
+	local d0, w0 = open, window
+	-- another page: the window stays where it is
+	if name and PAGE[name] and d0 and w0 and w0.Parent then
+		sheet = name
+		last = if name == "leave" then last else name
+		fill(w0, name)
+		return
 	end
-	local draw = if name then PAGE[name] else nil
-	if not name or not draw then
+	if d0 then
+		open, window = nil, nil
+		d0.close()
+	end
+	local question = if name then QUESTION[name] else nil
+	if not name or not (question or PAGE[name]) then
 		if d0 and hooks.closed then
 			hooks.closed()
 		end
 		return
 	end
 	sheet = name
-	phone = Set.small()
+	plan = if Set.small() then PHONE else DESK
+	local w, h = plan.w, plan.h
+	if question then
+		w, h = 700, 350
+	end
 	local d: Desk.Desk = Desk.open(parent, {
 		name = "Board",
-		w = if phone then WIDE.w else 660,
-		h = if phone then WIDE.h else 790,
-		from = "below",
-		turn = if phone then 0 else -1.2,
-		least = if phone then 0.68 else 0.46,
-		y = if phone then 0.575 else 0.5, -- below the buttons of Roblox
-		key = if name == "pause" then close else nil,
+		w = w,
+		h = h,
+		from = "near",
+		level = true,
+		speed = 24,
+		least = plan.least,
+		y = plan.y, -- on a phone below the buttons of Roblox
 		back = if name == "lost" then function() end else close,
 	})
 	open = d
-	local b
-	if phone then
-		b = Set.frame(d.frame, "Sheet", WIDE.w, WIDE.h, WIDE.w / 2, WIDE.h / 2, 3)
-		b.BackgroundTransparency, b.BackgroundColor3 = 0, Color3.fromHex("F8ECD0")
-		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 22)
+	local dim = plain(d.frame, "Dim", 9000, 9000, w / 2, h / 2, hex("14111E"), 0, 0)
+	dim.BackgroundTransparency = 0.6
+	local f = plain(d.frame, "Window", w, h, w / 2, h / 2, PANEL, 18, 1)
+	if question then
+		heading(f, name, w - 96)
+		question(f, w - 96, h - 74)
 	else
-		b = Set.frame(d.frame, "Sheet", 620, 700, 330, 356, 3)
-		Set.image(b, "board", 310, 350, 1)
-		Set.sheet(b)
-		Set.image(b, "clip", 306, 50, 8)
+		last = if name == "leave" then last else name
+		window = f
+		plain(f, "Side", plan.side, h, plan.side / 2, h / 2, SIDE, 18, 1)
+		plain(f, "Edge", 24, h, plan.side - 12, h / 2, SIDE, 0, 2) -- square where it meets the page
+		fill(f, name)
 	end
-	local top = if phone then 66 else 134
-	Set.text(b, Words.get(TITLE[name]), 50, NAVY, 308, top, 470, 58, { left = true })
-	local l = Instance.new("Frame")
-	l.AnchorPoint = Vector2.new(0.5, 0.5)
-	l.Position = UDim2.fromOffset(308, top + 36)
-	l.Size = UDim2.fromOffset(474, 3.4)
-	l.BackgroundColor3 = NAVY
-	l.BorderSizePixel = 0
-	l.ZIndex = 3
-	l.Parent = b
-	draw(d, b)
-	Move.sound("signs_board", 0.7)
 end
 function Board.sheet(): string
 	return if open then sheet else ""
 end
-Board.grey = GREY
 
 return Board

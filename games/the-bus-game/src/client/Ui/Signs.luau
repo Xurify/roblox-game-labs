@@ -91,7 +91,7 @@ local function pause(self: any)
 	if Board.isOpen() then
 		-- the key that opened it closes it, also from the pages behind it
 		local page = Board.sheet()
-		if page == "pause" or page == "keys" or page == "settings" or page == "audio" or page == "leave" then
+		if page == "keys" or page == "settings" or page == "audio" or page == "leave" then
 			Board.show(nil)
 		end
 	elseif not self:busy() and self.kit.me ~= nil then
@@ -419,7 +419,7 @@ function Signs.title(self: Signs, done: () -> (), there: boolean?, others: (() -
 			end)
 		end,
 		set = function()
-			Board.show("settings")
+			Board.show("audio")
 		end,
 		stage = function()
 			Start.stages(reached, best, function(n)

@@ -1,7 +1,7 @@
 --!strict
 --[[ Desk: what lies in front of you until you put it away: ticket, clipboard, log book, ticket rack, coat.
   local d = Desk.open(parent, { name, w, h, x?, y?, from?, turn?, least?, key?, back?, step? })
-      from = "below", "above", "right": where it comes from. w, h: room it needs, units. x, y: its middle, 0 to 1 of the screen
+      from = "below", "above", "right", "near": where it comes from. w, h: room it needs, units. x, y: its middle, 0 to 1 of the screen
       key() for E, Enter, A. back() for Q, Backspace, B
   d.frame      put things in here            d.close(way?)    goes; can be called half way
   Desk.plate(parent, text, x, y, w, h, act, letter?) -> button     coral enamel in brass, a cream word
@@ -54,6 +54,7 @@ local FROM = {
 	above = Vector2.new(0, -1.15),
 	right = Vector2.new(1.1, 0.1),
 	left = Vector2.new(-1.1, 0.1),
+	near = Vector2.new(0, 0.02), -- it fades in where it stands
 } :: { [string]: Vector2 }
 
 local stack: { Desk } = {}
@@ -138,7 +139,7 @@ function Desk.open(parent: Instance, o: Plan): Desk
 			end
 			d.open = false
 			from = FROM[way or o.from or "below"] or from
-			k.to, k.speed, k.bounce = 1, 13, 1
+			k.to, k.speed, k.bounce = 1, if from == FROM.near then 26 else 13, 1
 			turn.to = rest + 6
 			table.remove(stack, table.find(stack, d) or 0)
 			rebind()
@@ -171,6 +172,9 @@ function Desk.open(parent: Instance, o: Plan): Desk
 		end
 		frame.Position = UDim2.new(center + from.X * x, d.shift.X * f, (o.y or 0.5) + from.Y * x, d.shift.Y * f)
 		frame.Rotation = if o.level then 0 else turn:step(dt) + sway
+		if from == FROM.near then
+			Set.fade(frame, 1 - x)
+		end
 		if o.step then
 			o.step(dt)
 		end

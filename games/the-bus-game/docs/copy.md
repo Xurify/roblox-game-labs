@@ -400,21 +400,20 @@ Word rules used throughout:
 | id | who | when | line |
 |---|---|---|---|
 | set_title | screen | settings menu | Settings |
-| set_sound | slider | sound volume | Sound |
+| set_sound | page | menu: volumes | Sound |
 | set_music | slider | music volume | Music |
 | set_voices | slider | kid voice sounds | Kid voices |
 | set_engine | slider | engine and road volume | Engine |
 | set_weather | slider | rain, wind and storm volume | Weather |
-| set_hands | slider | sounds of things you touch | Hands |
-| set_signs | slider | sounds of signs and paper | Signs |
+| set_main | slider | all sounds together | Main volume |
+| set_effects | slider | sounds of things you touch, signs and paper | Effects |
+| set_game | page | menu: camera, bubbles, captions | Game |
 | set_bubbles | toggle | ON state | Show speech bubbles |
 | set_radio_cap | toggle | ON state | Show radio captions |
 | set_still | toggle | ON state | Less camera movement |
 | set_look | slider | camera turn speed | Look speed |
 | set_close | button | close settings | Close |
-| pause_title | screen | pause menu | Paused |
 | pause_resume | button | return to bus | Resume |
-| pause_settings | button | open settings | Settings |
 | patch_cold | label | under the picture over a kid, the first three times | Cold |
 | patch_hot | label | under the picture over a kid, the first three times | Hot |
 | patch_thirsty | label | under the picture over a kid, the first three times | Thirsty |
