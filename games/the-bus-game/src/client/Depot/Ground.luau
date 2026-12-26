@@ -208,7 +208,7 @@ function Ground.grow(b: B)
 		local place = cf(q[1] :: Vector3) * ang(0, q[2] :: number, 0)
 		for i = 0, 15 do
 			local up = (i / 15) ^ 0.8
-			local x = noise(i * 2.7, n * 3.1, 1) * 9 * up + (i % 3 - 1) * 2.1 * up
+			local x = noise(i * 2.7, n * 3.1, 1) * 4 * up + (i % 5 - 2) * 1.25 * up
 			local at = place * v3(x, 0.5 + up * 5.3, 0.25 + (if i > 12 then -0.7 else 0))
 			local start = #b.p + 1
 			b:blob(

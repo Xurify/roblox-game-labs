@@ -95,7 +95,12 @@ if KIND ~= "NONE" then
 	if land.loadMore then
 		land.loadMore()
 	end
-	road:jump(KIND, 14, 1500, AT)
+	-- the ground of the river is carved for one length of the way only
+	local long = if KIND == "RIVER" then fake.req("client/Road/River/Shore").LEG else 1500
+	road:jump(KIND, 14, long, AT)
+	if KIND == "RIVER" and AT / long > 0.41 then
+		road.sinkTo, road.sinkT, road.sinkFor = -10, 0, 0.1 -- the lever has been pulled: the bus swims
+	end
 	for _ = 1, 40 do
 		road:step(1 / 30)
 	end
@@ -164,6 +169,22 @@ for _, p in parent:GetDescendants() do
 	if p:IsA("BasePart") then
 		put(p)
 	end
+end
+-- a landscape with its own water says where it stands (client/Water draws it in the game)
+local land = road.lands and road.lands[KIND]
+if land and land.surface then
+	local y = land.surface(road)
+	print("water at " .. y)
+	local deep = string.match(fs.readFile("src/client/Water/init.luau"), "local DEEP, STORM = c(%b())")
+	local r, g, b = string.match(deep, "(%d+), (%d+), (%d+)")
+	table.insert(list, {
+		n = "Water",
+		t = 0.12,
+		col = "#" .. R.Color3.fromRGB(tonumber(r), tonumber(g), tonumber(b)):ToHex(),
+		k = "sweet",
+		at = { 0, y - 0.5, -700, 1, 0, 0, 0, 1, 0, 0, 0, 1 },
+		box = { 5000, 1, 5000 },
+	})
 end
 local function all(root)
 	for _, p in root:GetDescendants() do

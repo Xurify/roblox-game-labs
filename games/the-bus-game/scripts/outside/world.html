@@ -10,7 +10,7 @@ for(let i=0;i<p.length/3;i++)key[i]=Math.round(p[i*3]/2)+','+Math.round(p[i*3+1]
 const V=i=>new T.Vector3(p[i*3],p[i*3+1],p[i*3+2]);
 for(let i=0;i<n;i++){const q=[f[i*3]-1,f[i*3+1]-1,f[i*3+2]-1],A=V(q[0]),v=V(q[1]).sub(A).cross(V(q[2]).sub(A));N[i]={v,u:v.clone().normalize()};for(const j of q){const k=key[j];(m.get(k)||m.set(k,[]).get(k)).push(i)}}
 const P=new Float32Array(n*9),Q=new Float32Array(n*9),C=new Float32Array(n*9),t=new T.Color(),s=new T.Vector3();
-for(let i=0;i<n;i++)for(let j=0;j<3;j++){const q=f[i*3+j]-1,o=i*9+j*3;s.set(0,0,0);for(const g of m.get(key[q]))if(N[g].u.dot(N[i].u)>=co)s.add(N[g].v);s.normalize();P.set([p[q*3]/100,p[q*3+1]/100,p[q*3+2]/100],o);Q.set([s.x,s.y,s.z],o);t.setRGB(c[q*3]/255,c[q*3+1]/255,c[q*3+2]/255,T.SRGBColorSpace);C.set([t.r,t.g,t.b],o)}
+for(let i=0;i<n;i++)for(let j=0;j<3;j++){const q=f[i*3+j]-1,o=i*9+j*3;s.set(0,0,0);for(const g of m.get(key[q]))if(N[g].u.dot(N[i].u)>=co)s.add(N[g].v);if(s.lengthSq()<1e-14)s.copy(N[i].u);s.normalize();P.set([p[q*3]/100,p[q*3+1]/100,p[q*3+2]/100],o);Q.set([s.x,s.y,s.z],o);t.setRGB(c[q*3]/255,c[q*3+1]/255,c[q*3+2]/255,T.SRGBColorSpace);C.set([t.r,t.g,t.b],o)}
 const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(P,3));G.setAttribute('normal',new T.BufferAttribute(Q,3));G.setAttribute('color',new T.BufferAttribute(C,3));return G}
 const G=W.shapes.map(geo);
 for(const e of W.parts){const a=e.at,M=new T.Matrix4().set(a[3],a[4],a[5],a[0],a[6],a[7],a[8],a[1],a[9],a[10],a[11],a[2],0,0,0,1);

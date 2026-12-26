@@ -35,6 +35,19 @@ function Green.sprig(b: B, at: Vector3, out: Vector3, long: number, col: Color3,
 	b:tri(a, f, d)
 end
 
+-- one leaf that lies on a crown; its tip stands off a little. up: away from the crown, along: where it points
+function Green.leaf(b: B, at: Vector3, up: Vector3, along: Vector3, long: number, col: Color3)
+	local pose = CFrame.lookAt(at, at + along, up)
+	local ids = {}
+	for i, q in
+		{ v3(0, 0, long * 0.4), v3(long * 0.3, 0.05, 0), v3(0, 0.24 * long, -long * 0.6), v3(-long * 0.3, 0.05, 0) }
+	do
+		ids[i] = b:vert(pose * q, col)
+	end
+	b:quad(ids[1], ids[2], ids[3], ids[4])
+	b:quad(ids[4], ids[3], ids[2], ids[1])
+end
+
 -- a ball of leaves: many small tufts on a round body, lit from above
 local function crown(b: B, at: Vector3, r: Vector3, n: number, col: Color3, rng: Random)
 	local from = #b.p + 1
@@ -52,16 +65,11 @@ local function crown(b: B, at: Vector3, r: Vector3, n: number, col: Color3, rng:
 			cf(p) * ang(rng:NextNumber(0, 3), a, 0),
 			tone(col, 0.94 + rng:NextNumber(-0.05, 0.07))
 		)
-		for _ = 1, 4 do
-			local way = (v3(rng:NextNumber(-1, 1), rng:NextNumber(-0.5, 1), rng:NextNumber(-1, 1)) + (p - at).Unit).Unit
-			Green.sprig(
-				b,
-				p + way * size * 0.46,
-				way,
-				rng:NextNumber(0.35, 0.6),
-				tone(col, 0.98 + rng:NextNumber(-0.05, 0.08)),
-				rng
-			)
+		-- two large leaves that lie on the ball and stand over its edge. Four small ones, in all directions, were dark crumbs
+		for _ = 1, 2 do
+			local out = (v3(rng:NextNumber(-1, 1), rng:NextNumber(-0.2, 1), rng:NextNumber(-1, 1)) + (p - at).Unit).Unit
+			local along = out:Cross(v3(rng:NextNumber(-1, 1), 1, rng:NextNumber(-1, 1)))
+			Green.leaf(b, p + out * size * 0.47, out, along, rng:NextNumber(0.7, 1), tone(col, 1.05))
 		end
 	end
 	Leaf.paint(b, from, at, r.Y * 1.05)
@@ -96,7 +104,7 @@ function Green.tree(seed: number, col: Color3, apples: boolean): B
 			b:blob(Vector3.one * 0.95, 1, cf(bend + cos(a) * f * 6.1, 10.6 + y * 4.4, sin(a) * f * 5), c(214, 52, 44))
 		end
 	end
-	b:shade({ low = 0.78, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
+	b:shade({ low = 0.92, high = 1.12, under = 0.06, grain = 0.04, tint = c(150, 84, 90) })
 	return b
 end
 
@@ -106,7 +114,7 @@ function Green.poplar(seed: number, col: Color3): B
 	b:tube({ v3(0, -1, 0), v3(0.1, 4, 0), v3(0, 9, 0) }, 0.7, 7, BARK)
 	crown(b, v3(0, 13, 0), v3(3.1, 9, 3.1), 26, col, rng)
 	crown(b, v3(0.2, 23, 0), v3(1.9, 6, 1.9), 12, tone(col, 1.06), rng)
-	b:shade({ low = 0.78, high = 1.14, under = 0.24, grain = 0.05, tint = c(150, 84, 90) })
+	b:shade({ low = 0.92, high = 1.12, under = 0.06, grain = 0.04, tint = c(150, 84, 90) })
 	return b
 end
 

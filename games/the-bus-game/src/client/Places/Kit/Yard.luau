@@ -260,7 +260,7 @@ function Yard.tree(s: Set, at: Vector3, o: Tree?)
 			2
 		)
 	end
-	b:shade({ low = 0.8, high = 1.1, under = 0.16, grain = 0.05 })
+	b:shade({ low = 0.92, high = 1.1, under = 0.05, grain = 0.04 })
 	s:lay("leaf", b, cf(at))
 	local fruit = q.fruit
 	if fruit then
