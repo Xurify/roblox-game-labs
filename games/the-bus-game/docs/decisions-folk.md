@@ -251,7 +251,7 @@ The list is the picture review of the same day. Every point was drawn again from
   the old size, no warm glow, no second light. Glasses stay as they were. The cow has lost its painted lashes.
 - **My proposal, built:** a bead closes to one line on the fur, a bowl asleep and a hill when laughing. Before, a pale ball with lashes
   stood out of the face, and the owner does not like lashes that stick out.
-- **Not changed:** the fake's one big eye, the two strangers with white eyes, and the eyes behind the holes of the costume.
+- **Not changed:** the fake's one big eye, the two strangers with white eyes (they are animals with bead eyes since 26 December, `decisions.md`), and the eyes behind the holes of the costume.
 - **Also changed:** the flat faces in the interface (`Ui/Faces.luau`) and the eight trip paintings with a figure in them.
 
 ## 2026-12-25: Mrs. Park, the owl teacher

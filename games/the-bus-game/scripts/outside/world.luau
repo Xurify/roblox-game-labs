@@ -277,9 +277,21 @@ local function happens(what, kind, k)
 		end
 	elseif what == "bus" and kind == "deep" then
 		local deep = fake.req("client/Water/Deep").new(box, road)
-		for _, step in { { "leg", { trip = 5, legs = { { seconds = 40, stop = { level = "dive" }, water = "dive" } } }, 1 }, { "stand", 0 }, { "step", 0.05 } } do
+		for _, step in
+			{
+				{ "leg", { trip = 5, legs = { { seconds = 40, stop = { level = "dive" }, water = "dive" } } }, 1 },
+				{ "stand", 0 },
+				{ "show" },
+			}
+		do
 			local ok, why = pcall(function()
-				deep[step[1]](deep, step[2], step[3])
+				if step[1] == "show" then
+					for _ = 1, 30 do
+						deep:step(0.05, 30, 1, 20)
+					end
+				else
+					deep[step[1]](deep, step[2], step[3])
+				end
 			end)
 			if not ok then
 				print("deep " .. step[1] .. ": " .. tostring(why))

@@ -226,6 +226,8 @@ Each place was drawn from where a player really stands, before and after: `docs/
 | troubles ([picture](pictures/look-target/two-fallen-tree.jpg)): tree, mud, tyre, boil, lamps, door | the crown of the fallen tree was dark, with a fringe of small leaves; the other five are good | clean balls in their own colours | 1 % fewer triangles |
 | Other Bus ([picture](pictures/look-target/two-other-bus.jpg)) | a black hole in the shape of a bus | night blue, one sees its rounded body, wheel and mirror before its lamps go on | the same |
 | bus with floats, submarine parts, balloon, upgrades | the red and cream beads, periscope, horns and spare wheel are clear from far and near | left as they are | |
+| Hitchhiker and Tapper ([picture](pictures/look-target/two-strangers.jpg)) | human faces, white in the eyes, a moustache, a finger like a bone | an old llama aunt and a greyhound gentleman with bead eyes, in the same coats and hats, with the same manners | 8 % more triangles in these two |
+| crew, Lana and her family, Nikita, Lou, Marge, Benno, Arthur Cole; paws and things in the hand; copycat, roof, sunny day | nothing that disturbs | left as they are, only tartans and stripes came back | |
 
 ## How we judge
 Pictures from real play, not from arranged corners. Transitions as a sheet of 12 frames. Somebody who knows nothing of the game looks at them next to these:

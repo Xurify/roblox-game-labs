@@ -1,6 +1,7 @@
 --!strict
 --!native
---[[ Strangers: the two of the wrong side of town. Both are far too tall and extremely polite. From afar only a crooked
+--[[ Strangers: the two of the wrong side of town. They are animals like everybody
+else in town, with the same bead eyes: with human faces they were uncanny (the owner, 25 December 2026). Both are far too tall and extremely polite. From afar only a crooked
 outline; close by somebody's aunt with cherries on her hat, and a gentleman who has lost one glove.
   hitchhiker: stands at the kerb with the thumb out, follows the bus with its head. f:card(model) hangs a sign on its chest
               (2.3 x 1.4), f:wave() waves goodbye. Nothing else to do.
@@ -37,10 +38,10 @@ end
 
 -- ---------------------------------------------------------------- the Hitchhiker
 do
-	local COAT, EDGE, SKIN = hex("4A3A5C"), hex("8D6F9E"), hex("CFC3D8")
+	local COAT, EDGE, SKIN = hex("4A3A5C"), hex("8D6F9E"), hex("E6D3B4")
 	local GLOVE, LIP, SCARF = hex("F2E8D8"), hex("C8415C"), hex("D9A13C")
 	local E: Shape.Eyes =
-		{ x = 0.31, y = 1.16, z = -0.5, size = v3(0.36, 0.38, 0.22), turn = 0.36, iris = 0.5, tip = 0.03, full = true }
+		{ x = 0.42, y = 1.14, z = -0.52, size = v3(0.36, 0.38, 0.22), turn = 0.5, iris = 0.5, tip = 0.03, plain = true }
 	local BODY = {
 		{ 3.95, 0.66, 0.62 },
 		{ 3.82, 1.16, 0.92 },
@@ -209,40 +210,40 @@ do
 		head = {
 			key = "hitchhead",
 			make = function()
+				-- a llama of a certain age: long soft face, a perm under the hat, ears that hear everything
 				local b = Mesh.new()
-				b:tube({ v3(0, -0.35, 0.02), v3(0, 0.5, 0) }, 0.34, 10, SKIN:Lerp(COAT, 0.3))
-				Shape.sculpt(b, v3(1.36, 2.0, 1.32), 4, cf(0, 1.02, 0), {
-					Shape.bump(0, -0.95, -0.4, 0.1, 0.09), -- the chin
-					Shape.bump(0.7, -0.3, -0.62, 0.09, 0.07),
-					Shape.bump(-0.7, -0.3, -0.62, 0.09, 0.07),
-				}, function(d)
-					local col = SKIN:Lerp(COAT, clamp(d.Z * 1.2, 0, 0.5))
-					-- two round spots of rouge, painted on without a mirror
+				local wool, pale = hex("F6E9D2"), hex("F7EBD8")
+				b:tube({ v3(0, -0.35, 0.02), v3(0, 0.5, 0) }, 0.36, 12, SKIN)
+				Shape.sculpt(b, v3(1.36, 1.9, 1.3), 4, cf(0, 1.02, 0), {}, function(d)
+					local col = SKIN
 					for s = -1, 1, 2 do
-						if Shape.near(d, v3(s * 0.66, -0.3 + s * 0.03, -0.66).Unit, 0.03) > 0.4 then
-							col = hex("E88FA0")
-						end
-						col = col:Lerp(
-							hex("8E7FC0"),
-							clamp(Shape.near(d, v3(s * 0.5, 0.2, -0.85).Unit, 0.045) * 0.8, 0, 0.6)
-						)
+						local near = Shape.near(d, v3(s * 0.78, -0.2, -0.6).Unit, 0.05)
+						col = col:Lerp(hex("E9A48E"), clamp(near * 0.8, 0, 0.55))
 					end
 					return col
 				end)
-				-- a nose like the handle of an umbrella
-				local nose = Mesh.curve(
-					{ v3(0, 1.0, -0.56), v3(0.02, 0.92, -0.86), v3(0.03, 0.72, -1.0), v3(0.03, 0.58, -0.94) },
-					4
-				)
-				b:tube(nose, function(t)
-					return 0.1 + 0.05 * t
-				end, 9, SKIN:Lerp(hex("E88FA0"), 0.25))
+				b:blob(v3(0.86, 0.7, 0.86), 3, cf(0, 0.62, -0.56), pale)
+				b:blob(v3(0.3, 0.18, 0.16), 3, cf(0, 0.84, -0.95), hex("8A5A50"))
+				for i = -3, 3 do
+					b:blob(v3(0.36, 0.36, 0.3), 2, cf(i * 0.19, 1.62 - abs(i) * 0.03, -0.5 + abs(i) * 0.09), wool)
+				end
+				for s = -1, 1, 2 do
+					b:blob(v3(0.3, 0.42, 0.42), 2, cf(s * 0.62, 1.3, 0.12), wool)
+					-- longer than the brim lets one see, bent a little inwards
+					b:blob(v3(0.74, 0.27, 0.2), 3, cf(s * 0.92, 1.36, 0.08) * ang(0, s * 0.2, -s * 0.35), SKIN)
+					b:blob(
+						v3(0.5, 0.15, 0.08),
+						3,
+						cf(s * 0.93, 1.34, -0.01) * ang(0, s * 0.2, -s * 0.35),
+						hex("E9A48E")
+					)
+				end
 				-- earrings: a spoon and a small bell
 				for s = -1, 1, 2 do
-					b:tube({ v3(s * 0.68, 0.86, 0.02), v3(s * 0.71, 0.56, 0.02) }, 0.018, 4, hex("F0C668"))
+					b:tube({ v3(s * 1.0, 1.26, 0.02), v3(s * 1.0, 0.98, 0.02) }, 0.018, 4, hex("F0C668"))
 				end
-				b:blob(v3(0.13, 0.2, 0.06), 2, cf(-0.71, 0.47, 0.02), hex("D8DCE4"))
-				b:blob(Vector3.one * 0.17, 2, cf(0.71, 0.48, 0.02), hex("F0C668"))
+				b:blob(v3(0.13, 0.2, 0.06), 2, cf(-1.0, 0.88, 0.02), hex("D8DCE4"))
+				b:blob(Vector3.one * 0.17, 2, cf(1.0, 0.89, 0.02), hex("F0C668"))
 				return Shape.felt(b, "Head")
 			end,
 		},
@@ -390,26 +391,12 @@ do
 			end,
 		},
 	}
-	for name, job in
-		Big.face(E, "hitch", hex("E9B95A"), SKIN:Lerp(hex("8E7FC0"), 0.5), hex("5A3A4A"), 0.03, nil, hex("FFFCF5"))
-	do
+	for name, job in Big.face(E, "hitch", hex("E9B95A"), SKIN, hex("8A6A50"), 0.03) do
 		if name ~= "joy" then
 			jobs[name] = job
 		end
 	end
-	local mouths = Shape.mouths(0.5, false)
-	mouths.smile = function()
-		local b = Mesh.new()
-		local p = {}
-		for i = -8, 8 do
-			local t = i / 8
-			p[i + 9] = v3(t * 0.44, 0.17 * t * t - 0.04, 0.2 * t * t)
-		end
-		b:tube(p, function(t)
-			return 0.02 + 0.05 * sin(t * pi) ^ 2
-		end, 7, LIP)
-		return Shape.felt(b, "Mouth")
-	end
+	local mouths = Shape.mouths(0.34, false)
 	table.insert(list, {
 		kind = "hitchhiker",
 		voice = "hitchhiker",
@@ -423,9 +410,9 @@ do
 			foreLong = 1.7,
 			leg = { x = 0.36, long = 2.2, shin = 2.08 },
 			eyes = E,
-			mouth = v3(0, 0.42, -0.66),
+			mouth = v3(0, 0.58, -0.99),
 			mouthTip = 0.1,
-			brow = v3(0.31, 1.5, -0.6),
+			brow = v3(0.42, 1.42, -0.62),
 			face = 1.1,
 			stride = 3,
 			cardAt = cf(-0.02, 2.2, -0.98) * ang(0.06, 0, 0.05),
@@ -486,9 +473,10 @@ end
 
 -- ---------------------------------------------------------------- the Tapper
 do
-	local SUIT, SHIRT, SKIN, HAIR = hex("4B4766"), hex("F4EEE2"), hex("D8D2E2"), hex("2B2436")
+	local SUIT, SHIRT, SKIN, HAIR = hex("4B4766"), hex("F4EEE2"), hex("9E9CB4"), hex("2B2436")
+	local PALE = hex("EDE8E2")
 	local E: Shape.Eyes =
-		{ x = 0.38, y = 1.28, z = -0.52, size = v3(0.4, 0.42, 0.24), turn = 0.34, iris = 0.62, tip = 0.02, full = true }
+		{ x = 0.46, y = 1.3, z = -0.53, size = v3(0.38, 0.4, 0.24), turn = 0.48, iris = 0.62, tip = 0.02, plain = true }
 	local jobs: { [string]: Shape.Job } = {
 		body = {
 			key = "tapbody",
@@ -590,9 +578,9 @@ do
 					finger[i + 1] = v3(0.12 - 0.05 * sin(t * pi), -1.72 - t * 1.05, -0.04 * sin(t * pi * 2))
 				end
 				b:tube(finger, function(t)
-					return 0.052 + 0.03 * (0.5 + 0.5 * cos(t * 6 * 2 * pi)) ^ 2
+					return 0.074 + 0.012 * (0.5 + 0.5 * cos(t * 3 * 2 * pi)) - 0.016 * t
 				end, 9, SKIN)
-				b:blob(v3(0.1, 0.17, 0.06), 2, cf(0.12, -2.7, -0.045), SKIN:Lerp(hex("B4A0C8"), 0.4))
+				b:blob(v3(0.1, 0.17, 0.06), 2, cf(0.12, -2.7, -0.045), SKIN:Lerp(HAIR, 0.5))
 				for i, p in b.p do
 					b.p[i] = p + v3(0, 1.4, 0)
 				end
@@ -638,51 +626,30 @@ do
 		head = {
 			key = "taphead",
 			make = function()
+				-- a greyhound: a long narrow nose, ears folded back, and a white blaze as straight as a ruler
 				local b = Mesh.new()
-				b:tube({ v3(0, -0.3, 0.02), v3(0, 0.6, 0) }, 0.32, 10, SKIN)
-				Shape.sculpt(b, v3(1.5, 2.3, 1.42), 4, cf(0, 1.12, 0), {
-					Shape.bump(0, -0.98, -0.35, 0.08, 0.08),
-					Shape.bump(0.72, -0.2, -0.6, 0.07, 0.07),
-					Shape.bump(-0.72, -0.2, -0.6, 0.07, 0.07),
-					Shape.bump(0, 0.05, -1, -0.03, 0.1),
-				}, function(d)
-					local col = SKIN
-					-- hair combed flat, with a parting as straight as a ruler
-					local line = 0.62 - 0.1 * abs(d.X) + max(0, d.Z) * 0.9
-					if d.Y > line - max(0, d.Z + 0.1) * 1.4 or d.Z > 0.35 then
-						col = HAIR
-						if abs(d.X + 0.12) < 0.035 and d.Y > 0.3 then
-							col = SKIN
-						end
-					end
-					for s = -1, 1, 2 do
-						col = col:Lerp(
-							hex("C99AB4"),
-							clamp(Shape.near(d, v3(s * 0.7, -0.28, -0.64).Unit, 0.03) * 0.7, 0, 0.5)
-						)
-						col = col:Lerp(
-							hex("9A8FBE"),
-							clamp(Shape.near(d, v3(s * 0.5, 0.0, -0.86).Unit, 0.03) * 0.5, 0, 0.4)
-						)
-					end
-					return col
+				b:tube({ v3(0, -0.3, 0.02), v3(0, 0.6, 0) }, 0.34, 12, SKIN)
+				Shape.sculpt(b, v3(1.44, 2.0, 1.4), 4, cf(0, 1.16, 0), {}, function(d)
+					local white = clamp((0.2 - abs(d.X)) * 12, 0, 1) * clamp(-d.Z * 3, 0, 1)
+					return SKIN:Lerp(PALE, white)
 				end)
-				local nose = Mesh.curve({ v3(0, 1.22, -0.62), v3(0, 1.0, -0.86), v3(0, 0.82, -0.84) }, 4)
-				b:tube(nose, function(t)
-					return 0.06 + 0.055 * t
-				end, 8, SKIN:Lerp(hex("C99AB4"), 0.25))
-				-- a moustache like two commas
+				b:tube(
+					Mesh.curve({ v3(0, 1.0, -0.36), v3(0, 0.94, -0.76), v3(0, 0.82, -1.1), v3(0, 0.76, -1.28) }, 5),
+					function(t)
+						return 0.4 - 0.21 * t
+					end,
+					18,
+					PALE
+				)
+				b:blob(v3(0.38, 0.37, 0.36), 3, cf(0, 0.76, -1.28), PALE)
+				b:blob(v3(0.25, 0.19, 0.18), 3, cf(0, 0.88, -1.43), HAIR)
 				for s = -1, 1, 2 do
-					local m = Mesh.curve({
-						v3(s * 0.03, 0.72, -0.84),
-						v3(s * 0.2, 0.68, -0.82),
-						v3(s * 0.4, 0.72, -0.7),
-						v3(s * 0.46, 0.84, -0.64),
-					}, 4)
-					b:tube(m, function(t)
-						return 0.055 * (1 - t) + 0.012
-					end, 6, HAIR)
-					b:blob(v3(0.12, 0.42, 0.3), 2, cf(s * 0.74, 1.12, 0.04), SKIN)
+					b:blob(
+						v3(0.24, 0.78, 0.5),
+						3,
+						cf(s * 0.76, 1.3, 0.16) * ang(0.35, 0, s * 0.2),
+						SKIN:Lerp(HAIR, 0.35)
+					)
 				end
 				return Shape.felt(b, "Head")
 			end,
@@ -712,7 +679,7 @@ do
 			end,
 		},
 	}
-	for name, job in Big.face(E, "tap", hex("7A6AA8"), SKIN:Lerp(hex("9A8FBE"), 0.45), HAIR, 0.035, nil, hex("FFFCF5")) do
+	for name, job in Big.face(E, "tap", hex("7A6AA8"), SKIN, HAIR, 0.035) do
 		if name ~= "joy" then
 			jobs[name] = job
 		end
@@ -732,9 +699,9 @@ do
 			foreLong = 1.55,
 			leg = { x = 0.36, long = 2.1, shin = 2.08 },
 			eyes = E,
-			mouth = v3(0, 0.48, -0.66),
+			mouth = v3(0, 0.66, -1.42),
 			mouthTip = 0.12,
-			brow = v3(0.38, 1.66, -0.6),
+			brow = v3(0.46, 1.62, -0.6),
 			face = 1.2,
 			stride = 2.8,
 			cardAt = cf(0, 2, -0.9),
@@ -742,7 +709,7 @@ do
 		jobs = function()
 			return jobs
 		end,
-		mouths = Shape.mouths(0.32, false),
+		mouths = Shape.mouths(0.2, false),
 		setup = function(self: any)
 			self.knocking, self.round = true, 0
 			local fog = Instance.new("Part")
