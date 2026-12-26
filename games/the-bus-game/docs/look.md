@@ -82,7 +82,7 @@ One family of letters with character for big words, one calm one for small text.
 `Ui/Board`. Pause, sound, game, controls and leaving are one window. Drawing: [`pictures/new/menu.html`](pictures/new/menu.html).
 - Straight and still: no paper, wood, brass, rope, tilt or sway. It fades in where it stands in about a tenth of a second.
 - All pages stand on the left and are one click away. The window does not move when the page changes. It opens on the page one looked at last.
-- One dark violet, white letters, one yellow for "on" and "how much". Plain letters (Builder Sans), as in most menus.
+- **It belongs to this game by its colours and letters, not by props.** Cream page, green list and yellow stripe like the bus, coral for the way out, Denk One and Josefin Sans as everywhere else. A plain dark violet window came first; the owner: "The theme of this settings should match our game's feel".
 - Sliders show their number in percent. What is on or off is an ordinary switch.
 - Six volumes and no more: "Hands" and "Signs" said nothing to a player and are one slider now, "Effects".
 - On a phone it has no heading and larger lines. Keys and gamepad work as before.

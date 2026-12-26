@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Words = require(ReplicatedStorage.Shared.Words)
 local Desk = require(script.Parent.Desk)
+local Look = require(script.Parent.Look)
 local Move = require(script.Parent.Move)
 local Set = require(script.Parent.Set)
 local Talk = require(script.Parent.Talk)
@@ -76,12 +77,12 @@ function Board.load(values: { [string]: number })
 	end
 end
 
--- One quiet set of colours and one plain letter. Nothing here is a thing from the bus: one comes to change something and go
+-- The colours of the bus: its cream, its green, its yellow stripe, and the letters of the game. Only colours, no props
 local hex = Color3.fromHex
-local PANEL, SIDE, PICKED, TRACK = hex("231D3A"), hex("1B162E"), hex("3A3158"), hex("4B4170")
-local WHITE, SOFT, YELLOW, RED = hex("F8F3E8"), hex("CBC4D8"), hex("F2B63A"), hex("FF9A88")
-local PLAIN = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.SemiBold)
-local STRONG = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
+local CREAM, GREEN, YELLOW, RED = hex("FBF0D8"), hex("1F6A62"), hex("F0A92F"), Look.CORAL
+local DEEP, TRACK, OFF = hex("1B5A53"), hex("E3D0AA"), hex("D6C29B")
+local INK, SOFT, PALE, WHITE = Look.INK, hex("6D5A55"), hex("E4F1EA"), hex("FFFAF0")
+local PLAIN, STRONG = Look.CALM, Look.BIG
 
 -- w, h: the window. side: the list of pages. row: one line, also what a finger has to hit
 type Plan = { w: number, h: number, side: number, row: number, top: number, text: number, least: number, y: number }
@@ -144,7 +145,7 @@ local function inner(): number
 	return plan.w - plan.side - 96
 end
 local function label(f: Frame, n: number, word: string, w: number)
-	Set.text(f, word, plan.text, WHITE, 48 + w / 2, at(n), w, plan.row * 0.7, { font = PLAIN, left = true })
+	Set.text(f, word, plan.text, INK, 48 + w / 2, at(n), w, plan.row * 0.7, { font = PLAIN, left = true })
 end
 
 -- "Effects" is what one touches and the signs on the screen: one slider for both
@@ -155,11 +156,13 @@ local function slider(f: Frame, n: number, name: string, word: string)
 	local names, value, wide = 220, 84, inner() - 220 - 84 - 34
 	label(f, n, word, names)
 	local x0 = 48 + names + 14
-	local thick, big = 8, if plan == PHONE then 34 else 26
+	local thick, big = 14, if plan == PHONE then 42 else 34
 	plain(f, "Track", wide, thick, x0 + wide / 2, y, TRACK, thick / 2, 3)
 	local full = plain(f, "Full", 1, thick, x0, y, YELLOW, thick / 2, 4)
 	full.AnchorPoint = Vector2.new(0, 0.5)
-	local knob = plain(f, "Knob", big, big, x0, y, WHITE, big / 2, 5)
+	local knob = plain(f, "Knob", big, big, x0, y, WHITE, big, 5)
+	local heart = plain(knob, "Heart", 1, 1, 0, 0, GREEN, big, 6)
+	heart.Position, heart.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.68, 0.68)
 	local number = Set.text(f, "", plan.text - 2, SOFT, 48 + inner() - value / 2, y, value, 40, {
 		font = PLAIN,
 		right = true,
@@ -241,12 +244,13 @@ local function switch(f: Frame, n: number, name: string, word: string)
 	local y, w = at(n), inner()
 	label(f, n, word, w - 100)
 	local W, H = 68, 38
-	local case = plain(f, "Switch", W, H, 48 + w - W / 2, y, TRACK, H / 2, 3)
+	local case = plain(f, "Switch", W, H, 48 + w - W / 2, y, OFF, H / 2, 3)
 	local knob = plain(case, "Knob", H - 10, H - 10, 0, H / 2, WHITE, H / 2, 4)
 	local s = Move.spring(Board.values[name], 26, 1)
 	local function draw(x: number)
 		knob.Position = UDim2.fromOffset(H / 2 + (W - H) * x, H / 2)
-		case.BackgroundColor3 = TRACK:Lerp(YELLOW, math.clamp(x, 0, 1))
+		local k = math.clamp(x, 0, 1)
+		case.BackgroundColor3, knob.BackgroundColor3 = OFF:Lerp(YELLOW, k), WHITE:Lerp(GREEN, k)
 	end
 	draw(s.x)
 	local b = press(f, name, 48 + w / 2, y, w + 24, plan.row - 4)
@@ -276,9 +280,9 @@ local function button(
 	act: () -> ()
 ): TextButton
 	local h = if plan == PHONE then 78 else 64
-	local rest, lit = if strong then YELLOW else PICKED, if strong then hex("FFCB5E") else TRACK
-	local face = plain(f, "Button", w, h, x, y, rest, 12, 3)
-	Set.text(face, word, plan.text, if strong then SIDE else WHITE, w / 2, h / 2, w - 28, h * 0.7, { font = STRONG })
+	local rest, lit = if strong then GREEN else TRACK, if strong then hex("2B8278") else OFF
+	local face = plain(f, "Button", w, h, x, y, rest, 16, 3)
+	Set.text(face, word, plan.text, if strong then WHITE else INK, w / 2, h / 2, w - 28, h * 0.7, { font = STRONG })
 	local b = press(f, "Press", x, y, w, h)
 	over(b, function(on)
 		face.BackgroundColor3 = if on then lit else rest
@@ -291,7 +295,7 @@ local function button(
 end
 -- a question: what happens, and two answers beside each other
 local function ask(f: Frame, w: number, text: string, y: number)
-	Set.text(f, Words.get(text), plan.text, SOFT, 48 + w / 2, y + 60, w, 120, { font = PLAIN, left = true, top = true })
+	Set.text(f, Words.get(text), plan.text, INK, 48 + w / 2, y + 60, w, 120, { font = PLAIN, left = true, top = true })
 end
 local function answers(f: Frame, w: number, y: number, a: string, yes: () -> (), b: string, no: () -> ())
 	local each = math.min(260, (w - 20) / 2)
@@ -349,12 +353,12 @@ function PAGE.keys(f)
 			local most = math.max(icon.Size.X.Offset, icon.Size.Y.Offset, 1)
 			icon.Size = UDim2.fromOffset(icon.Size.X.Offset / most * 48, icon.Size.Y.Offset / most * 48)
 		else
-			local cap = plain(f, "Key", 112, 42, x + 56, y, PICKED, 8, 4)
-			Set.text(cap, if pad then k[3] else k[2], plan.text - 4, WHITE, 56, 21, 100, 34, { z = 5, font = STRONG })
+			local cap = plain(f, "Key", 112, 42, x + 56, y, YELLOW, 9, 4)
+			Set.text(cap, if pad then k[3] else k[2], plan.text - 4, INK, 56, 21, 100, 34, { z = 5, font = STRONG })
 		end
 		local from = if touch then 100 else 128
 		local w = half - from - 6
-		Set.text(f, Words.get(k[1]), plan.text - 2, WHITE, x + from + w / 2, y, w, 44, { font = PLAIN, left = true })
+		Set.text(f, Words.get(k[1]), plan.text - 2, INK, x + from + w / 2, y, w, 44, { font = PLAIN, left = true })
 	end
 end
 function PAGE.leave(f)
@@ -413,25 +417,42 @@ local last = "audio" -- the page one looked at last
 local window: Frame? = nil -- the one with the list. Its content changes, it does not move
 
 local function heading(f: Frame, name: string, w: number)
-	Set.text(f, Words.get(TITLE[name]), 40, WHITE, 48 + w / 2, 66, w, 50, { font = STRONG, left = true })
+	Set.text(f, Words.get(TITLE[name]), 48, DEEP, 48 + w / 2, 66, w, 50, { font = STRONG, left = true })
 end
 -- the list on the left
 local function side(f: Frame, name: string)
 	local x, w, row = plan.side / 2, plan.side - 28, if plan == PHONE then 78 else 62
 	local n = 0
-	local function item(word: string, colour: Color3, picked: boolean, act: () -> (), y: number?)
+	local function item(word: string, picked: boolean, act: () -> (), y: number?)
 		n += 1
 		local to = y or ((if plan == PHONE then 6 else 14) + (n - 0.5) * row)
-		local back = plain(f, "Item", w, row - 6, x, to, PICKED, 10, 3)
-		back.BackgroundTransparency = if picked then 0 else 1
-		Set.text(f, word, plan.text, if picked then WHITE else colour, x, to, w - 36, row * 0.66, {
-			font = STRONG,
-			left = true,
-			z = 4,
-		})
+		-- the page one is on is cut out of the page itself. y: the way out, a button of its own at the foot
+		local out = y ~= nil
+		local back = plain(f, "Item", w, row - 6, x, to, if out and not picked then RED else CREAM, 16, 3)
+		local rest = if picked or out then 0 else 1
+		back.BackgroundTransparency = rest
+		Set.text(
+			f,
+			word,
+			plan.text + 4,
+			if picked then DEEP elseif out then WHITE else PALE,
+			x,
+			to,
+			w - 36,
+			row * 0.7,
+			{
+				font = STRONG,
+				left = not out,
+				z = 4,
+			}
+		)
 		local b = press(f, word, x, to, w, row - 2)
 		over(b, function(on)
-			back.BackgroundTransparency = if picked then 0 elseif on then 0.55 else 1
+			if out then
+				back.BackgroundColor3 = if picked then CREAM elseif on then hex("E5604D") else RED
+			else
+				back.BackgroundTransparency = if on and not picked then 0.82 else rest
+			end
 		end)
 		b.Activated:Connect(function()
 			if not picked then
@@ -449,19 +470,19 @@ local function side(f: Frame, name: string)
 		end
 	end
 	-- on the title one closes it, in the bus one drives on
-	item(Words.get(if hooks.leave then "pause_resume" else "set_close"), SOFT, false, close)
-	item(Words.get("set_sound"), SOFT, name == "audio", page("audio"))
-	item(Words.get("set_game"), SOFT, name == "settings", page("settings"))
-	item(Words.get("ctl_title"), SOFT, name == "keys", page("keys"))
+	item(Words.get(if hooks.leave then "pause_resume" else "set_close"), false, close)
+	item(Words.get("set_sound"), name == "audio", page("audio"))
+	item(Words.get("set_game"), name == "settings", page("settings"))
+	item(Words.get("ctl_title"), name == "keys", page("keys"))
 	local book = hooks.book
 	if book then
-		item(Words.get("act_logbook"), SOFT, false, function()
+		item(Words.get("act_logbook"), false, function()
 			close()
 			book()
 		end)
 	end
 	if hooks.leave then
-		item(Words.get("pause_leave"), RED, name == "leave", page("leave"), plan.h - 14 - row / 2)
+		item(Words.get("pause_leave"), name == "leave", page("leave"), plan.h - 14 - row / 2)
 	end
 end
 local function fill(f: Frame, name: string)
@@ -529,17 +550,19 @@ function Board.show(name: string?, o: Hooks?)
 		back = if name == "lost" then function() end else close,
 	})
 	open = d
-	local dim = plain(d.frame, "Dim", 9000, 9000, w / 2, h / 2, hex("14111E"), 0, 0)
-	dim.BackgroundTransparency = 0.6
-	local f = plain(d.frame, "Window", w, h, w / 2, h / 2, PANEL, 18, 1)
+	local dim = plain(d.frame, "Dim", 9000, 9000, w / 2, h / 2, hex("2B1A14"), 0, 0)
+	dim.BackgroundTransparency = 0.7
+	plain(d.frame, "Shadow", w, h, w / 2, h / 2 + 8, hex("2B1A14"), 28, 1).BackgroundTransparency = 0.65
+	local f = plain(d.frame, "Window", w, h, w / 2, h / 2, CREAM, 28, 2)
 	if question then
 		heading(f, name, w - 96)
 		question(f, w - 96, h - 74)
 	else
 		last = if name == "leave" then last else name
 		window = f
-		plain(f, "Side", plan.side, h, plan.side / 2, h / 2, SIDE, 18, 1)
-		plain(f, "Edge", 24, h, plan.side - 12, h / 2, SIDE, 0, 2) -- square where it meets the page
+		plain(f, "Side", plan.side, h, plan.side / 2, h / 2, GREEN, 28, 1)
+		plain(f, "Edge", 34, h, plan.side - 17, h / 2, GREEN, 0, 2) -- square where it meets the page
+		plain(f, "Stripe", 8, h, plan.side - 1, h / 2, YELLOW, 0, 3)
 		fill(f, name)
 	end
 end
