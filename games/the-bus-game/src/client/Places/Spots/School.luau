@@ -129,7 +129,7 @@ function Spot.oak(s: Set)
 			1
 		)
 	end
-	b:shade({ low = 0.84, high = 1.1, under = 0.12, grain = 0.05 })
+	b:shade({ low = 1, high = 1.08, under = 0, grain = 0.04 })
 	s:lay("leaf", b)
 	-- the hut in the fork
 	Block.new(s, cf(-23.6, 23.4, -9.4) * ang(0, 0.24, 0.03), {

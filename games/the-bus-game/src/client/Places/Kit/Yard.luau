@@ -174,6 +174,9 @@ function Yard.clump(b: B, at: Vector3, size: Vector3, col: Color3, leaves: numbe
 	for i = 1, leaves do
 		-- evenly over the ball, a little shaken
 		local u = 1 - (i - 0.5) / leaves * 1.94 + (hash(i, seed) - 0.5) * 0.08
+		if u < -0.35 then
+			break -- below, a leaf that catches the light is a yellow crumb on a dark ball
+		end
 		local t = i * 2.39996 + (hash(seed + 3, i) - 0.5) * 0.5
 		local r = math.sqrt(math.max(0, 1 - u * u))
 		local d = v3(r * cos(t), u, r * sin(t))

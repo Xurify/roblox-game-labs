@@ -222,6 +222,7 @@ Each place was drawn from where a player really stands, before and after: `docs/
 | tree crowns, everywhere ([picture](pictures/look-target/two-crowns.jpg)) | dark underneath, where one looks from the road; small leaves in all directions like crumbs | hardly darker below, a cool tone instead; two larger leaves lie on each ball | 1 % fewer triangles |
 | low streets ([picture](pictures/look-target/two-low.jpg)) | the foot of the houses nearly black; every window dark; an empty pavement | a lighter foot; six more windows with light; the light of a low window lies on the stones before it | the same |
 | hill road, river, sky stage | nothing that disturbs: looked at from the seat and both sides | left as they are, only the crowns changed | |
+| school, homes, shelter, rescue, dock ([school](pictures/look-target/two-school.jpg), [rescue](pictures/look-target/two-rescue.jpg)) | the large trees one stands under were nearly black, with yellow crumbs | no single leaves on the underside, and a colour as if the grass shone up; the houses are good and stay | 1 to 4 % fewer triangles |
 
 ## How we judge
 Pictures from real play, not from arranged corners. Transitions as a sheet of 12 frames. Somebody who knows nothing of the game looks at them next to these:
